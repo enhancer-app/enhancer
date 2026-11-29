@@ -2,7 +2,7 @@ import type { ChangelogNotifier } from "$shared/changelog/changelog.notifier.ts"
 import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
 import styled, { css } from "styled-components";
 
-const Wrapper = styled.div`
+export const NoticeWrapper = styled.div`
 	position: relative;
 	z-index: 1;
 	flex-shrink: 0;
@@ -12,7 +12,7 @@ const Wrapper = styled.div`
 	padding: 16px 56px 0;
 `;
 
-const Card = styled.section`
+export const NoticeCard = styled.section`
 	container-type: inline-size;
 	display: flex;
 	align-items: center;
@@ -25,7 +25,7 @@ const Card = styled.section`
 	font-family: ${SETTINGS_FONT};
 `;
 
-const Icon = styled.span`
+export const NoticeIcon = styled.span`
 	display: flex;
 	flex-shrink: 0;
 	color: var(--settings-accent);
@@ -68,14 +68,14 @@ const Prefix = styled.span`
 	}
 `;
 
-const Actions = styled.div`
+export const NoticeActions = styled.div`
 	display: flex;
 	align-items: center;
 	gap: 2px;
 	flex-shrink: 0;
 `;
 
-const buttonStyles = css`
+export const noticeButtonStyles = css`
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
@@ -97,11 +97,11 @@ const buttonStyles = css`
 `;
 
 const Button = styled.button`
-	${buttonStyles}
+	${noticeButtonStyles}
 `;
 
 const PrimaryLink = styled.a`
-	${buttonStyles}
+	${noticeButtonStyles}
 	background: var(--settings-accent);
 
 	&&,
@@ -116,7 +116,7 @@ const PrimaryLink = styled.a`
 	}
 `;
 
-const QuietButton = styled(Button)`
+export const NoticeQuietButton = styled(Button)`
 	background: transparent;
 	color: var(--settings-text-muted);
 
@@ -126,7 +126,7 @@ const QuietButton = styled(Button)`
 	}
 `;
 
-const DismissButton = styled(QuietButton)`
+export const NoticeDismissButton = styled(NoticeQuietButton)`
 	justify-content: center;
 	width: 28px;
 	padding: 0;
@@ -145,7 +145,7 @@ const ExternalIcon = (
 	</svg>
 );
 
-const CloseIcon = (
+export const NoticeCloseIcon = (
 	<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
 		<path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
 	</svg>
@@ -164,29 +164,29 @@ export function ChangelogNotice({ notifier }: { notifier: ChangelogNotifier }) {
 		},
 	};
 	return (
-		<Wrapper data-settings-notice="">
-			<Card aria-label={`What's new in ${entry.version}`}>
-				<Icon>{SparkIcon}</Icon>
+		<NoticeWrapper data-settings-notice="">
+			<NoticeCard aria-label={`What's new in ${entry.version}`}>
+				<NoticeIcon>{SparkIcon}</NoticeIcon>
 				<Text {...link} title={`What's new in ${entry.version}: ${entry.title}`}>
 					<Prefix>What's new in </Prefix>
 					{entry.version}: <Title>{entry.title}</Title>
 				</Text>
-				<Actions>
-					<QuietButton onClick={() => void notifier.disable()}>Never show again</QuietButton>
+				<NoticeActions>
+					<NoticeQuietButton onClick={() => void notifier.disable()}>Never show again</NoticeQuietButton>
 					<PrimaryLink {...link}>
 						See what's new
 						{ExternalIcon}
 					</PrimaryLink>
-					<DismissButton onClick={() => void notifier.markSeen()} title="Dismiss" aria-label="Dismiss">
-						{CloseIcon}
-					</DismissButton>
-				</Actions>
-			</Card>
-		</Wrapper>
+					<NoticeDismissButton onClick={() => void notifier.markSeen()} title="Dismiss" aria-label="Dismiss">
+						{NoticeCloseIcon}
+					</NoticeDismissButton>
+				</NoticeActions>
+			</NoticeCard>
+		</NoticeWrapper>
 	);
 }
 
-const OutlineButton = styled(Button)`
+export const NoticeOutlineButton = styled(Button)`
 	height: 32px;
 	padding: 0 12px;
 	font-size: 13px;
@@ -200,5 +200,5 @@ const OutlineButton = styled(Button)`
 `;
 
 export function ChangelogResetButton({ notifier }: { notifier: ChangelogNotifier }) {
-	return <OutlineButton onClick={() => void notifier.showAgain()}>Show again</OutlineButton>;
+	return <NoticeOutlineButton onClick={() => void notifier.showAgain()}>Show again</NoticeOutlineButton>;
 }
