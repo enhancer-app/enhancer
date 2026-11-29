@@ -29,6 +29,15 @@ import type {
 } from "$types/shared/worker/enhancer-api-worker.types.ts";
 import type { WorkerBroadcast } from "$types/shared/worker/worker.types.ts";
 
+/**
+ * Waits 1-5 s on the first retry and doubles from there, so clients dropped together by one server
+ * do not all come back in the same second.
+ */
+export function reconnectDelay(attempt: number, random: () => number = Math.random): number {
+	const base = Math.min(1000 * 2 ** attempt, 30_000);
+	return base + Math.floor(random() * Math.max(4000, base));
+}
+
 export class EnhancerApiService {
 	private static readonly CONFIRMATION_TIMEOUT_MS = 5000;
 	private static readonly CHANNEL_RETRY_DELAYS_MS = [30_000, 60_000, 300_000];
@@ -351,7 +360,6 @@ export class EnhancerApiService {
 				this.logger.debug("Received WebSocket message", "type" in message ? message.type : "error");
 				if ("type" in message && message.type === "connection.ready") {
 					this.serverReady = true;
-					this.reconnectAttempt = 0;
 					this.startHeartbeat();
 					for (const state of this.subscriptions.values()) this.sendSubscription(state);
 					if (!settled) {
@@ -398,6 +406,8 @@ export class EnhancerApiService {
 			state.confirmed = true;
 			state.rejected = false;
 			state.retryAttempt = 0;
+			// A busy server closes after connection.ready, so only a confirmed subscription ends the backoff.
+			this.reconnectAttempt = 0;
 			this.pendingSubscriptions.delete(requestedTopic);
 			this.pendingSubscriptions.delete(message.topic);
 			if (this.pendingSubscription === requestedState) this.pendingSubscription = null;
@@ -1082,7 +1092,7 @@ export class EnhancerApiService {
 		this.heartbeat = null;
 		this.resetSubscriptions();
 		if (this.reconnectTimer || this.subscriptions.size === 0) return;
-		const delay = Math.min(1000 * 2 ** this.reconnectAttempt, 30_000) + Math.floor(Math.random() * 500);
+		const delay = reconnectDelay(this.reconnectAttempt);
 		this.reconnectAttempt++;
 		this.reconnectTimer = setTimeout(() => {
 			this.reconnectTimer = null;
