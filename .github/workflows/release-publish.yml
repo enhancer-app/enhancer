@@ -240,16 +240,45 @@ jobs:
           name: extension-builds
           path: dist
 
-      - name: Publish to Chrome Web Store
+      - name: Upload to Chrome Web Store
         uses: wdzeng/chrome-extension@37f4f9cdc664959bafef36b1f4da03dec5141620
         with:
-          action: 'publish'
+          action: 'upload'
           client-id: ${{ secrets.CHROME_CLIENT_ID }}
           client-secret: ${{ secrets.CHROME_CLIENT_SECRET }}
           refresh-token: ${{ secrets.CHROME_REFRESH_TOKEN }}
           publisher-id: ${{ secrets.CHROME_PUBLISHER_ID }}
           extension-id: knaodoefkjbgmmilogebghadhmnphjih
           zip-path: 'dist/build-chrome-${{ needs.build-release.outputs.CLEAN_VER }}.zip'
+
+      # The action always publishes on approval; set the RELEASE_MODE variable to "staged" to publish by hand.
+      - name: Submit to Chrome Web Store
+        env:
+          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+          EXTENSION_ID: knaodoefkjbgmmilogebghadhmnphjih
+          PUBLISH_TYPE: ${{ vars.RELEASE_MODE == 'staged' && 'STAGED_PUBLISH' || 'DEFAULT_PUBLISH' }}
+        run: |
+          set -o pipefail
+          TOKEN=$(curl -sS --fail-with-body https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=$CLIENT_ID" \
+            --data-urlencode "client_secret=$CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$REFRESH_TOKEN" \
+            --data-urlencode "grant_type=refresh_token" | jq -r .access_token)
+          echo "::add-mask::$TOKEN"
+          echo "Submitting with $PUBLISH_TYPE."
+          RESPONSE=$(curl -sS --fail-with-body -X POST \
+            "https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID:publish" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d "{\"publishType\":\"$PUBLISH_TYPE\"}")
+          echo "$RESPONSE"
+          STATE=$(jq -r .state <<< "$RESPONSE")
+          case "$STATE" in
+            PENDING_REVIEW|STAGED|PUBLISHED|PUBLISHED_TO_TESTERS) echo "Chrome Web Store state: $STATE" ;;
+            *) echo "::error::Chrome Web Store did not accept the submission (state: $STATE)."; exit 1 ;;
+          esac
 
   publish-firefox:
     name: Publish Firefox
