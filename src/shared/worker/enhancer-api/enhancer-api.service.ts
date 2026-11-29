@@ -125,7 +125,9 @@ export class EnhancerApiService {
 		return response.json() as Promise<EnhancerStreamerWatchTimeData[]>;
 	}
 
-	disconnect(_tabId: number, _frameId: number, clientId: string, _platform: PlatformType): void {
+	disconnect(tabId: number, frameId: number, clientId: string, _platform: PlatformType): void {
+		const client = this.clients.get(clientId);
+		if (client && (client.tabId !== tabId || client.frameId !== frameId)) return;
 		this.unregisterClient(clientId);
 	}
 
@@ -153,8 +155,9 @@ export class EnhancerApiService {
 	private registerClient(tabId: number, frameId: number, clientId: string, platform: PlatformType): EnhancerApiClient {
 		const existing = this.clients.get(clientId);
 		if (existing) {
-			existing.tabId = tabId;
-			existing.frameId = frameId;
+			if (existing.tabId !== tabId || existing.frameId !== frameId || existing.platform !== platform) {
+				throw new Error("Enhancer API client belongs to another tab");
+			}
 			existing.generation = ++this.clientGeneration;
 			return existing;
 		}

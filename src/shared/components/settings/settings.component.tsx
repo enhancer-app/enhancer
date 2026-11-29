@@ -1829,6 +1829,11 @@ const Settings = <T,>({
 		event.stopPropagation();
 
 		if (setting.type === "toggle" && setting.confirmOnEnable && checked) {
+			if (setting.openConfirmation) {
+				(event.target as HTMLInputElement).checked = false;
+				setting.openConfirmation();
+				return;
+			}
 			setPendingToggle({
 				key: setting.id as keyof T,
 				value: checked,

@@ -63,6 +63,8 @@ export default defineConfig({
 				home: "home.html",
 				account: "account.html",
 				welcome: "welcome.html",
+				consent: "consent.html",
+				logs: "logs.html",
 			},
 		},
 	},

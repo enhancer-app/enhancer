@@ -6,6 +6,8 @@ import { useEffect, useState } from "preact/hooks";
 import styled from "styled-components";
 
 const Container = styled.div`
+	display: flex;
+	gap: 8px;
 	width: auto;
 	flex-shrink: 0;
 `;
@@ -66,7 +68,6 @@ type ExportedLogs = {
 		sources: {
 			main: boolean;
 			bridge: boolean;
-			background: boolean;
 		};
 	};
 	logs: LogEntry[];
@@ -86,14 +87,8 @@ export function DiagnosticLogsComponent({ platform, workerService }: DiagnosticL
 		setLoading(true);
 		setStatus(null);
 		try {
-			const [backgroundResult, bridgeResult] = await Promise.allSettled([
-				workerService.send("getLogs"),
-				workerService.getBridgeLogs(),
-			]);
-			const backgroundLogs =
-				backgroundResult.status === "fulfilled" && Array.isArray(backgroundResult.value) ? backgroundResult.value : [];
-			const bridgeLogs = bridgeResult.status === "fulfilled" ? bridgeResult.value : [];
-			const logs = [...Logger.getLogs(), ...bridgeLogs, ...backgroundLogs].sort(
+			const bridgeLogs = await workerService.getBridgeLogs().catch(() => null);
+			const logs = [...Logger.getLogs(), ...(bridgeLogs ?? [])].sort(
 				(first, second) => first.timestamp - second.timestamp,
 			);
 			const exportData: ExportedLogs = {
@@ -106,8 +101,7 @@ export function DiagnosticLogsComponent({ platform, workerService }: DiagnosticL
 					exportedAt: new Date().toISOString(),
 					sources: {
 						main: true,
-						bridge: bridgeResult.status === "fulfilled",
-						background: backgroundResult.status === "fulfilled" && backgroundResult.value !== null,
+						bridge: bridgeLogs !== null,
 					},
 				},
 				logs,
@@ -132,8 +126,9 @@ export function DiagnosticLogsComponent({ platform, workerService }: DiagnosticL
 		<div>
 			<Container>
 				<Button onClick={exportLogs} disabled={loading}>
-					{loading ? "Exporting..." : "Export logs"}
+					{loading ? "Exporting..." : "Export tab logs"}
 				</Button>
+				<Button onClick={() => void workerService.send("openLogsPage", {}).catch(() => {})}>Background logs</Button>
 			</Container>
 			{status && <Status $error={status.error}>{status.message}</Status>}
 		</div>
