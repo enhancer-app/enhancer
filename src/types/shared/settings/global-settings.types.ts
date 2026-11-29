@@ -15,6 +15,7 @@ export type GlobalSettings = {
 	apiEnvironment: EnhancerApiEnvironment;
 	whatsNewEnabled: boolean;
 	lastSeenChangelogId: string | null;
+	onboardingNoticeSeen: boolean;
 };
 
 export type GlobalSettingsEvents = {

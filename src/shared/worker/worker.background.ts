@@ -16,6 +16,7 @@ import { AggregateSnapshotDatabase } from "$shared/worker/enhancer-api/aggregate
 import { EnhancerApiService } from "$shared/worker/enhancer-api/enhancer-api.service.ts";
 import { HandlerRegistry } from "$shared/worker/handler.registry.ts";
 import { openWelcomeOnFirstInstall } from "$shared/worker/onboarding/onboarding.ts";
+import { WELCOME_PAGE_PATH } from "$shared/worker/onboarding/open-welcome-page.handler.ts";
 import { SettingsDatabase } from "$shared/worker/settings/settings.database.ts";
 import { WatchtimeAccumulator } from "$shared/worker/watchtime/watchtime.accumulator.ts";
 import { WatchtimeDatabase } from "$shared/worker/watchtime/watchtime.database.ts";
@@ -212,7 +213,7 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
 	openWelcomeOnFirstInstall(reason, {
 		sync: chrome.storage.sync,
 		local: chrome.storage.local,
-		openWelcomePage: () => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") }),
+		openWelcomePage: () => chrome.tabs.create({ url: chrome.runtime.getURL(WELCOME_PAGE_PATH) }),
 		version: __version__,
 	}).catch((error) => new Logger({ context: "onboarding", source: "background" }).error("Welcome page failed:", error));
 });
