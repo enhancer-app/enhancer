@@ -8,12 +8,7 @@ import { render } from "preact";
 
 const ROW_SELECTOR = "#side-nav a.side-nav-card__link, #side-nav a.side-nav-card";
 const NATIVE_TOOLTIP = ".online-side-nav-channel-tooltip__body";
-const NATIVE_TOOLTIPS = [
-	NATIVE_TOOLTIP,
-	".side-nav-costreaming-tooltip__body",
-	".side-nav-guest-star-tooltip__text",
-	".side-nav-sponsored-channel-tooltip__text",
-].join(", ");
+const NATIVE_TOOLTIPS = '[class*="side-nav-"][class*="tooltip__"]';
 
 export default class SidebarChannelHoverModule extends TwitchModule {
 	readonly config: TwitchModuleConfig = {
