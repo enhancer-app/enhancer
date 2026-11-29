@@ -3,7 +3,7 @@ import { decodeBase64, EnhancerAggregateView } from "$shared/apis/enhancer-snaps
 import { ENHANCER_ENDPOINTS } from "$shared/enhancer-environment.ts";
 import type { Logger } from "$shared/logger/logger.ts";
 import type { AggregateSnapshotDatabase } from "$shared/worker/enhancer-api/aggregate-snapshot.database.ts";
-import { EnhancerApiService } from "$shared/worker/enhancer-api/enhancer-api.service.ts";
+import { EnhancerApiService, reconnectDelay } from "$shared/worker/enhancer-api/enhancer-api.service.ts";
 import type { EnhancerAccount, EnhancerBadge } from "$types/apis/enhancer.apis.ts";
 import type { StoredAggregateSnapshot } from "$types/shared/worker/enhancer-api-worker.types.ts";
 import type { WorkerBroadcast } from "$types/shared/worker/worker.types.ts";
@@ -127,6 +127,8 @@ class FakeWebSocket extends EventTarget {
 	static urls: string[] = [];
 	static aliases = new Map<string, string>();
 	static beforeHead: (socket: FakeWebSocket, topic: string) => void = () => {};
+	// Acts like a busy server: sends connection.ready, then closes on the first subscribe.
+	static busy = false;
 	readonly readyState = FakeWebSocket.OPEN;
 
 	constructor(url: string) {
@@ -141,6 +143,10 @@ class FakeWebSocket extends EventTarget {
 		const command = JSON.parse(data);
 		FakeWebSocket.commands.push(command);
 		if (command.type !== "subscribe") return;
+		if (FakeWebSocket.busy) {
+			queueMicrotask(() => this.close());
+			return;
+		}
 		const { subscription } = command;
 		const suffix = subscription.externalId ? `:${subscription.externalId}` : "";
 		const requested = `${subscription.scope.toLowerCase()}:${subscription.platform}${suffix}`;
@@ -231,6 +237,7 @@ afterEach(() => {
 	FakeWebSocket.urls = [];
 	FakeWebSocket.aliases.clear();
 	FakeWebSocket.beforeHead = () => {};
+	FakeWebSocket.busy = false;
 	topics.clear();
 	missing.clear();
 	fetched.length = 0;
@@ -492,4 +499,36 @@ test("a channel queued behind an unanswered one does not fail its join", async (
 	expect(await first).toBeNull();
 	expect(await second).toBeNull();
 	expect(FakeWebSocket.instances).toBe(1);
+});
+
+test("reconnect delay starts at 1-5 s and doubles up to a 30 s base", () => {
+	expect(reconnectDelay(0, () => 0)).toBe(1000);
+	expect(reconnectDelay(0, () => 0.999)).toBe(4996);
+	expect(reconnectDelay(1, () => 0)).toBe(2000);
+	expect(reconnectDelay(10, () => 0)).toBe(30_000);
+	expect(reconnectDelay(10, () => 0.5)).toBe(45_000);
+});
+
+test("a server that closes after connection.ready keeps the reconnect backoff growing", async () => {
+	setup();
+	serveTopic("global:TWITCH", [account("1")]);
+	const service = new EnhancerApiService(logger);
+	await service.initialize(7, 0, "client-a", "twitch");
+	const random = jest.spyOn(Math, "random").mockReturnValue(0);
+	jest.useFakeTimers();
+	FakeWebSocket.busy = true;
+
+	FakeWebSocket.instance.close();
+	jest.advanceTimersByTime(1000);
+	await until(() => FakeWebSocket.instances === 2);
+	await until(() => subscribes().length === 2);
+	// The rejected subscribe after connection.ready must not reset the delay back to 1 s.
+	jest.advanceTimersByTime(1999);
+	expect(FakeWebSocket.instances).toBe(2);
+	jest.advanceTimersByTime(1);
+	await until(() => FakeWebSocket.instances === 3);
+
+	FakeWebSocket.busy = false;
+	await until(() => subscribes().length === 3);
+	random.mockRestore();
 });
