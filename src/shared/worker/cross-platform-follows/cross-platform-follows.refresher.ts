@@ -56,7 +56,8 @@ export class CrossPlatformFollowsRefresher {
 			statusByLogin.delete(channel.login);
 			channels.push({
 				login: channel.login,
-				displayName: status?.displayName ?? channel.displayName,
+				displayName:
+					status?.displayName ?? (typeof channel.displayName === "string" ? channel.displayName : channel.login),
 				avatarUrl: status?.avatarUrl ?? channel.avatarUrl,
 				live: status?.live ?? false,
 				viewers: status?.viewers ?? 0,
@@ -94,7 +95,7 @@ export class CrossPlatformFollowsRefresher {
 				Number(b.live) - Number(a.live) ||
 				b.viewers - a.viewers ||
 				(b.lastLiveAt ?? 0) - (a.lastLiveAt ?? 0) ||
-				a.displayName.localeCompare(b.displayName),
+				String(a.displayName).localeCompare(String(b.displayName)),
 		);
 
 		return {

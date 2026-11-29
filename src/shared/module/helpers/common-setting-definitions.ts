@@ -248,7 +248,7 @@ export function latencySettings<T>(
 	];
 }
 
-export function followsSettings<T>(categoryId: string): SettingDefinition<T>[] {
+export function followsSettings<T>(categoryId: string, openConfirmation?: () => void): SettingDefinition<T>[] {
 	return [
 		{
 			id: "crossPlatformFollowsSyncEnabled",
@@ -258,6 +258,7 @@ export function followsSettings<T>(categoryId: string): SettingDefinition<T>[] {
 			type: "toggle",
 			categoryId,
 			confirmOnEnable: true,
+			openConfirmation,
 			confirmationTitle: "Share follows between Twitch and Kick?",
 			confirmationMessage: "Enhancer will show the channels you follow on Twitch and Kick together in one list.",
 			confirmationFacts: [

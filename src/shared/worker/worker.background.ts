@@ -7,7 +7,7 @@ import { ChangelogFeed, fetchChangelogFeed } from "$shared/worker/changelog/chan
 import { SharedDatabase } from "$shared/worker/database/shared.database.ts";
 import { CrossPlatformFollowsRefresher } from "$shared/worker/cross-platform-follows/cross-platform-follows.refresher.ts";
 import { ENHANCER_ENDPOINTS, resolveApiEnvironment } from "$shared/enhancer-environment.ts";
-import { isActionAllowedFrom } from "$shared/worker/enhancer-account/account-access.ts";
+import { bindSenderPlatform, isActionAllowedFrom } from "$shared/worker/enhancer-account/account-access.ts";
 import { LEGACY_STORAGE_KEY } from "$shared/worker/enhancer-account/enhancer-account.cache.ts";
 import { EnhancerAccountDatabase } from "$shared/worker/enhancer-account/enhancer-account.database.ts";
 import { EnhancerAccountService } from "$shared/worker/enhancer-account/enhancer-account.service.ts";
@@ -194,11 +194,14 @@ export default class WorkerBackground {
 		if (!this.handlerRegistry.hasHandler(action)) {
 			throw new Error(`Unknown action: ${action}`);
 		}
-		if (!isActionAllowedFrom(action, sender.url, chrome.runtime.getURL(""))) {
+		const extensionUrl = chrome.runtime.getURL("");
+		if (!isActionAllowedFrom(action, sender.url, extensionUrl, payload)) {
 			throw new Error(`${action} is only available on Enhancer pages`);
 		}
+		const boundPayload = bindSenderPlatform(action, payload, sender.url, extensionUrl);
+		if (boundPayload === null) throw new Error(`${action} is not available on this site`);
 		const handler = this.handlerRegistry.getHandler(action);
-		return await handler.handle(payload, sender);
+		return await handler.handle(boundPayload, sender);
 	}
 }
 

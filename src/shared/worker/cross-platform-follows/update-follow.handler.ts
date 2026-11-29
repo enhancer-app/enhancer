@@ -27,10 +27,11 @@ export class UpdateFollowHandler extends MessageHandler {
 
 		const channels = record.channels.filter((channel) => channel.login !== login);
 		if (payload.followed) {
+			const { displayName, avatarUrl } = payload.channel;
 			channels.push({
 				login,
-				displayName: payload.channel.displayName || login,
-				avatarUrl: payload.channel.avatarUrl ?? null,
+				displayName: typeof displayName === "string" && displayName ? displayName : login,
+				avatarUrl: typeof avatarUrl === "string" ? avatarUrl : null,
 			});
 		} else {
 			await this.database.deleteStatus(payload.platform, login);

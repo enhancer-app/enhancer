@@ -255,7 +255,7 @@ export default class SettingsModule extends TwitchModule {
 				reducerHint: "Works only with Low Latency Mode turned on.",
 				thresholdStep: 1,
 			}),
-			...followsSettings(CATEGORY.EXPERIMENTAL),
+			...followsSettings(CATEGORY.EXPERIMENTAL, () => void this.workerService().send("openFollowsConsent", {})),
 			{
 				id: "emoteBarEnabled",
 				title: "Emote bar",

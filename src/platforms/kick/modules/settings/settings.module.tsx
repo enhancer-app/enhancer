@@ -183,7 +183,7 @@ export default class SettingsModule extends KickModule {
 				],
 			},
 			...latencySettings(CATEGORY.LATENCY, { thresholdStep: 0.5 }),
-			...followsSettings(CATEGORY.EXPERIMENTAL),
+			...followsSettings(CATEGORY.EXPERIMENTAL, () => void this.workerService().send("openFollowsConsent", {})),
 			{
 				id: "watchtime-list",
 				title: "Watchtime list",
