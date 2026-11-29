@@ -22,7 +22,7 @@ import { TwHomeScene } from "./scenes/tw-home.tsx";
 import { TwLatencyScene } from "./scenes/tw-latency.tsx";
 import { TwitchFollowsScene } from "./scenes/twitch-follows.tsx";
 import { copy, features, followsSyncConfirmation, links } from "./welcome.content.ts";
-import { readFeatureState, writeFeature, writeGlobalSettings } from "./welcome.settings.ts";
+import { markTourSeen, readFeatureState, writeFeature, writeGlobalSettings } from "./welcome.settings.ts";
 
 type SceneComponent = ComponentType<SceneProps>;
 
@@ -113,11 +113,11 @@ function CloseIcon() {
 function ExitActions() {
 	return (
 		<div className="ob-exit-actions">
-			<a className="ob-exit-button" href={links.twitch}>
+			<a className="ob-exit-button" href={links.twitch} onClick={() => void markTourSeen()}>
 				<span className="pf-dot pf-dot-twitch" aria-hidden="true" />
 				{copy.intro.openTwitch}
 			</a>
-			<a className="ob-exit-button" href={links.kick}>
+			<a className="ob-exit-button" href={links.kick} onClick={() => void markTourSeen()}>
 				<span className="pf-dot pf-dot-kick" aria-hidden="true" />
 				{copy.intro.openKick}
 			</a>
@@ -130,6 +130,7 @@ function ExitActions() {
 }
 
 async function closePage() {
+	await markTourSeen();
 	const tab = await chrome.tabs.getCurrent().catch(() => undefined);
 	if (tab?.id !== undefined) await chrome.tabs.remove(tab.id);
 	else window.close();
@@ -326,6 +327,10 @@ function App() {
 			})
 			.catch(() => {});
 	}, []);
+
+	useEffect(() => {
+		if (current === TOTAL - 1) void markTourSeen();
+	}, [current]);
 
 	const goTo = (index: number) => {
 		window.clearTimeout(advanceTimer.current);

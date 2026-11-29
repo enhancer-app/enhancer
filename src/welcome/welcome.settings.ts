@@ -27,6 +27,10 @@ export async function writeGlobalSettings(settings: Partial<GlobalSettings>): Pr
 	await client.send("updateGlobalSettings", { settings });
 }
 
+export async function markTourSeen(): Promise<void> {
+	await writeGlobalSettings({ onboardingNoticeSeen: true }).catch(() => {});
+}
+
 export async function writeFeature({ setting }: WelcomeFeature, value: boolean): Promise<void> {
 	if (setting.scope === "global") {
 		await client.send("updateGlobalSettings", { settings: { [setting.key]: value } });

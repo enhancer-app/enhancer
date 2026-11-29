@@ -115,6 +115,10 @@ Enhancer has two release channels, each on its own branch:
   `CHANGELOG.md`. The PR shows the new version and the changelog section. Never edit `CHANGELOG.md` by hand.
 - **Hotfix:** merge the fix into `master` like any other change. In the `release(stable)` PR, untick every other
   change. The bot cherry-picks only the fix and its changeset onto `stable`.
+- **Delayed Chrome release:** a stable release goes live on the Chrome Web Store as soon as it passes review. To
+  publish it by hand instead, run `gh variable set RELEASE_MODE --body staged` before merging the `release(stable)`
+  PR, then click **Publish** in the Chrome Web Store dashboard after review. Firefox and Discord are not delayed.
+  Run `gh variable delete RELEASE_MODE` afterwards.
 - **Sync:** after every stable release the bot opens `chore(sync): merge stable into master` and the
   `enhancer-release` app merges it with a merge commit on its own. Do not merge it by hand.
   - The bot only does this when every commit on `stable` that is not on `master` is a cherry-pick of a `master`

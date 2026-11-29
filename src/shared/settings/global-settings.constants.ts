@@ -15,6 +15,7 @@ export const GLOBAL_DEFAULT_SETTINGS: GlobalSettings = {
 	apiEnvironment: "production",
 	whatsNewEnabled: true,
 	lastSeenChangelogId: null,
+	onboardingNoticeSeen: false,
 };
 
 export function isGlobalSettingKey(key: PropertyKey): key is keyof GlobalSettings {

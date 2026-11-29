@@ -41,6 +41,7 @@ export type ToggleSettingDefinition<T = any> = {
 	confirmTone?: "default" | "danger";
 	confirmationFacts?: SettingConfirmationFact[];
 	confirmationNote?: string;
+	openConfirmation?: () => void;
 } & CommonSettingDefinition<T>;
 
 export type InputSettingDefinition<T = any> = {

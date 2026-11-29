@@ -134,7 +134,8 @@ BACKGROUND SCRIPT (worker.background.ts)
 1. Define the action type and payload/response in `src/types/shared/worker/worker.types.ts` (`WorkerApiActions`)
 2. Create a handler class extending `MessageHandler` in `src/shared/worker/`
 3. Register it in `HandlerRegistry`
-4. Call `workerService.send("actionName", payload)` from the main world
+4. Decide who may call it in `src/shared/worker/enhancer-account/account-access.ts`: Twitch and Kick page scripts can reach the bridge, so add it to `EXTENSION_PAGE_ACTIONS` when only extension pages should use it, and to `SENDER_PLATFORM_ACTIONS` when its `platform` must match the sender's site
+5. Call `workerService.send("actionName", payload)` from the main world
 
 ## Module System
 

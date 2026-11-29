@@ -1,6 +1,11 @@
 import type { Logger } from "$shared/logger/logger.ts";
 import type { ChangelogFeed } from "$shared/worker/changelog/changelog.feed.ts";
 import { GetLatestChangelogHandler } from "$shared/worker/changelog/get-latest-changelog.handler.ts";
+import {
+	LOGS_PAGE_PATH,
+	OpenExtensionPageHandler,
+	WELCOME_PAGE_PATH,
+} from "$shared/worker/onboarding/open-welcome-page.handler.ts";
 import type { CredentialVault } from "$shared/worker/credentials/credential.vault.ts";
 import { ClearFollowsHandler } from "$shared/worker/cross-platform-follows/clear-follows.handler.ts";
 import type { SharedDatabase } from "$shared/worker/database/shared.database.ts";
@@ -32,6 +37,7 @@ import {
 	UpdateGlobalSettingsHandler,
 } from "$shared/worker/settings/global-settings.handler.ts";
 import { GetSettingsHandler } from "$shared/worker/settings/get-settings.handler.ts";
+import { OpenFollowsConsentHandler } from "$shared/worker/settings/open-follows-consent.handler.ts";
 import type { SettingsDatabase } from "$shared/worker/settings/settings.database.ts";
 import { UpdateSettingsHandler } from "$shared/worker/settings/update-settings.handler.ts";
 import { AddWatchtimeHandler } from "$shared/worker/watchtime/add-watchtime.handler.ts";
@@ -171,6 +177,9 @@ export class HandlerRegistry {
 		this.handlers.set("updateChannelLink", new UpdateChannelLinkHandler(this.logger, this.sharedDatabase));
 		this.handlers.set("removeChannelLink", new RemoveChannelLinkHandler(this.logger, this.sharedDatabase));
 		this.handlers.set("getLatestChangelog", new GetLatestChangelogHandler(this.logger, this.changelogFeed));
+		this.handlers.set("openWelcomePage", new OpenExtensionPageHandler(this.logger, WELCOME_PAGE_PATH));
+		this.handlers.set("openLogsPage", new OpenExtensionPageHandler(this.logger, LOGS_PAGE_PATH));
+		this.handlers.set("openFollowsConsent", new OpenFollowsConsentHandler(this.logger));
 	}
 
 	getHandler(action: WorkerAction): MessageHandler {

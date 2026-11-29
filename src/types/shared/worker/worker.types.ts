@@ -307,6 +307,18 @@ export interface WorkerApiActions {
 		payload: never;
 		response: GetLatestChangelogResponse;
 	};
+	openWelcomePage: {
+		payload: Record<string, never>;
+		response: { success: true };
+	};
+	openLogsPage: {
+		payload: Record<string, never>;
+		response: { success: true };
+	};
+	openFollowsConsent: {
+		payload: Record<string, never>;
+		response: { success: true };
+	};
 }
 
 export type WorkerAction = keyof WorkerApiActions;
