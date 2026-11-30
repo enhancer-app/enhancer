@@ -68,7 +68,7 @@ export type WelcomeCopy = {
 	};
 	features: Record<WelcomeFeatureId, WelcomeFeatureCopy>;
 	done: {
-		kicker: string;
+		label: string;
 		title: Accent;
 		lede: string;
 		on: string;
