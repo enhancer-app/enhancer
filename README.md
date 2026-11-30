@@ -1,36 +1,33 @@
 <p align="center">
-  <img width="1280" alt="Enhancer" src="https://github.com/user-attachments/assets/1bdc3e13-eaf6-41ad-8a45-71e78fe28056" />
+  <img src=".github/assets/readme/hero.webp" alt="Enhancer: the browser extension that adds what is missing on streaming platforms" width="100%">
 </p>
 
 <p align="center">
-  <strong>Enhancer is an open-source browser extension that adds missing features to streaming platforms.</strong>
+  <a href="https://sh.enhancer.at/chrome"><img src="https://img.shields.io/badge/Chrome-Install-9147ff?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Install for Chrome"></a>
+  <a href="https://sh.enhancer.at/firefox"><img src="https://img.shields.io/badge/Firefox-Install-9147ff?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Install for Firefox"></a>
 </p>
 
 <p align="center">
-  <a href="https://sh.enhancer.at/chrome">
-    <img src="https://img.shields.io/badge/Chrome-Download-brightgreen?style=flat&logo=googlechrome" alt="Chrome Download">
-  </a>
-  <a href="https://sh.enhancer.at/firefox">
-    <img src="https://img.shields.io/badge/Firefox-Download-orange?style=flat&logo=firefox" alt="Firefox Download">
-  </a>
-  <a href="https://enhancer.at">
-    <img src="https://img.shields.io/badge/Website-enhancer.at-9146FF?style=flat" alt="Website">
-  </a>
-  <img src="https://img.shields.io/badge/License-MIT-blue?style=flat" alt="License">
+  Free and open-source extension for <b>Twitch</b> and <b>Kick</b>.<br>
+  Works in Chrome, Firefox, Edge, Brave, Opera and other Chromium browsers.
+</p>
+
+<p align="center">
+  <a href="https://enhancer.at">Website</a>&nbsp;&nbsp;&nbsp;
+  <a href="https://docs.enhancer.at">Docs</a>&nbsp;&nbsp;&nbsp;
+  <a href="https://changelog.enhancer.at">Changelog</a>&nbsp;&nbsp;&nbsp;
+  <a href="https://sh.enhancer.at/discord">Discord</a>&nbsp;&nbsp;&nbsp;
+  <a href="https://sh.enhancer.at/twitter">X</a>
 </p>
 
 ---
 
-## Quick Links
+## Contributing
 
-- **[Documentation](docs/)** - Setup, architecture, and feature guides
-- **[Development](docs/development.md)** - Build and contribute to Enhancer
-- **[Architecture](docs/architecture.md)** - Understanding the codebase
+- [Development guide](docs/development.md): build, run and release Enhancer.
+- [Architecture](docs/architecture.md): how the codebase fits together.
+- Found a bug? [Open an issue](https://github.com/enhancer-app/enhancer/issues).
 
-## Download
+## License
 
-| Browser | Link |
-|---------|------|
-| Google Chrome | [Download](https://sh.enhancer.at/chrome) |
-| Mozilla Firefox | [Download](https://sh.enhancer.at/firefox) |
-| Brave, Edge, Opera, etc. | [Download](https://sh.enhancer.at/chrome) |
+[MIT](LICENSE)
