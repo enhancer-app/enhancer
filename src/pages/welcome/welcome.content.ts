@@ -107,7 +107,7 @@ const en: WelcomeCopy = {
 		},
 	},
 	done: {
-		kicker: "Done",
+		label: "Done",
 		title: ["Enjoy ", "the stream."],
 		lede: "You can change all of this later. Click the Enhancer logo in the top bar on Twitch or Kick.",
 		on: "On",
@@ -174,7 +174,7 @@ const pl: WelcomeCopy = {
 		},
 	},
 	done: {
-		kicker: "Gotowe",
+		label: "Gotowe",
 		title: ["Miłego ", "oglądania."],
 		lede: "Wszystko możesz później zmienić. Kliknij logo Enhancera na górnym pasku Twitcha albo Kicka.",
 		on: "Włączone",
