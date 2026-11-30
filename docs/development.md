@@ -115,6 +115,9 @@ Enhancer has two release channels, each on its own branch:
   `CHANGELOG.md`. The PR shows the new version and the changelog section. Never edit `CHANGELOG.md` by hand.
 - **Hotfix:** merge the fix into `master` like any other change. In the `release(stable)` PR, untick every other
   change. The bot cherry-picks only the fix and its changeset onto `stable`.
+- **Skipping a version:** to release a higher version than the changesets give (for example `5.5.0` instead of
+  `5.4.0`), run `gh variable set STABLE_MIN_VERSION --body 5.5.0`. The bot rebuilds the `release(stable)` PR with that
+  version and renames its `CHANGELOG.md` section. A lower or equal value has no effect, so the variable can stay.
 - **Delayed Chrome release:** a stable release goes live on the Chrome Web Store as soon as it passes review. To
   publish it by hand instead, run `gh variable set RELEASE_MODE --body staged` before merging the `release(stable)`
   PR, then click **Publish** in the Chrome Web Store dashboard after review. Firefox and Discord are not delayed.
