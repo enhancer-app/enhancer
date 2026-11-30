@@ -54,7 +54,7 @@ export default class ChatMessageMenuModule extends KickModule {
 			{
 				key: "copy-username-to-text-area",
 				label: "Copy username to text area",
-				onClick: () => this.kickUtils().setChatInputContent(`@${message.sender.slug}`),
+				onClick: () => this.kickUtils().setChatInputContent(`@${message.sender.username}`),
 			},
 		];
 	}
