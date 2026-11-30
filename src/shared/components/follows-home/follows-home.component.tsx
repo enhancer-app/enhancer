@@ -20,6 +20,7 @@ import { FollowsHomeTileComponent } from "$shared/components/follows-home/follow
 import { HOME_ANIMATION_KEY, useFollowsHomeAnimation } from "$shared/utils/follows-home-animation.utils.ts";
 import { useChannelLinks } from "$shared/utils/channel-links.utils.ts";
 import { filterFollowsByPlatform } from "$shared/utils/follows-filter.utils.ts";
+import { getFollowsStatusState } from "$shared/utils/follows-freshness.utils.ts";
 import { getFollowEntryKey, getPinTargets, mergeLinkedChannels } from "$shared/utils/follows-links.utils.ts";
 import { FOLLOWS_SORT_LABELS, parseFollowsSort } from "$shared/utils/follows-sort.utils.ts";
 import type { GlobalSettings } from "$types/shared/settings/global-settings.types.ts";
@@ -201,18 +202,22 @@ export function FollowsHomeComponent() {
 		for (const platform of PLATFORMS) {
 			const snapshot = snapshots[platform];
 			if (!snapshot) continue;
+			const stale = getFollowsStatusState(snapshot, now) !== "fresh";
 			for (const channel of snapshot.channels) {
-				all.push({ ...channel, pinned: pinsEnabled && channel.pinned, platform, checkedAt: snapshot.checkedAt });
+				const pinned = pinsEnabled && channel.pinned;
+				all.push({ ...channel, pinned, platform, checkedAt: snapshot.checkedAt, stale });
 			}
 		}
 		return mergeLinkedChannels(all, channelLinks.links);
-	}, [snapshots, pinsEnabled, channelLinks.links]);
+	}, [snapshots, pinsEnabled, channelLinks.links, now]);
 
 	const sortOptions = getFollowsSortOptions(channels);
 	const activeSort: FollowsHomeSort = sortOptions.includes(sort) ? sort : "viewers-desc";
 	const compare = getFollowsComparator(activeSort, now);
 	const visible = filterFollowsByPlatform(channels, filter);
-	const live = visible.filter((channel) => channel.live).sort(compare);
+	const live = visible
+		.filter((channel) => channel.live)
+		.sort((a, b) => Number(!!a.stale) - Number(!!b.stale) || compare(a, b));
 	const offline = visible.filter((channel) => !channel.live).sort(compare);
 	const shownOffline = offline.slice(
 		0,

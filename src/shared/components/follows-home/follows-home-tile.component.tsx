@@ -66,6 +66,8 @@ export function FollowsHomeTileComponent({
 		<Tile
 			{...{ [HOME_ANIMATION_KEY]: `live:${getFollowEntryKey(channel)}` }}
 			$accent={PLATFORM_COLORS[channel.platform]}
+			$stale={!!channel.stale}
+			title={channel.stale ? "Live status may be out of date" : undefined}
 			onContextMenu={(event: MouseEvent) => {
 				if (event.shiftKey) return;
 				event.preventDefault();
@@ -155,12 +157,27 @@ const spin = keyframes`
 	to { transform: rotate(360deg); }
 `;
 
-const Tile = styled.article<{ $accent: string }>`
+const Tile = styled.article<{ $accent: string; $stale: boolean }>`
 	--accent: ${(props) => props.$accent};
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
 	min-width: 0;
+	opacity: ${(props) => (props.$stale ? 0.55 : 1)};
+	transition: opacity 0.2s ease;
+
+	&:hover {
+		opacity: 1;
+	}
+
+	${(props) =>
+		props.$stale &&
+		css`
+			img,
+			[${HOME_LIVE_BADGE}] {
+				filter: grayscale(1);
+			}
+		`}
 `;
 
 const Media = styled.a`
