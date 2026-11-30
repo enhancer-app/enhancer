@@ -170,15 +170,6 @@ h2 em {
 	padding: 0 24px;
 }
 
-.kicker {
-	margin-bottom: 18px;
-	color: var(--violet-soft);
-	font-family: var(--mono);
-	font-size: 0.78rem;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-}
-
 .section-lede {
 	max-width: 34rem;
 	margin-top: 18px;
@@ -426,16 +417,6 @@ body {
 .ob-slide-center .section-lede {
 	max-width: 38rem;
 	margin-inline: auto;
-}
-
-.ob-index {
-	display: block;
-	margin-bottom: 18px;
-	color: var(--violet-soft);
-	font-family: var(--mono);
-	font-size: 0.78rem;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
 }
 
 .ob-note {

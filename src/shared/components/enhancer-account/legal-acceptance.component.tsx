@@ -44,17 +44,8 @@ const Mark = styled.div`
 	}
 `;
 
-const Eyebrow = styled.p`
-	margin: 22px 0 0;
-	font-size: 11.5px;
-	font-weight: 600;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--settings-accent, #9147ff);
-`;
-
 const Title = styled.h2`
-	margin: 8px 0 0;
+	margin: 22px 0 0;
 	font-size: 24px;
 	font-weight: 600;
 	letter-spacing: -0.03em;
@@ -217,7 +208,6 @@ export function LegalAcceptanceScreen({
 						<img src={logoUrl} alt="" />
 					</Mark>
 				)}
-				<Eyebrow>Before you continue</Eyebrow>
 				<Title>Review our updated documents</Title>
 				<Lead>
 					We updated how we describe the service and handle your data. Open each document, then confirm to keep using
