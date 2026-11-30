@@ -10,6 +10,8 @@ const isDevelopment = process.env.ENVIRONMENT === "development";
 const CONTENT_SCRIPT_CHUNKS = new Set(["inject", "worker.bridge"]);
 const channel = getChannel();
 const CHANNEL_ASSETS_DIR = `branding/${channel}`;
+const PAGES = ["home", "account", "welcome", "consent", "logs"];
+const PAGE_HTML_PATTERN = /^src\/pages\/([^/]+)\/index\.html$/;
 
 export default defineConfig({
 	server: {
@@ -42,6 +44,17 @@ export default defineConfig({
 				if (existsSync(CHANNEL_ASSETS_DIR)) cpSync(CHANNEL_ASSETS_DIR, "dist/assets/enhancer", { recursive: true });
 			},
 		},
+		{
+			// Vite mirrors the source path of HTML inputs, but the extension serves pages from the dist root.
+			name: "flatten-pages",
+			enforce: "post",
+			generateBundle(_, bundle) {
+				for (const file of Object.values(bundle)) {
+					const page = PAGE_HTML_PATTERN.exec(file.fileName)?.[1];
+					if (page) file.fileName = `${page}.html`;
+				}
+			},
+		},
 	],
 	build: {
 		outDir: "dist",
@@ -60,11 +73,7 @@ export default defineConfig({
 				inject: "src/inject.ts",
 				"worker.bridge": "src/shared/worker/worker.bridge.ts",
 				"worker.background": "src/shared/worker/worker.background.ts",
-				home: "home.html",
-				account: "account.html",
-				welcome: "welcome.html",
-				consent: "consent.html",
-				logs: "logs.html",
+				...Object.fromEntries(PAGES.map((page) => [page, `src/pages/${page}/index.html`])),
 			},
 		},
 	},

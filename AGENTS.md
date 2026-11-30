@@ -70,6 +70,7 @@ An installed/enabled extension alone is not evidence of runtime activation. Repo
 src/
   index.ts                    # Main-world entry point (injected into page via <script> tag)
   inject.ts                   # Content script that creates the <script> tag
+  pages/                      # Extension pages (home, account, welcome, consent, logs), built to dist/<page>.html
   platforms/
     twitch/                   # All Twitch-specific code
       twitch.platform.ts      # Platform orchestration, module registration
