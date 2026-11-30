@@ -41,7 +41,7 @@ const scenes: Record<WelcomeFeatureId, SceneComponent> = {
 
 const slideTitle = (index: number) => {
 	if (index === 0) return copy.intro.title.join("");
-	if (index === TOTAL - 1) return copy.done.kicker;
+	if (index === TOTAL - 1) return copy.done.label;
 	const feature = features[index - 1];
 	return feature ? copy.features[feature.id].title : "";
 };
@@ -160,12 +160,11 @@ function IntroSlide({ onStart }: { onStart: () => void }) {
 
 type FeatureSlideProps = {
 	feature: WelcomeFeature;
-	index: number;
 	state: WelcomeFeatureState;
 	onToggle: (feature: WelcomeFeature, value: boolean) => Promise<boolean>;
 };
 
-function FeatureSlide({ feature, index, state, onToggle }: FeatureSlideProps) {
+function FeatureSlide({ feature, state, onToggle }: FeatureSlideProps) {
 	const text = copy.features[feature.id];
 	const [saving, setSaving] = useState(false);
 	const [failed, setFailed] = useState(false);
@@ -182,7 +181,6 @@ function FeatureSlide({ feature, index, state, onToggle }: FeatureSlideProps) {
 	return (
 		<>
 			<div className="ob-copy">
-				<span className="ob-index">{String(index).padStart(2, "0")}</span>
 				<h2>{text.title}</h2>
 				<p className="section-lede">{text.description}</p>
 				<PlatformTags platforms={feature.platforms} />
@@ -277,7 +275,6 @@ function DoneSlide({ state, onGoTo }: { state: WelcomeFeatureState; onGoTo: (ind
 	return (
 		<>
 			<div className="ob-copy">
-				<span className="ob-index">{copy.done.kicker}</span>
 				<h1>
 					<Accented text={copy.done.title} />
 				</h1>
@@ -439,7 +436,7 @@ function App() {
 					aria-label={slideTitle(current)}
 				>
 					{current === 0 && <IntroSlide onStart={() => goBy(1)} />}
-					{feature && <FeatureSlide feature={feature} index={current} state={state} onToggle={toggle} />}
+					{feature && <FeatureSlide feature={feature} state={state} onToggle={toggle} />}
 					{isDone && <DoneSlide state={state} onGoTo={goTo} />}
 				</section>
 			</main>
