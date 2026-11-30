@@ -1,4 +1,4 @@
-const { existsSync, readFileSync } = require("node:fs");
+const { existsSync, readFileSync, writeFileSync } = require("node:fs");
 const { isChangesetFile, parseChangeset, highestLevel, changelogSection } = require("./changelog.cjs");
 
 const STABLE = "stable";
@@ -27,6 +27,12 @@ const bump = (version, level) => {
 	if (level === "major") return `${major + 1}.0.0`;
 	if (level === "minor") return `${major}.${minor + 1}.0`;
 	return `${major}.${minor}.${patch + 1}`;
+};
+const isNewer = (version, than) => {
+	const a = version.split(".").map(Number);
+	const b = than.split(".").map(Number);
+	const index = a.findIndex((part, i) => part !== b[i]);
+	return index !== -1 && a[index] > b[index];
 };
 
 const COMMIT_PATTERN = /^- \[([ xX])\] .*<!-- commit:([0-9a-f]{40}) -->\s*$/gm;
@@ -153,6 +159,9 @@ module.exports = async ({ github, app, context, core, exec }) => {
 		}
 		return highestLevel(levels);
 	};
+	// Lets a release skip ahead of what the changesets give, e.g. to match a published changelog page.
+	const minVersion = process.env.STABLE_MIN_VERSION?.trim() || null;
+	if (minVersion && !/^\d+\.\d+\.\d+$/.test(minVersion)) throw new Error(`Invalid STABLE_MIN_VERSION "${minVersion}"`);
 	// Changesets bump from the version in package.json, which lags behind stable until the sync PR is merged.
 	const versionRelease = async (current) => {
 		const packageVersion = () => JSON.parse(readFileSync("package.json", "utf8")).version;
@@ -165,6 +174,14 @@ module.exports = async ({ github, app, context, core, exec }) => {
 		}
 		if (packageVersion() === current) {
 			await exec.exec("npm", ["version", bump(current, "patch"), "--no-git-tag-version"]);
+		}
+		const bumped = packageVersion();
+		if (minVersion && isNewer(minVersion, bumped)) {
+			await exec.exec("npm", ["version", minVersion, "--no-git-tag-version"]);
+			if (existsSync("CHANGELOG.md")) {
+				const changelog = readFileSync("CHANGELOG.md", "utf8");
+				writeFileSync("CHANGELOG.md", changelog.replace(`\n## ${bumped}\n`, `\n## ${minVersion}\n`));
+			}
 		}
 		const next = packageVersion();
 		await git("add", "--all", "--", ...["package.json", "CHANGELOG.md", ".changeset"].filter(existsSync));
@@ -475,7 +492,7 @@ module.exports = async ({ github, app, context, core, exec }) => {
 
 		const plan = require("node:crypto")
 			.createHash("sha1")
-			.update(["changesets", mode, baseSha, stableSha, ...chosen.map(({ sha }) => sha)].join(","))
+			.update(["changesets", mode, baseSha, stableSha, minVersion, ...chosen.map(({ sha }) => sha)].join(","))
 			.digest("hex");
 		let storedPlan = body?.match(PLAN_PATTERN)?.[1];
 		if (mode !== "none" && (plan !== storedPlan || remote === null)) {
