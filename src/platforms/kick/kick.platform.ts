@@ -6,6 +6,8 @@ import ChannelSectionModule from "$kick/modules/channel-section/channel-section.
 import ChatAttachmentsModule from "$kick/modules/chat-attachments/chat-attachments.module.ts";
 import ChatBadgesModule from "$kick/modules/chat-badges/chat-badges.module.tsx";
 import ChatFixAutoScrollModule from "$kick/modules/chat-fix-auto-scroll/chat-fix-auto-scroll.module.tsx";
+import ChatMessageMenuModule from "$kick/modules/chat-message-menu/chat-message-menu.module.tsx";
+import MessageMenuModule from "$kick/modules/chat-message-menu/message-menu.module.tsx";
 import ChatMessageGroupingModule from "$kick/modules/chat-message-grouping/chat-message-grouping.module.ts";
 import ChatHighlightUserModule from "$kick/modules/chat-highlight-user/chat-highlight-user.module.tsx";
 import ChatMessagePopupModule from "$kick/modules/chat-message-popup/chat-message-popup.module.tsx";
@@ -67,8 +69,8 @@ export default class KickPlatform extends Platform<KickModule, KickEvents, KickS
 			new LocalWatchtimeCounterModule(...dependencies),
 			new ChatHighlightUserModule(...dependencies),
 			new ChatMessagePopupModule(...dependencies),
-			// new MessageMenuModule(...dependencies),
-			// new ChatMessageMenuModule(...dependencies),
+			new MessageMenuModule(...dependencies),
+			new ChatMessageMenuModule(...dependencies),
 			new AdditionalFontsModule(...dependencies),
 			new ChatFixAutoScrollModule(...dependencies),
 			new ChatMessageGroupingModule(...dependencies),

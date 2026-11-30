@@ -9,7 +9,7 @@ export const KICK_DEFAULT_SETTINGS: KickSettings = {
 	chatBadgesEnabled: true,
 	chatNicknameCustomizationEnabled: true,
 	loadAdditionalFonts: true,
-	chatMessageMenuEnabled: true,
+	messageMenuEnabled: false,
 	chatMessageGroupingEnabled: false,
 	quickAccessLinks: [{ title: "Streams Charts", url: "https://streamscharts.com/channels/%username%?platform=kick" }],
 	streamLatencyEnabled: true,

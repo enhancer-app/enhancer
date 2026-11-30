@@ -107,22 +107,14 @@ export default class KickUtils {
 		return this.getChatInput()?.textContent;
 	}
 
-	setChatInputContent(text: string, focus?: boolean) {
+	async setChatInputContent(text: string) {
 		const chatInput = this.getChatInput() as HTMLElement | null;
 		if (!chatInput) return;
-		chatInput.innerText = text;
-		chatInput.dispatchEvent(new Event("input", { bubbles: true }));
-		if (focus) {
-			chatInput.focus();
-			const range = document.createRange();
-			range.selectNodeContents(chatInput);
-			range.collapse(false);
-			const sel = window.getSelection();
-			if (sel) {
-				sel.removeAllRanges();
-				sel.addRange(range);
-			}
-		}
+		chatInput.focus();
+		if (document.activeElement !== chatInput) return;
+		document.execCommand("selectAll");
+		await this.commonUtils.delay(0);
+		document.execCommand("insertText", false, text);
 	}
 
 	isLiveVideo(video: HTMLVideoElement): boolean {
