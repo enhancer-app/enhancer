@@ -7,7 +7,10 @@ function createRow() {
 	return {
 		getAttribute: (name: string) => attributes.get(name) ?? null,
 		setAttribute: (name: string, value: string) => attributes.set(name, value),
+		removeAttribute: (name: string) => attributes.delete(name),
 		classList: {
+			add: (...names: string[]) => names.forEach((name) => classes.add(name)),
+			remove: (...names: string[]) => names.forEach((name) => classes.delete(name)),
 			toggle: (name: string, force: boolean) => (force ? classes.add(name) : classes.delete(name), force),
 			contains: (name: string) => classes.has(name),
 		},
@@ -15,7 +18,7 @@ function createRow() {
 }
 
 const isGrouped = (row: Element) => row.classList.contains(ChatMessageGroupingHelper.GROUPED_CLASS);
-const helper = new ChatMessageGroupingHelper([]);
+const helper = new ChatMessageGroupingHelper({ header: [], separator: [], body: [], line: [] });
 
 test("groups a message that follows one from the same author", () => {
 	const first = createRow();
@@ -75,4 +78,21 @@ test("ungroups a reused row that now follows a different author", () => {
 	helper.updateRow(row, previous);
 
 	expect(isGrouped(row)).toBe(false);
+});
+
+test("breaks the group after a notice that was a message before", () => {
+	const message = createRow();
+	const notice = createRow();
+	const next = createRow();
+	helper.markRow(message, "1", true);
+	helper.markRow(notice, "1", true);
+	helper.markRow(next, "1", true);
+
+	helper.unmarkRow(notice);
+	helper.updateRow(notice, message);
+	helper.updateRow(next, notice);
+
+	expect(notice.classList.contains(ChatMessageGroupingHelper.MESSAGE_CLASS)).toBe(false);
+	expect(isGrouped(notice)).toBe(false);
+	expect(isGrouped(next)).toBe(false);
 });
