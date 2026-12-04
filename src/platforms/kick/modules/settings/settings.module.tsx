@@ -38,10 +38,10 @@ import type { Signal } from "@preact/signals";
 const CATEGORY = {
 	GENERAL: "general",
 	CHAT: "chat",
+	FOLLOWS: "follows",
 	CHANNEL: "channel",
 	PLAYER: "player",
 	LATENCY: "latency",
-	EXPERIMENTAL: "experimental",
 	DATA: "data",
 	ABOUT: "about",
 } as const;
@@ -103,10 +103,10 @@ export default class SettingsModule extends KickModule {
 		this.SETTINGS_CATEGORIES = [
 			{ id: CATEGORY.GENERAL, title: "General", order: 0 },
 			{ id: CATEGORY.CHAT, title: "Chat", order: 1 },
-			{ id: CATEGORY.CHANNEL, title: "Channel", order: 2 },
-			{ id: CATEGORY.PLAYER, title: "Player", order: 3 },
-			{ id: CATEGORY.LATENCY, title: "Latency", order: 4 },
-			{ id: CATEGORY.EXPERIMENTAL, title: "Experimental", order: 5 },
+			{ id: CATEGORY.FOLLOWS, title: "Follows", order: 2 },
+			{ id: CATEGORY.CHANNEL, title: "Channel", order: 3 },
+			{ id: CATEGORY.PLAYER, title: "Player", order: 4 },
+			{ id: CATEGORY.LATENCY, title: "Latency", order: 5 },
 			{ id: CATEGORY.DATA, title: "Data", order: 6, placement: "utility" },
 			{ id: CATEGORY.ABOUT, title: "About", order: 7, placement: "utility" },
 			...createDeveloperCategories(8),
@@ -192,7 +192,7 @@ export default class SettingsModule extends KickModule {
 				],
 			},
 			...latencySettings(CATEGORY.LATENCY, { thresholdStep: 0.5 }),
-			...followsSettings(CATEGORY.EXPERIMENTAL, () => void this.workerService().send("openFollowsConsent", {})),
+			...followsSettings(CATEGORY.FOLLOWS, () => void this.workerService().send("openFollowsConsent", {})),
 			{
 				id: "watchtime-list",
 				title: "Watchtime list",

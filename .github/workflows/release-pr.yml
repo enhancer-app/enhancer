@@ -65,6 +65,7 @@ jobs:
         env:
           APP_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STABLE_MIN_VERSION: ${{ vars.STABLE_MIN_VERSION }}
         with:
           script: |
             const run = require("./.github/scripts/release-pr.cjs");

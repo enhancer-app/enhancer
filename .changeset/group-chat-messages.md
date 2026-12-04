@@ -4,4 +4,4 @@
 
 pr: 314
 
-Add a Group messages setting (Chat → Messages) that hides the name and badges on consecutive messages from the same user.
+Add a Group messages setting (Chat → Messages) that shows the name above each message and only once for consecutive messages from the same user.

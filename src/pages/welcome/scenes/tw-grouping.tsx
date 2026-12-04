@@ -64,7 +64,7 @@ export function TwGroupingScene({ playing, fit }: SceneProps) {
 			width={WIDTH}
 			height={HEIGHT}
 			fit={fit}
-			label="Live chat with Enhancer's message grouping: when one person sends several messages in a row, their name is shown only on the first one."
+			label="Live chat with Enhancer's message grouping: when one person sends several messages in a row, their name is shown once, above the first one."
 		>
 			<div className={`twg${grouped ? " is-grouped" : ""}`}>
 				<div className="twg-head">
@@ -75,8 +75,9 @@ export function TwGroupingScene({ playing, fit }: SceneProps) {
 					{lines.map((line, index) => (
 						<div key={index} className={`twg-line${line.continued ? " is-continued" : ""}`}>
 							<span className="twg-user" style={{ color: line.color }}>
-								{line.user}:{" "}
+								{line.user}
 							</span>
+							<span className="twg-colon">: </span>
 							{line.text}
 						</div>
 					))}

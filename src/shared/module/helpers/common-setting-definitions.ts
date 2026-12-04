@@ -127,7 +127,7 @@ export function chatMessageGroupingSetting<T>(categoryId: string): SettingDefini
 	return {
 		id: "chatMessageGroupingEnabled",
 		title: "Group messages",
-		description: "Hides the name on messages sent in a row by the same person.",
+		description: "Shows the name above the message and only once for messages sent in a row by the same person.",
 		type: "toggle",
 		categoryId,
 		section: SETTING_SECTION.MESSAGES,
