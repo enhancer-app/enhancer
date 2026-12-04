@@ -21,9 +21,15 @@ export default class ChatMessageGroupingModule extends TwitchModule {
 		separator: [
 			".chat-line__username-container + span[aria-hidden='true']",
 			".chat-line__username + span[aria-hidden='true']",
+			".chat-line__message-container > .chat-line__username + span",
 			".seventv-chat-user + span",
 		],
-		body: ["[data-a-target='chat-line-message-body']", ".chat-line__message > .message", ".seventv-chat-message-body"],
+		body: [
+			"[data-a-target='chat-line-message-body']",
+			".chat-line__message > .message",
+			".chat-line__message-container > .message",
+			".seventv-chat-message-body",
+		],
 		line: [".chat-line__message", ".seventv-chat-message-background"],
 	};
 
