@@ -51,6 +51,6 @@ export default class ChatMessageGroupingModule extends KickModule {
 			if (!row.querySelector(ChatMessageGroupingModule.USERNAME_SELECTOR)) helper.unmarkRow(row);
 			rows.set(Number(row.getAttribute("data-index")), row);
 		}
-		for (const [index, row] of rows) if (rows.has(index - 1)) helper.updateRow(row, rows.get(index - 1));
+		for (const [index, row] of rows) helper.updateRow(row, rows.get(index - 1));
 	}
 }
