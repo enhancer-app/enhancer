@@ -81,6 +81,19 @@
 		opacity 0.3s;
 }
 
+.twg-colon {
+	font-weight: 700;
+	white-space: pre;
+}
+
+.twg.is-grouped .twg-colon {
+	display: none;
+}
+
+.twg.is-grouped .twg-line:not(.is-continued) .twg-user {
+	display: block;
+}
+
 .twg.is-grouped .twg-line.is-continued {
 	padding-top: 0;
 }
