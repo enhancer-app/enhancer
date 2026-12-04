@@ -38,9 +38,10 @@ import type { Signal } from "@preact/signals";
 const CATEGORY = {
 	GENERAL: "general",
 	CHAT: "chat",
+	EMOTES: "emotes",
+	FOLLOWS: "follows",
 	CHANNEL: "channel",
 	LATENCY: "latency",
-	EXPERIMENTAL: "experimental",
 	DATA: "data",
 	ABOUT: "about",
 } as const;
@@ -91,13 +92,14 @@ export default class SettingsModule extends TwitchModule {
 		this.SETTINGS_CATEGORIES = [
 			{ id: CATEGORY.GENERAL, title: "General", order: 0 },
 			{ id: CATEGORY.CHAT, title: "Chat", order: 1 },
-			{ id: CATEGORY.CHANNEL, title: "Channel", order: 2 },
-			{ id: CATEGORY.LATENCY, title: "Latency", order: 3 },
-			{ id: CATEGORY.EXPERIMENTAL, title: "Experimental", order: 4 },
-			{ id: CATEGORY.DATA, title: "Data", order: 5, placement: "utility" },
-			{ id: CATEGORY.ABOUT, title: "About", order: 6, placement: "utility" },
-			...createDeveloperCategories(7),
-			...createAccountCategories(8),
+			{ id: CATEGORY.EMOTES, title: "Emotes", order: 2 },
+			{ id: CATEGORY.FOLLOWS, title: "Follows", order: 3 },
+			{ id: CATEGORY.CHANNEL, title: "Channel", order: 4 },
+			{ id: CATEGORY.LATENCY, title: "Latency", order: 5 },
+			{ id: CATEGORY.DATA, title: "Data", order: 6, placement: "utility" },
+			{ id: CATEGORY.ABOUT, title: "About", order: 7, placement: "utility" },
+			...createDeveloperCategories(8),
+			...createAccountCategories(9),
 		];
 
 		const enhancerLogo = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo.svg");
@@ -255,14 +257,14 @@ export default class SettingsModule extends TwitchModule {
 				reducerHint: "Works only with Low Latency Mode turned on.",
 				thresholdStep: 1,
 			}),
-			...followsSettings(CATEGORY.EXPERIMENTAL, () => void this.workerService().send("openFollowsConsent", {})),
+			...followsSettings(CATEGORY.FOLLOWS, () => void this.workerService().send("openFollowsConsent", {})),
 			{
 				id: "emoteBarEnabled",
 				title: "Emote bar",
 				description: "Shows your most used emotes for this channel above the chat input.",
 				hint: "Click to insert, Ctrl+Click to send, right-click twice to remove.",
 				type: "toggle",
-				categoryId: CATEGORY.EXPERIMENTAL,
+				categoryId: CATEGORY.EMOTES,
 				tags: ["Enable Emote Bar"],
 				requiresRefreshToDisable: true,
 			},
