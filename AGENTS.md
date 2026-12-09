@@ -70,6 +70,7 @@ An installed/enabled extension alone is not evidence of runtime activation. Repo
 src/
   index.ts                    # Main-world entry point (injected into page via <script> tag)
   inject.ts                   # Content script that creates the <script> tag
+  pages/                      # Extension pages (home, account, welcome, consent, logs), built to dist/<page>.html
   platforms/
     twitch/                   # All Twitch-specific code
       twitch.platform.ts      # Platform orchestration, module registration
@@ -78,7 +79,7 @@ src/
       modules/                # Twitch feature modules (~23 modules)
     kick/                     # All Kick-specific code (mirrors twitch/ structure)
   shared/
-    apis/                     # EnhancerApi — external backend API client
+    apis/                     # EnhancerApi (backend client), EmotesApi (emotes-api client, `this.emotesApi()` in modules)
     components/               # Reusable Preact UI components
     event/                    # EventEmitterFactory (wraps nanoevents)
     logger/                   # Colored console Logger
@@ -134,7 +135,8 @@ BACKGROUND SCRIPT (worker.background.ts)
 1. Define the action type and payload/response in `src/types/shared/worker/worker.types.ts` (`WorkerApiActions`)
 2. Create a handler class extending `MessageHandler` in `src/shared/worker/`
 3. Register it in `HandlerRegistry`
-4. Call `workerService.send("actionName", payload)` from the main world
+4. Decide who may call it in `src/shared/worker/enhancer-account/account-access.ts`: Twitch and Kick page scripts can reach the bridge, so add it to `EXTENSION_PAGE_ACTIONS` when only extension pages should use it, and to `SENDER_PLATFORM_ACTIONS` when its `platform` must match the sender's site
+5. Call `workerService.send("actionName", payload)` from the main world
 
 ## Module System
 
@@ -334,9 +336,12 @@ Categories: `correctness` errors, `suspicious` warnings. Key rules off: `typescr
 ## Git Workflow
 
 - Every change goes through a PR into `master` and is merged with **Squash and merge**.
+- Every `feat`, `fix` or `perf` PR adds a changeset (`.changeset/*.md`, see `.changeset/README.md`): `minor` for
+  features, `patch` for fixes, one English sentence for users. Use `bunx changeset --empty` when users will not
+  notice the change. Never edit `CHANGELOG.md` by hand; the stable release writes it.
 - Never open PRs into `stable` or `canary` and never push to them. They only take the bot release PRs (`release-stable`, `release-hotfix`, `master` → `canary`), merged with **Create a merge commit**.
-- Hotfixes also go through `master`: untick every other change in the `release(stable)` PR and pick patch, so the bot cherry-picks only the fix onto `stable`.
-- Never merge the `sync-stable` → `master` PR by hand. Add the `merge-sync` label and the `enhancer-release` app merges it.
+- Hotfixes also go through `master`: untick every other change in the `release(stable)` PR, so the bot cherry-picks only the fix and its changeset onto `stable`.
+- Never merge the `sync-stable` → `master` PR by hand. The `enhancer-release` app merges it on its own when it only brings `stable`'s changes; otherwise it comments on the PR, and after review the `merge-sync` label merges it.
 - See `docs/development.md` → Releasing for the full flow.
 
 ## Critical Rules
