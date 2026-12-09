@@ -26,8 +26,11 @@ export default class ChatMessageGroupingModule extends TwitchModule {
 		],
 		body: [
 			"[data-a-target='chat-line-message-body']",
+			"[data-a-target='chat-deleted-message-placeholder']",
 			".chat-line__message > .message",
 			".chat-line__message-container > .message",
+			".chat-line__message > .chat-line__message--deleted",
+			".chat-line__message-container > .chat-line__message--deleted",
 			".seventv-chat-message-body",
 		],
 		line: [".chat-line__message", ".seventv-chat-message-background"],
