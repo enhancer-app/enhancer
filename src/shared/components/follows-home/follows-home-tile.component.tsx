@@ -16,6 +16,7 @@ import { HOME_ANIMATION_KEY, HOME_LIVE_BADGE } from "$shared/utils/follows-home-
 import { getPlaylistFetcher } from "$shared/utils/playlist-proxy.utils.ts";
 import type { FollowsHomeTileProps } from "$types/shared/components/follows-home.component.types.ts";
 import type { PlatformType } from "$types/shared/platform.types.ts";
+import type { RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import styled, { css, keyframes } from "styled-components";
 
@@ -24,6 +25,28 @@ const HOVER_DELAY_MS = 300;
 async function resolvePreviewUrl(platform: PlatformType, login: string): Promise<string | null> {
 	const response = await chrome.runtime.sendMessage({ action: "getStreamPlaybackUrl", payload: { platform, login } });
 	return typeof response?.url === "string" ? response.url : null;
+}
+
+function useRefreshedThumbnail(src: string | null, version: number | null, imageRef: RefObject<HTMLImageElement>) {
+	const [frame, setFrame] = useState({ src, version });
+
+	useEffect(() => {
+		if (frame.src === src && frame.version === version) return;
+		const next = { src, version };
+		const shown = imageRef.current;
+		if (!src || !shown?.complete || !shown.naturalWidth) {
+			setFrame(next);
+			return;
+		}
+		const image = new Image();
+		image.onload = image.onerror = () => setFrame(next);
+		image.src = src;
+		return () => {
+			image.onload = image.onerror = null;
+		};
+	}, [src, version]);
+
+	return frame;
 }
 
 export function FollowsHomeTileComponent({
@@ -39,8 +62,13 @@ export function FollowsHomeTileComponent({
 	const [previewFailed, setPreviewFailed] = useState(false);
 	const [thumbnailFailed, setThumbnailFailed] = useState(false);
 	const timer = useRef<number | null>(null);
+	const thumbnailRef = useRef<HTMLImageElement>(null);
 	const url = PLATFORM_URLS[channel.platform](channel.login);
-	const thumbnail = channelThumbnailUrl(channel.platform, channel, channel.checkedAt);
+	const thumbnail = useRefreshedThumbnail(
+		channelThumbnailUrl(channel.platform, channel, channel.checkedAt),
+		channel.checkedAt,
+		thumbnailRef,
+	);
 
 	useEffect(() => () => clearHoverTimer(), []);
 	useEffect(() => setThumbnailFailed(false), [thumbnail]);
@@ -84,8 +112,15 @@ export function FollowsHomeTileComponent({
 				onClick={(event) => onNavigate(url, event)}
 				aria-label={`${channel.displayName} on ${PLATFORM_NAMES[channel.platform]}`}
 			>
-				{thumbnail && !thumbnailFailed ? (
-					<Thumbnail src={thumbnail} alt="" loading="lazy" onError={() => setThumbnailFailed(true)} />
+				{thumbnail.src && !thumbnailFailed ? (
+					<Thumbnail
+						key={thumbnail.version}
+						ref={thumbnailRef}
+						src={thumbnail.src}
+						alt=""
+						loading="lazy"
+						onError={() => setThumbnailFailed(true)}
+					/>
 				) : (
 					<ThumbnailFallback>{channel.avatarUrl && <img src={channel.avatarUrl} alt="" />}</ThumbnailFallback>
 				)}
