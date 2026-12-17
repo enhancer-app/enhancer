@@ -1,3 +1,4 @@
+import { accentAlpha } from "$shared/theme/accent.ts";
 import { MarqueeTextComponent } from "$shared/components/marquee-text/marquee-text.component.tsx";
 import { StreamPreviewComponent } from "$shared/components/stream-preview/stream-preview.component.tsx";
 import {
@@ -397,13 +398,13 @@ const PinButton = styled.button<{ $pinned: boolean }>`
 	border: none;
 	border-radius: 4px;
 	cursor: pointer;
-	background: ${(props) => (props.$pinned ? "rgba(145, 71, 255, 0.5)" : "rgba(0, 0, 0, 0.4)")};
+	background: ${(props) => (props.$pinned ? accentAlpha(0.5) : "rgba(0, 0, 0, 0.4)")};
 	color: white;
 	opacity: ${(props) => (props.$pinned ? 1 : 0)};
 	transition: all 0.2s ease;
 
 	&:hover {
-		background: ${(props) => (props.$pinned ? "rgba(145, 71, 255, 0.7)" : "rgba(0, 0, 0, 0.6)")};
+		background: ${(props) => (props.$pinned ? accentAlpha(0.7) : "rgba(0, 0, 0, 0.6)")};
 		transform: scale(1.05);
 	}
 `;

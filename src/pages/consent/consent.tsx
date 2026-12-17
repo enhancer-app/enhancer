@@ -1,10 +1,13 @@
 import "./consent.css";
 
+import { applyAccentVariables } from "$shared/theme/accent.ts";
 import { RuntimeWorkerClient } from "$shared/worker/runtime-worker.client.ts";
 import { Fragment, render } from "preact";
 import { useEffect, useRef, useState } from "react";
 import { locale } from "../welcome/scenes/locale.ts";
 import { copy, followsSyncConfirmation as confirmation } from "../welcome/welcome.content.ts";
+
+applyAccentVariables();
 
 const LOGO = "/assets/enhancer/logo-mark.svg";
 const client = new RuntimeWorkerClient();

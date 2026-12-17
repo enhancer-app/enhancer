@@ -5,6 +5,7 @@ import {
 } from "$shared/components/settings/settings-theme.ts";
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import { Logger } from "$shared/logger/logger.ts";
+import { accentAlpha } from "$shared/theme/accent.ts";
 import type {
 	ArraySettingDefinition,
 	PairSettingDefinition,
@@ -21,7 +22,6 @@ const logger = new Logger({ context: "settings-ui" });
 const FONT = SETTINGS_FONT;
 const MONO = `ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace`;
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
-const ACCENT_GRADIENT = "linear-gradient(135deg, #a873ff, #7c3aed)";
 
 const SettingsContainer = styled.div`
 	${SETTINGS_DARK_THEME}
@@ -39,7 +39,7 @@ const SettingsContainer = styled.div`
 	box-shadow:
 		0 0 0 1px var(--settings-border),
 		0 40px 100px var(--settings-shadow),
-		0 0 120px rgba(145, 71, 255, 0.08);
+		0 0 120px ${accentAlpha(0.08)};
 	position: relative;
 	overflow: clip;
 	font-family: ${FONT} !important;
@@ -58,7 +58,7 @@ const Rail = styled.nav`
 	gap: 4px;
 	padding: 12px;
 	border-right: 1px solid var(--settings-divider);
-	background: linear-gradient(180deg, rgba(145, 71, 255, 0.07), transparent 220px), var(--settings-rail);
+	background: linear-gradient(180deg, ${accentAlpha(0.07)}, transparent 220px), var(--settings-rail);
 `;
 
 const SearchContainer = styled.label`
@@ -172,8 +172,8 @@ const NavItem = styled.button<{ $active: boolean; $dimmed: boolean }>`
 				? "var(--settings-text-faint)"
 				: "var(--settings-text-secondary)"};
 	background: ${(props) =>
-		props.$active ? "linear-gradient(90deg, rgba(145, 71, 255, 0.2), rgba(145, 71, 255, 0.04))" : "transparent"};
-	box-shadow: ${(props) => (props.$active ? "inset 0 0 0 1px rgba(145, 71, 255, 0.18)" : "none")};
+		props.$active ? `linear-gradient(90deg, ${accentAlpha(0.2)}, ${accentAlpha(0.04)})` : "transparent"};
+	box-shadow: ${(props) => (props.$active ? `inset 0 0 0 1px ${accentAlpha(0.18)}` : "none")};
 	transition:
 		background 0.12s ${EASE},
 		color 0.12s ${EASE};
@@ -181,7 +181,7 @@ const NavItem = styled.button<{ $active: boolean; $dimmed: boolean }>`
 	svg {
 		flex-shrink: 0;
 		color: ${(props) =>
-			props.$active ? "var(--settings-accent-hover)" : props.$dimmed ? "currentColor" : "var(--settings-text-faint)"};
+			props.$active ? "var(--settings-accent-text)" : props.$dimmed ? "currentColor" : "var(--settings-text-faint)"};
 	}
 
 	&:hover {
@@ -279,7 +279,7 @@ const MainGlow = styled.div`
 	width: 760px;
 	height: 440px;
 	transform: translateX(-50%);
-	background: radial-gradient(closest-side, var(--settings-glow), rgba(145, 71, 255, 0.05) 55%, transparent);
+	background: radial-gradient(closest-side, var(--settings-glow), ${accentAlpha(0.05)} 55%, transparent);
 	pointer-events: none;
 `;
 
@@ -502,8 +502,8 @@ const ToggleTrack = styled.label<{ $checked: boolean }>`
 	height: 21px;
 	border-radius: 999px;
 	cursor: pointer;
-	background: ${(props) => (props.$checked ? ACCENT_GRADIENT : "var(--settings-toggle-background)")};
-	box-shadow: ${(props) => (props.$checked ? "0 0 14px rgba(145, 71, 255, 0.35)" : "none")};
+	background: ${(props) => (props.$checked ? "var(--settings-accent-gradient)" : "var(--settings-toggle-background)")};
+	box-shadow: ${(props) => (props.$checked ? `0 0 14px ${accentAlpha(0.35)}` : "none")};
 	transition:
 		background 0.2s ${EASE},
 		box-shadow 0.2s ${EASE};
@@ -845,7 +845,7 @@ const PrimaryButton = styled(Button)`
 
 const BrandButton = styled(Button)`
 	background: var(--settings-accent);
-	color: #ffffff;
+	color: var(--settings-accent-contrast);
 
 	&:hover {
 		background: var(--settings-accent-hover);
@@ -900,6 +900,7 @@ const PreviewButton = styled.button`
 
 	&:hover {
 		background: var(--settings-accent);
+		color: var(--settings-accent-contrast);
 	}
 
 	&:active {
@@ -1021,13 +1022,13 @@ const VariableChip = styled.button`
 	border: none;
 	border-radius: 6px;
 	background: var(--settings-accent-soft);
-	color: var(--settings-accent-hover);
+	color: var(--settings-accent-text);
 	font-family: ${MONO};
 	font-size: 12px;
 	cursor: pointer;
 
 	&:hover {
-		background: rgba(145, 71, 255, 0.24);
+		background: ${accentAlpha(0.24)};
 	}
 `;
 

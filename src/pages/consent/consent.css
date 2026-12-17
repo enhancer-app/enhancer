@@ -14,7 +14,6 @@
 	--text: #ededef;
 	--muted: #8f8f99;
 	--quiet: #5c5c66;
-	--violet-glow: rgba(145, 71, 255, 0.45);
 	font-family: "Inter Variable", Inter, system-ui, sans-serif;
 	background: var(--bg);
 	color: var(--text);
@@ -146,7 +145,7 @@ p {
 }
 
 .button:hover {
-	box-shadow: 0 10px 40px -10px var(--violet-glow);
+	box-shadow: 0 10px 40px -10px rgba(var(--enhancer-accent-rgb), 0.45);
 }
 
 .button:disabled {

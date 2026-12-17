@@ -38,7 +38,7 @@ const Detail = styled.span`
 const PrimaryButton = styled.button`
 	${noticeButtonStyles}
 	background: var(--settings-accent);
-	color: #ffffff;
+	color: var(--settings-accent-contrast);
 
 	&:hover {
 		background: var(--settings-accent-hover);

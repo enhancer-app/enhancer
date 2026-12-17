@@ -1,6 +1,7 @@
 import "./welcome.css";
 import "./scenes/scenes.css";
 
+import { applyAccentVariables } from "$shared/theme/accent.ts";
 import type { GlobalSettings } from "$types/shared/settings/global-settings.types.ts";
 import type {
 	Accent,
@@ -23,6 +24,8 @@ import { TwLatencyScene } from "./scenes/tw-latency.tsx";
 import { TwitchFollowsScene } from "./scenes/twitch-follows.tsx";
 import { copy, features, followsSyncConfirmation, links } from "./welcome.content.ts";
 import { markTourSeen, readFeatureState, writeFeature, writeGlobalSettings } from "./welcome.settings.ts";
+
+applyAccentVariables();
 
 type SceneComponent = ComponentType<SceneProps>;
 
