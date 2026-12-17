@@ -55,8 +55,13 @@ const Logo = styled.img`
 `;
 
 const HeroText = styled.div`
+	display: flex;
 	flex: 1;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 10px;
 	min-width: 0;
+	min-height: 64px;
 `;
 
 const Name = styled.div`
@@ -65,6 +70,7 @@ const Name = styled.div`
 	flex-wrap: wrap;
 	gap: 10px;
 	font-size: 20px;
+	line-height: 24px;
 	font-weight: 600;
 	letter-spacing: -0.02em;
 	color: var(--settings-text-primary);
@@ -78,17 +84,10 @@ const Version = styled.span`
 	font-variant-numeric: tabular-nums;
 `;
 
-const Tagline = styled.div`
-	margin-top: 4px;
-	font-size: 13px;
-	color: var(--settings-text-muted);
-`;
-
 const Links = styled.div`
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
-	margin-top: 12px;
 `;
 
 const LinkButton = styled.a`
@@ -317,7 +316,6 @@ export function EnhancerAboutComponent({ platform, workerService, logoUrl }: Enh
 						{EXTENSION_NAME}
 						<Version>v{__version__}</Version>
 					</Name>
-					<Tagline>Free, open-source add-ons for Twitch and Kick.</Tagline>
 					<Links>
 						<LinkButton href={LINKS.website} target="_blank" rel="noopener noreferrer">
 							{WebsiteIcon}
