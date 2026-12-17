@@ -222,7 +222,6 @@ const FooterLogo = styled.img`
 	display: block;
 	width: 20px;
 	height: 20px;
-	border-radius: 5px;
 `;
 
 const FooterName = styled.span`

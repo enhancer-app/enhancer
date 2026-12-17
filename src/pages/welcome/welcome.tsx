@@ -26,7 +26,7 @@ import { markTourSeen, readFeatureState, writeFeature, writeGlobalSettings } fro
 
 type SceneComponent = ComponentType<SceneProps>;
 
-const LOGO = "/assets/enhancer/logo-128.png";
+const LOGO = "/assets/enhancer/logo-mark.svg";
 const ADVANCE_AFTER_ENABLE_MS = 900;
 const TOTAL = features.length + 2;
 

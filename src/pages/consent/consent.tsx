@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { locale } from "../welcome/scenes/locale.ts";
 import { copy, followsSyncConfirmation as confirmation } from "../welcome/welcome.content.ts";
 
-const LOGO = "/assets/enhancer/logo-128.png";
+const LOGO = "/assets/enhancer/logo-mark.svg";
 const client = new RuntimeWorkerClient();
 
 function App() {

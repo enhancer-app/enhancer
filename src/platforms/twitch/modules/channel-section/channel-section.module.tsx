@@ -81,7 +81,7 @@ export default class ChannelSectionModule extends TwitchModule {
 			await this.startWatchtimeUpdates();
 			const logo = await this.commonUtils().getAssetFile(
 				this.workerService(),
-				"enhancer/logo.svg",
+				"enhancer/logo-mark.svg",
 				"https://enhancer.at/assets/brand/logo.png",
 			);
 			render(
