@@ -1,4 +1,5 @@
 import { cpSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
 import preact from "@preact/preset-vite";
 import { defineConfig } from "vite";
 import generateFilePlugin from "vite-plugin-generate-file";
@@ -38,12 +39,18 @@ export default defineConfig({
 			output: "./manifest.json",
 			data: getManifest(isDevelopment, channel),
 		}),
-		{
-			name: "channel-assets",
-			closeBundle() {
-				if (existsSync(CHANNEL_ASSETS_DIR)) cpSync(CHANNEL_ASSETS_DIR, "dist/assets/enhancer", { recursive: true });
-			},
-		},
+		(() => {
+			let outDir = "dist";
+			return {
+				name: "channel-assets",
+				configResolved(config) {
+					outDir = resolve(config.root, config.build.outDir);
+				},
+				closeBundle() {
+					if (existsSync(CHANNEL_ASSETS_DIR)) cpSync(CHANNEL_ASSETS_DIR, `${outDir}/assets/enhancer`, { recursive: true });
+				},
+			};
+		})(),
 		{
 			// Vite mirrors the source path of HTML inputs, but the extension serves pages from the dist root.
 			name: "flatten-pages",
