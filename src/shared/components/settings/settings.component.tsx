@@ -220,26 +220,42 @@ const RailFooter = styled.div`
 
 const FooterLogo = styled.img`
 	display: block;
+	flex-shrink: 0;
 	width: 20px;
 	height: 20px;
 `;
 
-const FooterName = styled.span`
+const FooterText = styled.div`
+	display: flex;
 	flex: 1;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	column-gap: 8px;
 	min-width: 0;
-	height: 20px;
+`;
+
+const FooterName = styled.span`
+	max-width: 100%;
+	overflow: hidden;
 	line-height: 20px;
 	font-size: 13px;
 	font-weight: 600;
 	letter-spacing: -0.01em;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	color: var(--settings-text-primary);
 `;
 
 const FooterVersion = styled.span`
-	height: 20px;
-	line-height: 20px;
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	line-height: 18px;
 	font-family: ${MONO};
 	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	color: var(--settings-text-faint);
 `;
 
@@ -2287,8 +2303,10 @@ const Settings = <T,>({
 					</NavList>
 					<RailFooter>
 						<FooterLogo src={logoSrc} alt="" />
-						<FooterName>{EXTENSION_NAME}</FooterName>
-						<FooterVersion>v{__version__}</FooterVersion>
+						<FooterText>
+							<FooterName>{EXTENSION_NAME}</FooterName>
+							<FooterVersion title={`v${__version__}`}>v{__version__}</FooterVersion>
+						</FooterText>
 					</RailFooter>
 				</Rail>
 				<Main>
