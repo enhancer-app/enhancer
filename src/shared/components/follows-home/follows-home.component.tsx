@@ -1,3 +1,4 @@
+import { ACCENT, accentAlpha } from "$shared/theme/accent.ts";
 import {
 	AvatarPlatformDot,
 	LinkedPlatformIcon,
@@ -700,8 +701,8 @@ const OfflinePin = styled.button<{ $pinned: boolean }>`
 	border: none;
 	border-radius: 6px;
 	cursor: pointer;
-	background: ${(props) => (props.$pinned ? "rgba(145, 71, 255, 0.2)" : "transparent")};
-	color: ${(props) => (props.$pinned ? "#bf94ff" : "#8a8a8a")};
+	background: ${(props) => (props.$pinned ? accentAlpha(0.2) : "transparent")};
+	color: ${(props) => (props.$pinned ? ACCENT.textOnDark : "#8a8a8a")};
 	opacity: ${(props) => (props.$pinned ? 1 : 0)};
 
 	&:hover {

@@ -49,10 +49,16 @@ export function getManifest(
 		permissions: ["storage", "unlimitedStorage", "identity"],
 		...(isDevelopment && { key: DEVELOPMENT_KEY }),
 		action: {
-			default_icon: "assets/enhancer/logo-128.png",
+			default_icon: {
+				"16": "assets/enhancer/icon-16.png",
+				"32": "assets/enhancer/icon-32.png",
+			},
 		},
 		icons: {
-			"128": "assets/enhancer/logo-128.png",
+			"16": "assets/enhancer/icon-16.png",
+			"32": "assets/enhancer/icon-32.png",
+			"48": "assets/enhancer/icon-48.png",
+			"128": "assets/enhancer/icon-128.png",
 		},
 		content_scripts: [
 			{

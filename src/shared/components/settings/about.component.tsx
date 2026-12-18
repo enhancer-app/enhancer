@@ -42,21 +42,22 @@ const Container = styled.div`
 
 const Hero = styled.div`
 	display: flex;
+	flex-direction: column;
+	gap: 12px;
+`;
+
+const Title = styled.div`
+	display: flex;
 	align-items: center;
-	gap: 18px;
+	gap: 10px;
+	min-width: 0;
 `;
 
 const Logo = styled.img`
-	width: 64px;
-	height: 64px;
+	width: 20px;
+	height: 20px;
+	margin-bottom: 2px;
 	flex-shrink: 0;
-	border-radius: 16px;
-	box-shadow: 0 10px 30px var(--settings-glow);
-`;
-
-const HeroText = styled.div`
-	flex: 1;
-	min-width: 0;
 `;
 
 const Name = styled.div`
@@ -64,7 +65,9 @@ const Name = styled.div`
 	align-items: baseline;
 	flex-wrap: wrap;
 	gap: 10px;
+	min-width: 0;
 	font-size: 20px;
+	line-height: 24px;
 	font-weight: 600;
 	letter-spacing: -0.02em;
 	color: var(--settings-text-primary);
@@ -78,17 +81,10 @@ const Version = styled.span`
 	font-variant-numeric: tabular-nums;
 `;
 
-const Tagline = styled.div`
-	margin-top: 4px;
-	font-size: 13px;
-	color: var(--settings-text-muted);
-`;
-
 const Links = styled.div`
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
-	margin-top: 12px;
 `;
 
 const LinkButton = styled.a`
@@ -137,7 +133,7 @@ const SectionTitle = styled.h2`
 		width: 3px;
 		height: 12px;
 		border-radius: 2px;
-		background: linear-gradient(180deg, var(--settings-accent-hover), var(--settings-accent));
+		background: linear-gradient(180deg, var(--settings-accent-text), var(--settings-accent));
 	}
 `;
 
@@ -311,31 +307,30 @@ export function EnhancerAboutComponent({ platform, workerService, logoUrl }: Enh
 	return (
 		<Container>
 			<Hero>
-				<Logo src={logoUrl} alt="" />
-				<HeroText>
+				<Title>
+					<Logo src={logoUrl} alt="" />
 					<Name>
 						{EXTENSION_NAME}
 						<Version>v{__version__}</Version>
 					</Name>
-					<Tagline>Free, open-source add-ons for Twitch and Kick.</Tagline>
-					<Links>
-						<LinkButton href={LINKS.website} target="_blank" rel="noopener noreferrer">
-							{WebsiteIcon}
-							Website
-						</LinkButton>
-						<LinkButton href={LINKS.discord} target="_blank" rel="noopener noreferrer">
-							{DiscordIcon}
-							Discord
-						</LinkButton>
-						<LinkButton href={LINKS.github} target="_blank" rel="noopener noreferrer">
-							{GitHubIcon}
-							GitHub
-						</LinkButton>
-						<LinkButton href={LINKS.twitter} target="_blank" rel="noopener noreferrer">
-							{XIcon}X
-						</LinkButton>
-					</Links>
-				</HeroText>
+				</Title>
+				<Links>
+					<LinkButton href={LINKS.website} target="_blank" rel="noopener noreferrer">
+						{WebsiteIcon}
+						Website
+					</LinkButton>
+					<LinkButton href={LINKS.discord} target="_blank" rel="noopener noreferrer">
+						{DiscordIcon}
+						Discord
+					</LinkButton>
+					<LinkButton href={LINKS.github} target="_blank" rel="noopener noreferrer">
+						{GitHubIcon}
+						GitHub
+					</LinkButton>
+					<LinkButton href={LINKS.twitter} target="_blank" rel="noopener noreferrer">
+						{XIcon}X
+					</LinkButton>
+				</Links>
 			</Hero>
 
 			<section>

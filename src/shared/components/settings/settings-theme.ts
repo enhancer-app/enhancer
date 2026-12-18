@@ -1,3 +1,4 @@
+import { ACCENT, accentAlpha } from "$shared/theme/accent.ts";
 import { css } from "styled-components";
 
 export const SETTINGS_FONT = `"Inter", "Noto Sans Arabic", "Roobert", "Helvetica Neue", Helvetica, Arial, sans-serif`;
@@ -26,13 +27,16 @@ export const SETTINGS_DARK_THEME = css`
 	--settings-text-dim: #85858e;
 	--settings-text-faint: #5a5a62;
 	--settings-input-placeholder: #5a5a62;
-	--settings-accent: #9147ff;
-	--settings-accent-hover: #a970ff;
-	--settings-accent-soft: rgba(145, 71, 255, 0.14);
+	--settings-accent: ${ACCENT.base};
+	--settings-accent-hover: ${ACCENT.hover};
+	--settings-accent-soft: ${accentAlpha(0.14)};
+	--settings-accent-gradient: ${ACCENT.gradient};
+	--settings-accent-contrast: ${ACCENT.textOnAccent};
+	--settings-accent-text: ${ACCENT.textOnDark};
 	--settings-danger: #ff5c6c;
 	--settings-sheen: rgba(255, 255, 255, 0.035);
 	--settings-highlight: rgba(255, 255, 255, 0.06);
-	--settings-glow: rgba(145, 71, 255, 0.16);
+	--settings-glow: ${accentAlpha(0.16)};
 	--settings-shadow: rgba(0, 0, 0, 0.7);
 `;
 
@@ -62,6 +66,10 @@ export const SETTINGS_LIGHT_THEME = css`
 	--settings-input-placeholder: #8f8f99;
 	--settings-sheen: rgba(255, 255, 255, 0);
 	--settings-highlight: rgba(255, 255, 255, 0);
-	--settings-glow: rgba(145, 71, 255, 0.1);
+	--settings-accent: ${ACCENT.baseOnLight};
+	--settings-accent-hover: ${ACCENT.hoverOnLight};
+	--settings-accent-gradient: ${ACCENT.gradientOnLight};
+	--settings-accent-text: ${ACCENT.textOnLight};
+	--settings-glow: ${accentAlpha(0.1)};
 	--settings-shadow: rgba(0, 0, 0, 0.25);
 `;
