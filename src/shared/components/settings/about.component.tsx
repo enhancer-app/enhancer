@@ -56,7 +56,7 @@ const Title = styled.div`
 const Logo = styled.img`
 	width: 20px;
 	height: 20px;
-	margin-bottom: 4px;
+	margin-bottom: 2px;
 	flex-shrink: 0;
 `;
 
