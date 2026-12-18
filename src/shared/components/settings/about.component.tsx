@@ -47,21 +47,17 @@ const Hero = styled.div`
 `;
 
 const Logo = styled.img`
-	width: 64px;
-	height: 64px;
+	width: 42px;
+	height: 42px;
 	flex-shrink: 0;
-	border-radius: 12.5%;
-	box-shadow: 0 10px 30px var(--settings-glow);
 `;
 
 const HeroText = styled.div`
 	display: flex;
 	flex: 1;
 	flex-direction: column;
-	justify-content: space-between;
-	gap: 10px;
+	gap: 6px;
 	min-width: 0;
-	min-height: 64px;
 `;
 
 const Name = styled.div`

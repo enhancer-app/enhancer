@@ -114,7 +114,7 @@ export default class SettingsModule extends KickModule {
 		];
 
 		const enhancerLogo = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo.svg");
-		const enhancerTile = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo-tile.svg");
+		const enhancerMark = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo-mark.svg");
 
 		this.SETTING_DEFINITIONS = [
 			...createAccountSettings("kick", enhancerLogo),
@@ -224,7 +224,7 @@ export default class SettingsModule extends KickModule {
 				type: "text",
 				categoryId: CATEGORY.ABOUT,
 				content: () => {
-					return <EnhancerAboutComponent logoUrl={enhancerTile} platform="kick" workerService={workerService} />;
+					return <EnhancerAboutComponent logoUrl={enhancerMark} platform="kick" workerService={workerService} />;
 				},
 				hideInfo: true,
 			},
