@@ -10,7 +10,7 @@ export default class SettingsButtonModule extends KickModule {
 		appliers: [
 			{
 				type: "selector",
-				selectors: ["div.group\\/main > nav"],
+				selectors: ["div.group\\/main > nav", "div.group\\/main header > nav + div"],
 				callback: this.run.bind(this),
 				key: "settings-button-main",
 				once: true,
