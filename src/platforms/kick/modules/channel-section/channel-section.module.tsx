@@ -26,9 +26,8 @@ export default class ChannelSectionModule extends KickModule {
 			{
 				type: "selector",
 				key: "channel-info",
-				selectors: ["#channel-content section.rounded-lg"],
+				selectors: ["#channel-content"],
 				callback: this.run.bind(this),
-				useParent: true,
 				once: true,
 			},
 			{
@@ -67,16 +66,13 @@ export default class ChannelSectionModule extends KickModule {
 	}
 
 	private async run(elements: Element[]) {
-		elements.forEach((element) => {
-			(element as HTMLElement).style.flexDirection = "column";
-		});
-		const wrappers = this.commonUtils().createEmptyElements(this.getId(), elements, "div");
 		// The applier can win the race against Kick's React tree, and `once` means there is no second attempt.
 		const channelName = await this.resolveChannelName();
 		if (!channelName) {
 			this.logger.warn("Channel name not found");
 			return;
 		}
+		const wrappers = elements.filter((element) => element.isConnected).map((element) => this.createWrapper(element));
 		for (const wrapper of wrappers) {
 			this.currentUsername.value = channelName;
 			await this.startWatchtimeUpdates();
@@ -97,6 +93,19 @@ export default class ChannelSectionModule extends KickModule {
 				wrapper,
 			);
 		}
+	}
+
+	private createWrapper(content: Element): HTMLElement {
+		const wrapper = document.createElement("div");
+		wrapper.classList.add(this.getId());
+		const tabs = [...content.children].find((child) => child.querySelector('[data-slot="tabs-nav"]'));
+		const legacyParent = content.querySelector("section.rounded-lg")?.parentElement;
+		if (tabs) tabs.before(wrapper);
+		else if (legacyParent) {
+			legacyParent.style.flexDirection = "column";
+			legacyParent.append(wrapper);
+		} else content.append(wrapper);
+		return wrapper;
 	}
 
 	private async resolveChannelName(): Promise<string | undefined> {

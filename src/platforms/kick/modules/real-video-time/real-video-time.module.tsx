@@ -102,8 +102,8 @@ export default class RealVideoTimeModule extends KickModule {
 
 	private createElement(player: Element): boolean {
 		if (player.querySelector(`#${this.getId()}`)) return false;
-		const element = player.querySelector(".z-controls.absolute");
-		if (!element || !element.firstElementChild) return false;
+		const controls = player.querySelector(".z-controls.absolute.bottom-0 > :first-child");
+		if (!controls) return false;
 		const wrapper = document.createElement("div");
 		wrapper.id = this.getId();
 		wrapper.classList.add("enhancer-video-real-time-wrapper");
@@ -117,7 +117,7 @@ export default class RealVideoTimeModule extends KickModule {
 			/>,
 			wrapper,
 		);
-		element.firstElementChild.after(wrapper);
+		controls.append(wrapper);
 		return true;
 	}
 
@@ -132,7 +132,13 @@ export default class RealVideoTimeModule extends KickModule {
 
 	private updateVisibility() {
 		const streamStatus = this.kickUtils().getStreamStatusProps();
-		this.visibilitySignal.value = window.location.href.includes("/videos/") || streamStatus?.isLive === false;
+		const isRewound = streamStatus ? streamStatus.isLive === false : this.isPlayingRecording();
+		this.visibilitySignal.value = window.location.href.includes("/videos/") || isRewound;
+	}
+
+	private isPlayingRecording() {
+		const video = this.getActiveVideo();
+		return !!video && Number.isFinite(video.duration) && !this.kickUtils().isLiveVideo(video);
 	}
 
 	private updateTime(video: HTMLVideoElement) {
@@ -172,7 +178,6 @@ export default class RealVideoTimeModule extends KickModule {
 		this.updateDateMode(this.settings().realVideoTimeDateMode ?? "hover");
 		this.commonUtils().createGlobalStyle(`
 			.enhancer-video-real-time-wrapper {
-				flex-grow: 1;
 				display: flex;
 				align-items: center;
 			}
