@@ -66,6 +66,8 @@ export const SETTINGS_LIGHT_THEME = css`
 	--settings-input-placeholder: #8f8f99;
 	--settings-sheen: rgba(255, 255, 255, 0);
 	--settings-highlight: rgba(255, 255, 255, 0);
+	--settings-accent: ${ACCENT.baseOnLight};
+	--settings-accent-gradient: ${ACCENT.gradientOnLight};
 	--settings-accent-text: ${ACCENT.textOnLight};
 	--settings-glow: ${accentAlpha(0.1)};
 	--settings-shadow: rgba(0, 0, 0, 0.25);

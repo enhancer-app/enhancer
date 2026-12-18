@@ -34,6 +34,11 @@ for (const [channel, palette] of Object.entries(ACCENT_PALETTES)) {
 		for (const surface of LIGHT_SURFACES) expect(contrast(palette.textOnLight, surface)).toBeGreaterThanOrEqual(4.5);
 	});
 
+	test(`${channel}: accent controls stand out on light surfaces`, () => {
+		for (const surface of LIGHT_SURFACES) expect(contrast(palette.baseOnLight, surface)).toBeGreaterThanOrEqual(3);
+		expect(contrast(palette.textOnAccent, palette.baseOnLight)).toBeGreaterThanOrEqual(4.5);
+	});
+
 	test(`${channel}: rgb matches the base color`, () => {
 		const channels = [1, 3, 5].map((start) => Number.parseInt(palette.base.slice(start, start + 2), 16));
 		expect(palette.rgb).toBe(channels.join(", "));
