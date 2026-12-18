@@ -1,16 +1,7 @@
 import { Logger } from "$shared/logger/logger.ts";
-import type WorkerService from "$shared/worker/worker.service.ts";
-import type { LogEntry } from "$types/shared/logger.types.ts";
-import type { PlatformType } from "$types/shared/platform.types.ts";
+import type { DiagnosticLogsComponentProps } from "$types/shared/components/about.component.types.ts";
 import { useEffect, useState } from "preact/hooks";
 import styled from "styled-components";
-
-const Container = styled.div`
-	display: flex;
-	gap: 8px;
-	width: auto;
-	flex-shrink: 0;
-`;
 
 const Button = styled.button`
 	display: inline-flex;
@@ -52,27 +43,6 @@ const Status = styled.div<{ $error: boolean }>`
 	text-align: right;
 `;
 
-interface DiagnosticLogsComponentProps {
-	platform: PlatformType;
-	workerService: WorkerService;
-}
-
-type ExportedLogs = {
-	meta: {
-		version: string;
-		platform: PlatformType;
-		hostname: string;
-		environment: string;
-		channel: string;
-		exportedAt: string;
-		sources: {
-			main: boolean;
-			bridge: boolean;
-		};
-	};
-	logs: LogEntry[];
-};
-
 export function DiagnosticLogsComponent({ platform, workerService }: DiagnosticLogsComponentProps) {
 	const [loading, setLoading] = useState(false);
 	const [status, setStatus] = useState<{ message: string; error: boolean } | null>(null);
@@ -87,34 +57,9 @@ export function DiagnosticLogsComponent({ platform, workerService }: DiagnosticL
 		setLoading(true);
 		setStatus(null);
 		try {
-			const bridgeLogs = await workerService.getBridgeLogs().catch(() => null);
-			const logs = [...Logger.getLogs(), ...(bridgeLogs ?? [])].sort(
-				(first, second) => first.timestamp - second.timestamp,
-			);
-			const exportData: ExportedLogs = {
-				meta: {
-					version: window.enhancer.version,
-					platform,
-					hostname: window.location.hostname,
-					environment: window.enhancer.environment,
-					channel: window.enhancer.channel,
-					exportedAt: new Date().toISOString(),
-					sources: {
-						main: true,
-						bridge: bridgeLogs !== null,
-					},
-				},
-				logs,
-			};
-
-			const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
-			const url = URL.createObjectURL(blob);
-			const link = document.createElement("a");
-			link.href = url;
-			link.download = `enhancer-logs-${platform}-${new Date().toISOString().split("T")[0]}.json`;
-			link.click();
-			URL.revokeObjectURL(url);
-			setStatus({ message: `Exported ${logs.length} log entries`, error: false });
+			const result = await workerService.send("exportDiagnosticLogs", { platform, logs: Logger.getLogs() });
+			if (!result?.success) throw new Error();
+			setStatus({ message: "Download started", error: false });
 		} catch {
 			setStatus({ message: "Failed to export logs", error: true });
 		} finally {
@@ -124,13 +69,14 @@ export function DiagnosticLogsComponent({ platform, workerService }: DiagnosticL
 
 	return (
 		<div>
-			<Container>
-				<Button onClick={exportLogs} disabled={loading}>
-					{loading ? "Exporting..." : "Export tab logs"}
-				</Button>
-				<Button onClick={() => void workerService.send("openLogsPage", {}).catch(() => {})}>Background logs</Button>
-			</Container>
-			{status && <Status $error={status.error}>{status.message}</Status>}
+			<Button type="button" data-enhancer-export-logs onClick={exportLogs} disabled={loading}>
+				{loading ? "Exporting..." : "Export logs"}
+			</Button>
+			{status && (
+				<Status role="status" $error={status.error}>
+					{status.message}
+				</Status>
+			)}
 		</div>
 	);
 }
