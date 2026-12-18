@@ -50,7 +50,7 @@ const Logo = styled.img`
 	width: 64px;
 	height: 64px;
 	flex-shrink: 0;
-	border-radius: 16px;
+	border-radius: 12.5%;
 	box-shadow: 0 10px 30px var(--settings-glow);
 `;
 

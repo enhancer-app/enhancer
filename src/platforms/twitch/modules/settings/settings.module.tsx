@@ -103,6 +103,7 @@ export default class SettingsModule extends TwitchModule {
 		];
 
 		const enhancerLogo = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo.svg");
+		const enhancerTile = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo-tile.svg");
 
 		this.SETTING_DEFINITIONS = [
 			...createAccountSettings("twitch", enhancerLogo),
@@ -298,7 +299,7 @@ export default class SettingsModule extends TwitchModule {
 				type: "text",
 				categoryId: CATEGORY.ABOUT,
 				content: () => {
-					return <EnhancerAboutComponent logoUrl={enhancerLogo} platform="twitch" workerService={workerService} />;
+					return <EnhancerAboutComponent logoUrl={enhancerTile} platform="twitch" workerService={workerService} />;
 				},
 				hideInfo: true,
 			},
