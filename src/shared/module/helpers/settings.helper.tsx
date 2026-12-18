@@ -113,7 +113,7 @@ export class SettingsHelper<TSettings extends PlatformSettings> {
 
 		const logo = await this.commonUtils.getAssetFile(
 			this.workerService,
-			"enhancer/logo-tile.svg",
+			"enhancer/logo-mark.svg",
 			"https://enhancer.at/assets/brand/logo.png",
 		);
 

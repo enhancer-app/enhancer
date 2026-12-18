@@ -210,7 +210,7 @@ const NavCount = styled.span`
 
 const RailFooter = styled.div`
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	flex-shrink: 0;
 	gap: 9px;
 	margin-top: 6px;
@@ -221,8 +221,9 @@ const RailFooter = styled.div`
 const FooterLogo = styled.img`
 	display: block;
 	flex-shrink: 0;
-	width: 20px;
-	height: 20px;
+	width: 14px;
+	height: 14px;
+	margin: 4px 3px 0;
 `;
 
 const FooterText = styled.div`
