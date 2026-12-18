@@ -17,7 +17,7 @@
     "@changesets/cli": "3.0.3",
     "@changesets/get-github-info": "^1.0.1",
     "@preact/preset-vite": "^2.10.3",
-    "@types/bun": "^1.3.8",
+    "@types/bun": "^1.4.5",
     "@types/chrome": "^0.0.262",
     "@types/signale": "^1.4.7",
     "@types/styled-components": "^5.1.36",
@@ -74,6 +74,7 @@
     "esbuild"
   ],
   "overrides": {
+    "bun-types": "1.5.0",
     "postcss": "8.5.23"
   }
 }
