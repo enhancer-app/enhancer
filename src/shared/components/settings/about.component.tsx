@@ -42,22 +42,21 @@ const Container = styled.div`
 
 const Hero = styled.div`
 	display: flex;
+	flex-direction: column;
+	gap: 12px;
+`;
+
+const Title = styled.div`
+	display: flex;
 	align-items: center;
-	gap: 18px;
+	gap: 10px;
+	min-width: 0;
 `;
 
 const Logo = styled.img`
-	width: 42px;
-	height: 42px;
+	width: 28px;
+	height: 28px;
 	flex-shrink: 0;
-`;
-
-const HeroText = styled.div`
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	gap: 6px;
-	min-width: 0;
 `;
 
 const Name = styled.div`
@@ -65,6 +64,7 @@ const Name = styled.div`
 	align-items: baseline;
 	flex-wrap: wrap;
 	gap: 10px;
+	min-width: 0;
 	font-size: 20px;
 	line-height: 24px;
 	font-weight: 600;
@@ -306,30 +306,30 @@ export function EnhancerAboutComponent({ platform, workerService, logoUrl }: Enh
 	return (
 		<Container>
 			<Hero>
-				<Logo src={logoUrl} alt="" />
-				<HeroText>
+				<Title>
+					<Logo src={logoUrl} alt="" />
 					<Name>
 						{EXTENSION_NAME}
 						<Version>v{__version__}</Version>
 					</Name>
-					<Links>
-						<LinkButton href={LINKS.website} target="_blank" rel="noopener noreferrer">
-							{WebsiteIcon}
-							Website
-						</LinkButton>
-						<LinkButton href={LINKS.discord} target="_blank" rel="noopener noreferrer">
-							{DiscordIcon}
-							Discord
-						</LinkButton>
-						<LinkButton href={LINKS.github} target="_blank" rel="noopener noreferrer">
-							{GitHubIcon}
-							GitHub
-						</LinkButton>
-						<LinkButton href={LINKS.twitter} target="_blank" rel="noopener noreferrer">
-							{XIcon}X
-						</LinkButton>
-					</Links>
-				</HeroText>
+				</Title>
+				<Links>
+					<LinkButton href={LINKS.website} target="_blank" rel="noopener noreferrer">
+						{WebsiteIcon}
+						Website
+					</LinkButton>
+					<LinkButton href={LINKS.discord} target="_blank" rel="noopener noreferrer">
+						{DiscordIcon}
+						Discord
+					</LinkButton>
+					<LinkButton href={LINKS.github} target="_blank" rel="noopener noreferrer">
+						{GitHubIcon}
+						GitHub
+					</LinkButton>
+					<LinkButton href={LINKS.twitter} target="_blank" rel="noopener noreferrer">
+						{XIcon}X
+					</LinkButton>
+				</Links>
 			</Hero>
 
 			<section>
