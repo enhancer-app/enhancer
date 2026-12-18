@@ -13,6 +13,8 @@ export default class StreamLatencyModule extends KickModule {
 	private latencySampler = new LatencySampler();
 	private trackedVideo: HTMLVideoElement | null = null;
 
+	private static readonly LEGACY_TITLE_SELECTOR = ":is(span, h2).absolute.left-1\\/2.-translate-x-1\\/2";
+
 	readonly config: KickModuleConfig = {
 		name: "stream-latency",
 		appliers: [
@@ -41,20 +43,41 @@ export default class StreamLatencyModule extends KickModule {
 		this.updateInterval = setInterval(() => this.updateLatency(), 1000);
 
 		for (const chatRoom of elements) {
-			if (chatRoom.className.includes("--chat-clip")) continue;
-			const chatTitle = chatRoom.querySelector<HTMLElement>(":is(span, h2).absolute.left-1\\/2.-translate-x-1\\/2");
-			if (!chatTitle) continue;
-			chatTitle.textContent = "";
-			render(
-				<LatencyComponent
-					isLive={this.isLiveState}
-					latencyCounter={this.latencyCounter}
-					playbackRate={this.playbackRate}
-					click={this.resetPlayer.bind(this)}
-				/>,
-				chatTitle,
-			);
+			if (this.isClipChat(chatRoom)) continue;
+			void this.mountLatency(chatRoom);
 		}
+	}
+
+	private isClipChat(chatRoom: Element): boolean {
+		return chatRoom.className.includes("--chat-clip") || chatRoom.closest('[role="dialog"]') !== null;
+	}
+
+	private findChatTitle(chatRoom: Element): HTMLElement | undefined {
+		return (
+			chatRoom.querySelector<HTMLElement>(StreamLatencyModule.LEGACY_TITLE_SELECTOR) ??
+			chatRoom.querySelector<HTMLElement>("h2") ??
+			undefined
+		);
+	}
+
+	private async mountLatency(chatRoom: Element): Promise<void> {
+		await this.commonUtils().waitFor(
+			() => this.findChatTitle(chatRoom),
+			(chatTitle) => {
+				chatTitle.textContent = "";
+				render(
+					<LatencyComponent
+						isLive={this.isLiveState}
+						latencyCounter={this.latencyCounter}
+						playbackRate={this.playbackRate}
+						click={this.resetPlayer.bind(this)}
+					/>,
+					chatTitle,
+				);
+				return true;
+			},
+			{ maxRetries: 20, delay: 250 },
+		);
 	}
 
 	private updateLatency(): void {
