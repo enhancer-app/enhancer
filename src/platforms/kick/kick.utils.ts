@@ -220,7 +220,7 @@ export default class KickUtils {
 		let hook = fiber?.memoizedState;
 		let visits = 0;
 		while (hook && visits < KickUtils.MAX_HOOK_VISITS) {
-			const tag = hook.memoizedState?.tag;
+			const tag = hook.memoizedState?.tags ?? hook.memoizedState?.tag;
 			if (tag?.type === "session" && typeof tag.authStatus === "string") return tag.authStatus;
 			hook = hook.next;
 			visits++;

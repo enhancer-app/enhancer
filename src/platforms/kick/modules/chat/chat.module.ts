@@ -16,13 +16,15 @@ export default class ChatModule extends KickModule {
 		],
 	};
 
-	private observer: MutationObserver | undefined;
+	private readonly observers = new Map<Element, MutationObserver>();
 	private readonly pendingMessages = new Set<Element>();
 	private animationFrame: number | undefined;
 
-	private async run([chatRoom]: Element[]): Promise<void> {
-		this.createObserver(chatRoom);
-		chatRoom.querySelectorAll("div[data-index]").forEach((message) => this.scheduleMessage(message));
+	private async run(chatRooms: Element[]): Promise<void> {
+		for (const chatRoom of chatRooms) {
+			this.createObserver(chatRoom);
+			chatRoom.querySelectorAll("div[data-index]").forEach((message) => this.scheduleMessage(message));
+		}
 		await this.initializeChannel();
 	}
 
@@ -121,18 +123,23 @@ export default class ChatModule extends KickModule {
 	}
 
 	private createObserver(chatRoom: Element): void {
-		this.observer?.disconnect();
-		this.observer = new MutationObserver((mutations) => {
+		for (const [observedRoom, observer] of this.observers) {
+			if (observedRoom.isConnected && observedRoom !== chatRoom) continue;
+			observer.disconnect();
+			this.observers.delete(observedRoom);
+		}
+		const observer = new MutationObserver((mutations) => {
 			for (const mutation of mutations) {
 				if (mutation.type === "attributes") this.scheduleMessagesFromNode(mutation.target);
 				for (const node of mutation.addedNodes) this.scheduleMessagesFromNode(node);
 			}
 		});
-		this.observer.observe(chatRoom, {
+		observer.observe(chatRoom, {
 			attributes: true,
 			attributeFilter: ["class"],
 			childList: true,
 			subtree: true,
 		});
+		this.observers.set(chatRoom, observer);
 	}
 }
