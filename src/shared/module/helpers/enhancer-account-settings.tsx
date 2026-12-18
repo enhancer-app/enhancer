@@ -1,6 +1,6 @@
 import { EnhancerAccountFrame } from "$shared/components/enhancer-account/enhancer-account-frame.component.tsx";
 import { EnhancerAccountIdentity } from "$shared/components/enhancer-account/enhancer-account-identity.component.tsx";
-import { canUseDeveloperSettings, isPreviewBuild } from "$shared/enhancer-environment.ts";
+import { canUseDeveloperSettings } from "$shared/enhancer-environment.ts";
 import type WorkerService from "$shared/worker/worker.service.ts";
 import type {
 	SettingCategory,
@@ -14,19 +14,17 @@ export const ACCOUNT_CATEGORY_ID = "account";
 export const DEVELOPER_CATEGORY_ID = "developer";
 
 export function createAccountCategories(order: number): SettingCategory[] {
-	return isPreviewBuild() ? [{ id: ACCOUNT_CATEGORY_ID, title: "Account", order, hiddenInNav: true, bare: true }] : [];
+	return [{ id: ACCOUNT_CATEGORY_ID, title: "Account", order, hiddenInNav: true, bare: true }];
 }
 
 export function createAccountIdentity(
 	workerService: WorkerService,
 	platform: PlatformType,
 ): SettingsIdentityRenderer | undefined {
-	if (!isPreviewBuild()) return undefined;
 	return (props) => <EnhancerAccountIdentity {...props} workerService={workerService} platform={platform} />;
 }
 
 export function createAccountSettings<T>(platform: PlatformType, logoUrl: string): SettingDefinition<T>[] {
-	if (!isPreviewBuild()) return [];
 	return [
 		{
 			id: "enhancer-account",
@@ -41,7 +39,6 @@ export function createAccountSettings<T>(platform: PlatformType, logoUrl: string
 }
 
 export function createCosmeticsLink<T>(categoryId: string): SettingDefinition<T>[] {
-	if (!isPreviewBuild()) return [];
 	return [
 		{
 			id: "cosmeticsAccountLink",
