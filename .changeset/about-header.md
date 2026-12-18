@@ -2,4 +2,4 @@
 "enhancer": patch
 ---
 
-Show the app icon in the settings footer and tidy up the About header.
+Show the logo next to the name in About and in the settings footer.
