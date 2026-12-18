@@ -35,8 +35,12 @@ for (const [channel, palette] of Object.entries(ACCENT_PALETTES)) {
 	});
 
 	test(`${channel}: accent controls stand out on light surfaces`, () => {
-		for (const surface of LIGHT_SURFACES) expect(contrast(palette.baseOnLight, surface)).toBeGreaterThanOrEqual(3);
-		expect(contrast(palette.textOnAccent, palette.baseOnLight)).toBeGreaterThanOrEqual(4.5);
+		const gradientStops = palette.gradientOnLight.match(/#[0-9a-f]{6}/gi) ?? [];
+		expect(gradientStops.length).toBeGreaterThanOrEqual(2);
+		for (const color of [palette.baseOnLight, palette.hoverOnLight, ...gradientStops]) {
+			for (const surface of LIGHT_SURFACES) expect(contrast(color, surface)).toBeGreaterThanOrEqual(3);
+			expect(contrast(palette.textOnAccent, color)).toBeGreaterThanOrEqual(4.5);
+		}
 	});
 
 	test(`${channel}: rgb matches the base color`, () => {

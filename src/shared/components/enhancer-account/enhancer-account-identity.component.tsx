@@ -33,7 +33,7 @@ const AvatarWrap = styled.span<{ $accent: boolean }>`
 	width: 36px;
 	height: 36px;
 	border-radius: 50%;
-	background: ${({ $accent }) => ($accent ? "var(--settings-accent-gradient)" : "var(--settings-surface-raised)")};
+	background: ${({ $accent }) => ($accent ? "var(--settings-accent)" : "var(--settings-surface-raised)")};
 	box-shadow: ${({ $accent }) =>
 		$accent
 			? `0 0 0 2px var(--settings-rail), 0 0 0 3px ${accentAlpha(0.5)}`

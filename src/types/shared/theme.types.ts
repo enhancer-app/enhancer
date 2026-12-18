@@ -6,6 +6,7 @@ export type AccentPalette = {
 	soft: string;
 	gradient: string;
 	baseOnLight: string;
+	hoverOnLight: string;
 	gradientOnLight: string;
 	textOnAccent: string;
 	textOnDark: string;

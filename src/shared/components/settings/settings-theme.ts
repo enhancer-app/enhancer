@@ -67,6 +67,7 @@ export const SETTINGS_LIGHT_THEME = css`
 	--settings-sheen: rgba(255, 255, 255, 0);
 	--settings-highlight: rgba(255, 255, 255, 0);
 	--settings-accent: ${ACCENT.baseOnLight};
+	--settings-accent-hover: ${ACCENT.hoverOnLight};
 	--settings-accent-gradient: ${ACCENT.gradientOnLight};
 	--settings-accent-text: ${ACCENT.textOnLight};
 	--settings-glow: ${accentAlpha(0.1)};
