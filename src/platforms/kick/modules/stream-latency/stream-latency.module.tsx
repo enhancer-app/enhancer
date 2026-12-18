@@ -5,6 +5,9 @@ import type { KickModuleConfig } from "$types/shared/module/module.types.ts";
 import { signal } from "@preact/signals";
 import { render } from "preact";
 
+const HEADER_ATTRIBUTE = "data-enhancer-latency";
+const CONTAINER_CLASS = "enhancer-latency-header";
+
 export default class StreamLatencyModule extends KickModule {
 	private latencyCounter = signal(-1);
 	private isLiveState = signal(false);
@@ -60,11 +63,18 @@ export default class StreamLatencyModule extends KickModule {
 		);
 	}
 
+	initialize(): void {
+		this.commonUtils().createGlobalStyle(`
+			[${HEADER_ATTRIBUTE}] { position: relative; }
+			[${HEADER_ATTRIBUTE}] > h2 { visibility: hidden; }
+			.${CONTAINER_CLASS} { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+		`);
+	}
+
 	private async mountLatency(chatRoom: Element): Promise<void> {
 		await this.commonUtils().waitFor(
 			() => this.findChatTitle(chatRoom),
 			(chatTitle) => {
-				chatTitle.textContent = "";
 				render(
 					<LatencyComponent
 						isLive={this.isLiveState}
@@ -72,12 +82,26 @@ export default class StreamLatencyModule extends KickModule {
 						playbackRate={this.playbackRate}
 						click={this.resetPlayer.bind(this)}
 					/>,
-					chatTitle,
+					this.getLatencyContainer(chatTitle),
 				);
 				return true;
 			},
 			{ maxRetries: 20, delay: 250 },
 		);
+	}
+
+	private getLatencyContainer(chatTitle: HTMLElement): HTMLElement {
+		const header = chatTitle.parentElement;
+		if (chatTitle.matches(StreamLatencyModule.LEGACY_TITLE_SELECTOR) || !header?.matches("[data-header]")) {
+			chatTitle.textContent = "";
+			return chatTitle;
+		}
+		header.querySelector(`:scope > .${CONTAINER_CLASS}`)?.remove();
+		const container = document.createElement("div");
+		container.className = CONTAINER_CLASS;
+		header.setAttribute(HEADER_ATTRIBUTE, "");
+		header.append(container);
+		return container;
 	}
 
 	private updateLatency(): void {

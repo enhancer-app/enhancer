@@ -494,9 +494,9 @@ function ChannelRow({
 			$live={channel.live}
 			$wentLive={wentLive > 0}
 		>
-			<Avatar $host={host} $live={channel.live}>
+			<Avatar $host={host} $live={channel.live} $stale={!!channel.stale}>
 				{channel.avatarUrl ? <img src={channel.avatarUrl} alt="" loading="lazy" /> : <AvatarFallback />}
-				{compact && channel.live && <CompactLiveDot $host={host} $stale={!!channel.stale} />}
+				{compact && channel.live && host !== "kick" && <CompactLiveDot $host={host} $stale={!!channel.stale} />}
 				<PlatformDot
 					$host={host}
 					$platform={channel.platform}
@@ -557,7 +557,7 @@ const Container = styled.div<HostProps & { $compact: boolean }>`
 		$host === "kick"
 			? css`
 					gap: 8px;
-					padding: ${$compact ? "12px 4px" : "12px"};
+					padding: ${$compact ? "12px 4px" : "12px 0"};
 				`
 			: css`
 					padding: ${$compact ? "8px 0" : "8px 0 4px"};
@@ -574,7 +574,7 @@ const Header = styled.div<HostProps & { $compact: boolean }>`
 		$host === "kick"
 			? css`
 					height: 36px;
-					padding: ${$compact ? "0 6px" : "0 0 0 6px"};
+					padding: ${$compact ? "0 6px" : "0 8px"};
 					font-size: 16px;
 					font-weight: 600;
 					color: #fff;
@@ -658,7 +658,7 @@ const HeaderButton = styled.button<HostProps>`
 
 const SearchRow = styled.div<HostProps>`
 	display: flex;
-	padding: ${({ $host }) => ($host === "kick" ? "0 0 0 6px" : "0 8px 6px")};
+	padding: ${({ $host }) => ($host === "kick" ? "0 8px" : "0 8px 6px")};
 `;
 
 const SearchInput = styled.input<HostProps>`
@@ -704,7 +704,7 @@ const Notice = styled.p<HostProps>`
 	margin: 0;
 	font-size: 12px;
 	line-height: 1.4;
-	padding: ${({ $host }) => ($host === "kick" ? "0 6px" : "2px 8px 6px")};
+	padding: ${({ $host }) => ($host === "kick" ? "0 8px" : "2px 8px 6px")};
 	color: ${({ $host }) => ($host === "kick" ? "rgba(255, 255, 255, 0.6)" : "var(--color-text-alt-2)")};
 `;
 
@@ -736,10 +736,11 @@ const Row = styled.a<HostProps & { $compact: boolean; $live: boolean; $wentLive:
 	${({ $host, $compact }) =>
 		$host === "kick"
 			? css`
-					height: 44px;
-					gap: 8px;
-					padding: 0 ${$compact ? "0" : "6px"};
-					border-radius: 4px;
+					height: 52px;
+					gap: 12px;
+					padding: 0 ${$compact ? "0" : "12px"};
+					margin: 0 ${$compact ? "0" : "-4px"};
+					border-radius: 12px;
 					&:hover {
 						background: rgba(255, 255, 255, 0.08);
 					}
@@ -769,11 +770,20 @@ const Row = styled.a<HostProps & { $compact: boolean; $live: boolean; $wentLive:
 		`}
 `;
 
-const Avatar = styled.div<HostProps & { $live: boolean }>`
+const Avatar = styled.div<HostProps & { $live: boolean; $stale: boolean }>`
 	position: relative;
 	flex-shrink: 0;
-	width: ${({ $host }) => ($host === "kick" ? "32px" : "30px")};
-	height: ${({ $host }) => ($host === "kick" ? "32px" : "30px")};
+	width: ${({ $host }) => ($host === "kick" ? "36px" : "30px")};
+	height: ${({ $host }) => ($host === "kick" ? "36px" : "30px")};
+
+	${({ $host, $live, $stale }) =>
+		$host === "kick" &&
+		css`
+			box-sizing: border-box;
+			padding: 1px;
+			border: 1px solid ${!$live ? "transparent" : $stale ? "#8a8a8a" : "#53fc18"};
+			border-radius: 50%;
+		`}
 
 	img {
 		width: 100%;
@@ -801,8 +811,8 @@ const Meta = styled.div`
 
 const Name = styled.span<HostProps>`
 	font-size: 14px;
-	font-weight: ${({ $host }) => ($host === "kick" ? 700 : 600)};
-	line-height: 1.2;
+	font-weight: 600;
+	line-height: ${({ $host }) => ($host === "kick" ? "20px" : 1.2)};
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -811,9 +821,9 @@ const Name = styled.span<HostProps>`
 
 const Subtitle = styled.span<HostProps>`
 	font-size: ${({ $host }) => ($host === "kick" ? "14px" : "13px")};
-	line-height: 1.2;
+	line-height: ${({ $host }) => ($host === "kick" ? "20px" : 1.2)};
 	min-width: 0;
-	color: ${({ $host }) => ($host === "kick" ? "rgba(255, 255, 255, 0.6)" : "var(--color-text-alt-2)")};
+	color: ${({ $host }) => ($host === "kick" ? "#a9adb5" : "var(--color-text-alt-2)")};
 `;
 
 type StaleProps = { $stale: boolean };
@@ -823,7 +833,7 @@ const Viewers = styled.span<HostProps & StaleProps>`
 	align-items: center;
 	gap: 5px;
 	flex-shrink: 0;
-	align-self: flex-start;
+	align-self: ${({ $host }) => ($host === "kick" ? "center" : "flex-start")};
 	opacity: ${({ $stale }) => ($stale ? 0.5 : 1)};
 	font-size: ${({ $host }) => ($host === "kick" ? "14px" : "13px")};
 	font-weight: ${({ $host }) => ($host === "kick" ? 600 : 400)};
@@ -872,7 +882,7 @@ const ToggleButton = styled.button<HostProps & { $end?: boolean }>`
 	cursor: pointer;
 	font-size: 13px;
 	font-weight: 600;
-	padding: ${({ $host }) => ($host === "kick" ? "4px 6px" : "5px 8px")};
+	padding: ${({ $host }) => ($host === "kick" ? "4px 8px" : "5px 8px")};
 	color: ${({ $host }) => ($host === "kick" ? "#53fc18" : "var(--color-text-link)")};
 
 	&:hover {
