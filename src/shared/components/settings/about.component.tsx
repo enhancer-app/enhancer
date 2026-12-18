@@ -353,8 +353,8 @@ export function EnhancerAboutComponent({ platform, workerService, logoUrl }: Enh
 					</Row>
 					<Row>
 						<RowInfo>
-							<RowTitle>Logs</RowTitle>
-							<RowDescription>Add both files to your report. Background logs open in a new tab.</RowDescription>
+							<RowTitle>Diagnostic logs</RowTitle>
+							<RowDescription>Attach the downloaded file to your report.</RowDescription>
 						</RowInfo>
 						<DiagnosticLogsComponent platform={platform} workerService={workerService} />
 					</Row>

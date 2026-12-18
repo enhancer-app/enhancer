@@ -1,11 +1,7 @@
 import type { Logger } from "$shared/logger/logger.ts";
 import type { ChangelogFeed } from "$shared/worker/changelog/changelog.feed.ts";
 import { GetLatestChangelogHandler } from "$shared/worker/changelog/get-latest-changelog.handler.ts";
-import {
-	LOGS_PAGE_PATH,
-	OpenExtensionPageHandler,
-	WELCOME_PAGE_PATH,
-} from "$shared/worker/onboarding/open-welcome-page.handler.ts";
+import { OpenExtensionPageHandler, WELCOME_PAGE_PATH } from "$shared/worker/onboarding/open-welcome-page.handler.ts";
 import type { CredentialVault } from "$shared/worker/credentials/credential.vault.ts";
 import { ClearFollowsHandler } from "$shared/worker/cross-platform-follows/clear-follows.handler.ts";
 import type { SharedDatabase } from "$shared/worker/database/shared.database.ts";
@@ -29,6 +25,7 @@ import type { EnhancerProfileService } from "$shared/worker/enhancer-account/enh
 import { EnhancerApiHandler } from "$shared/worker/enhancer-api/enhancer-api.handler.ts";
 import type { EnhancerApiService } from "$shared/worker/enhancer-api/enhancer-api.service.ts";
 import { AssetsFileHandler } from "$shared/worker/file/assets-file.handler.ts";
+import { ExportDiagnosticLogsHandler } from "$shared/worker/logs/export-diagnostic-logs.handler.ts";
 import { GetLogsHandler } from "$shared/worker/logs/get-logs.handler.ts";
 import type { MessageHandler } from "$shared/worker/message.handler.ts";
 import { PingHandler } from "$shared/worker/ping/ping.handler.ts";
@@ -178,7 +175,7 @@ export class HandlerRegistry {
 		this.handlers.set("removeChannelLink", new RemoveChannelLinkHandler(this.logger, this.sharedDatabase));
 		this.handlers.set("getLatestChangelog", new GetLatestChangelogHandler(this.logger, this.changelogFeed));
 		this.handlers.set("openWelcomePage", new OpenExtensionPageHandler(this.logger, WELCOME_PAGE_PATH));
-		this.handlers.set("openLogsPage", new OpenExtensionPageHandler(this.logger, LOGS_PAGE_PATH));
+		this.handlers.set("exportDiagnosticLogs", new ExportDiagnosticLogsHandler(this.logger));
 		this.handlers.set("openFollowsConsent", new OpenFollowsConsentHandler(this.logger));
 	}
 
