@@ -22,20 +22,16 @@ export class ExportDiagnosticLogsHandler extends MessageHandler {
 		};
 
 		chrome.runtime.onConnect.addListener(onConnect);
-		let tabId: number | undefined;
+		let tab: Promise<chrome.tabs.Tab> | undefined;
 		const timeout = setTimeout(() => download.reject(new Error("Export timed out")), 8000);
 		try {
-			await Promise.all([
-				chrome.tabs.create({ url, active: false, windowId: sender.tab.windowId }).then((tab) => {
-					tabId = tab.id;
-				}),
-				download.promise,
-			]);
+			tab = chrome.tabs.create({ url, active: false, windowId: sender.tab.windowId });
+			await Promise.all([tab, download.promise]);
 			return { success: true };
 		} finally {
 			clearTimeout(timeout);
 			chrome.runtime.onConnect.removeListener(onConnect);
-			if (tabId !== undefined) await chrome.tabs.remove(tabId).catch(() => {});
+			void tab?.then(({ id }) => (id === undefined ? undefined : chrome.tabs.remove(id))).catch(() => {});
 		}
 	}
 }
