@@ -4,8 +4,8 @@ import { expect, test } from "bun:test";
 const { ACCENT, ACCENT_PALETTES } = await import("$shared/theme/accent.ts");
 delete (globalThis as { __channel__?: string }).__channel__;
 
-const DARK_SURFACE = "#0e0e10";
-const LIGHT_SURFACE = "#ffffff";
+const DARK_SURFACES = ["#0e0e10", "#151517", "#1c1c1f"];
+const LIGHT_SURFACES = ["#f7f7f8", "#f0f0f2", "#ffffff"];
 
 function luminance(hex: string): number {
 	const channels = [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255);
@@ -24,15 +24,14 @@ test("picks the palette of the build channel", () => {
 
 for (const [channel, palette] of Object.entries(ACCENT_PALETTES)) {
 	test(`${channel}: button text is readable on every accent background`, () => {
-		expect(contrast(palette.textOnAccent, palette.base)).toBeGreaterThanOrEqual(4.5);
-		expect(contrast(palette.textOnAccent, palette.pressed)).toBeGreaterThanOrEqual(4.5);
-		expect(contrast(palette.textOnAccent, palette.hover)).toBeGreaterThanOrEqual(3);
+		for (const background of [palette.base, palette.hover, palette.pressed]) {
+			expect(contrast(palette.textOnAccent, background)).toBeGreaterThanOrEqual(4.5);
+		}
 	});
 
 	test(`${channel}: accent text is readable on dark and light surfaces`, () => {
-		expect(contrast(palette.textOnDark, DARK_SURFACE)).toBeGreaterThanOrEqual(4.5);
-		expect(contrast(palette.hover, DARK_SURFACE)).toBeGreaterThanOrEqual(4.5);
-		expect(contrast(palette.textOnLight, LIGHT_SURFACE)).toBeGreaterThanOrEqual(4.5);
+		for (const surface of DARK_SURFACES) expect(contrast(palette.textOnDark, surface)).toBeGreaterThanOrEqual(4.5);
+		for (const surface of LIGHT_SURFACES) expect(contrast(palette.textOnLight, surface)).toBeGreaterThanOrEqual(4.5);
 	});
 
 	test(`${channel}: rgb matches the base color`, () => {

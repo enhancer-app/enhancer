@@ -32,7 +32,7 @@ export const SETTINGS_DARK_THEME = css`
 	--settings-accent-soft: ${accentAlpha(0.14)};
 	--settings-accent-gradient: ${ACCENT.gradient};
 	--settings-accent-contrast: ${ACCENT.textOnAccent};
-	--settings-accent-text: ${ACCENT.hover};
+	--settings-accent-text: ${ACCENT.textOnDark};
 	--settings-danger: #ff5c6c;
 	--settings-sheen: rgba(255, 255, 255, 0.035);
 	--settings-highlight: rgba(255, 255, 255, 0.06);

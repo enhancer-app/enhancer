@@ -133,7 +133,7 @@ const SectionTitle = styled.h2`
 		width: 3px;
 		height: 12px;
 		border-radius: 2px;
-		background: linear-gradient(180deg, var(--settings-accent-hover), var(--settings-accent));
+		background: linear-gradient(180deg, var(--settings-accent-text), var(--settings-accent));
 	}
 `;
 

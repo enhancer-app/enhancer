@@ -5,13 +5,13 @@ export const ACCENT_PALETTES: Record<ExtensionChannel, AccentPalette> = {
 	stable: {
 		rgb: "145, 71, 255",
 		base: "#9147ff",
-		hover: "#a970ff",
-		pressed: "#772ce8",
+		hover: "#772ce8",
+		pressed: "#5c16c5",
 		soft: "#b48cff",
 		gradient: "linear-gradient(135deg, #a873ff, #7c3aed)",
 		textOnAccent: "#ffffff",
 		textOnDark: "#bf94ff",
-		textOnLight: "#9147ff",
+		textOnLight: "#772ce8",
 	},
 	canary: {
 		rgb: "255, 122, 26",
@@ -22,7 +22,7 @@ export const ACCENT_PALETTES: Record<ExtensionChannel, AccentPalette> = {
 		gradient: "linear-gradient(135deg, #ffb070, #ff7a1a)",
 		textOnAccent: "#1a0f05",
 		textOnDark: "#ffb070",
-		textOnLight: "#b4520a",
+		textOnLight: "#a14905",
 	},
 };
 
@@ -34,7 +34,6 @@ export function accentAlpha(alpha: number): string {
 
 export const ACCENT_CSS_VARIABLES: Record<string, string> = {
 	"--enhancer-accent": ACCENT.base,
-	"--enhancer-accent-hover": ACCENT.hover,
 	"--enhancer-accent-soft": ACCENT.soft,
 	"--enhancer-accent-rgb": ACCENT.rgb,
 	"--enhancer-accent-text": ACCENT.textOnAccent,
