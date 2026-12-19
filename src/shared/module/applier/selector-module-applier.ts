@@ -121,17 +121,17 @@ export default class SelectorModuleApplier<
 		if (!repeatingOnly) this.lastFullRunAt = Date.now();
 		for (const applier of this.appliers) {
 			if (repeatingOnly && applier.config.once) continue;
-			if (applier.enabled && !applier.enabled()) continue;
+			if (!this.isApplierEnabled(applier)) continue;
 			if (this.isApplierOnCooldown(applier)) continue;
 			applier.lastCheckedAt = Date.now();
 			const { config } = applier;
-			if (config.validateUrl && !config.validateUrl(window.location.href)) continue;
-			const elements = this.processElements(
-				config.selectors.flatMap((selector) => [...document.querySelectorAll(selector)]),
-				config,
-			);
-			if (elements.length < 1) continue;
 			try {
+				if (config.validateUrl && !config.validateUrl(window.location.href)) continue;
+				const elements = this.processElements(
+					config.selectors.flatMap((selector) => [...document.querySelectorAll(selector)]),
+					config,
+				);
+				if (elements.length < 1) continue;
 				config.callback(elements, config.key);
 			} catch (error) {
 				this.logger.error(`Error occurred when running module, key: ${applier.config.key}`, error);
@@ -147,10 +147,20 @@ export default class SelectorModuleApplier<
 				if (!element) return;
 				const isAlreadyUsed = this.isElementAlreadyUsed(element, config.key);
 				if (isAlreadyUsed && config.once) return;
+				if (config.validateElement && !config.validateElement(element)) return;
 				if (!isAlreadyUsed) this.markElementAsUsed(element, config.key);
 				return element;
 			})
 			.filter((element): element is Element => element !== undefined);
+	}
+
+	private isApplierEnabled(applier: SelectorModuleApplierRunner) {
+		try {
+			return !applier.enabled || applier.enabled();
+		} catch (error) {
+			this.logger.error(`Error checking module state, key: ${applier.config.key}`, error);
+			return false;
+		}
 	}
 
 	private isApplierOnCooldown(applier: SelectorModuleApplierRunner) {

@@ -1,10 +1,5 @@
 import { BRIDGE_ELEMENT_TAG } from "$shared/extension.constants.ts";
 import { Logger } from "$shared/logger/logger.ts";
-import type { LogEntry } from "$types/shared/logger.types.ts";
-import type {
-	CachedAggregateSeed,
-	EnhancerApiSeedRequestPayload,
-} from "$types/shared/worker/enhancer-api-worker.types.ts";
 import type {
 	ExtensionResponseDetail,
 	WorkerAction,
@@ -22,9 +17,6 @@ export default class WorkerService {
 	private pingInterval: number | null = null;
 	private broadcastHandlers = new Map<string, Set<(payload: any) => void>>();
 	private restartHandlers = new Set<() => void>();
-	private enhancerApiSeedHandlers = new Set<
-		(topic: EnhancerApiSeedRequestPayload["topic"]) => CachedAggregateSeed | null
-	>();
 	private workerInstanceId: string | null = null;
 
 	constructor() {
@@ -79,12 +71,6 @@ export default class WorkerService {
 		this.restartHandlers.add(handler);
 	}
 
-	onEnhancerApiSeedRequest(
-		handler: (topic: EnhancerApiSeedRequestPayload["topic"]) => CachedAggregateSeed | null,
-	): void {
-		this.enhancerApiSeedHandlers.add(handler);
-	}
-
 	private startPing() {
 		this.pingInterval = window.setInterval(() => void this.ping(), 5000);
 	}
@@ -120,19 +106,6 @@ export default class WorkerService {
 	}
 
 	private setupBroadcastListener() {
-		this.element.addEventListener("enhancer-api-seed-request", ((event: CustomEvent<string>) => {
-			const request = JSON.parse(event.detail) as EnhancerApiSeedRequestPayload;
-			let seed: CachedAggregateSeed | null = null;
-			for (const handler of this.enhancerApiSeedHandlers) {
-				seed = handler(request.topic);
-				if (seed) break;
-			}
-			this.element.dispatchEvent(
-				new CustomEvent<string>("enhancer-api-seed-response", {
-					detail: JSON.stringify({ requestId: request.requestId, seed }),
-				}),
-			);
-		}) as EventListener);
 		this.element.addEventListener("enhancer-broadcast", ((event: CustomEvent<string>) => {
 			try {
 				const broadcast = JSON.parse(event.detail) as WorkerBroadcast;
@@ -168,42 +141,6 @@ export default class WorkerService {
 			});
 
 			this.element.dispatchEvent(event);
-		});
-	}
-
-	getBridgeLogs(): Promise<LogEntry[]> {
-		return new Promise((resolve) => {
-			const requestId = crypto.randomUUID();
-			const timeout = { id: 0 };
-			const cleanup = () => {
-				clearTimeout(timeout.id);
-				this.element.removeEventListener("enhancer-bridge-logs-response", handleResponse);
-			};
-			const handleResponse = (event: Event) => {
-				try {
-					const detail = JSON.parse((event as CustomEvent<string>).detail) as {
-						requestId: string;
-						logs?: LogEntry[];
-					};
-					if (detail.requestId !== requestId) return;
-					cleanup();
-					resolve(Array.isArray(detail.logs) ? detail.logs : []);
-				} catch {
-					cleanup();
-					resolve([]);
-				}
-			};
-
-			this.element.addEventListener("enhancer-bridge-logs-response", handleResponse);
-			timeout.id = window.setTimeout(() => {
-				cleanup();
-				resolve([]);
-			}, 1000);
-			this.element.dispatchEvent(
-				new CustomEvent<string>("enhancer-bridge-logs-request", {
-					detail: JSON.stringify({ requestId }),
-				}),
-			);
 		});
 	}
 }

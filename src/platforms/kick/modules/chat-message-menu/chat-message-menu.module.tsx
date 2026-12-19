@@ -16,8 +16,10 @@ export default class ChatMessageMenuModule extends KickModule {
 				callback: this.handleMessage.bind(this),
 			},
 		],
-		enabled: () => this.settings().chatMessageMenuEnabled,
+		enabled: () => this.settings().messageMenuEnabled,
 	};
+
+	private static readonly BLOCKED_TAGS = ["a", "img"];
 
 	private async handleMessage({ message, element }: KickChatMessageEvent) {
 		if (!(await this.isModuleEnabled())) return;
@@ -28,6 +30,9 @@ export default class ChatMessageMenuModule extends KickModule {
 		messageElement.addEventListener(
 			"contextmenu",
 			(e) => {
+				if (window.getSelection()?.toString()) return;
+				const tag = (e.target as HTMLElement | null)?.tagName.toLowerCase();
+				if (ChatMessageMenuModule.BLOCKED_TAGS.includes(tag || "")) return;
 				e.preventDefault();
 				this.emitter.emit("kick:messageMenu", {
 					options: this.getOptions(message),
@@ -44,12 +49,12 @@ export default class ChatMessageMenuModule extends KickModule {
 			{
 				key: "copy-message-to-text-area",
 				label: "Copy message to text area",
-				onClick: () => this.kickUtils().setChatInputContent(message.content, true),
+				onClick: () => this.kickUtils().setChatInputContent(message.content),
 			},
 			{
 				key: "copy-username-to-text-area",
 				label: "Copy username to text area",
-				onClick: () => this.kickUtils().setChatInputContent(`@${message.sender.slug}`, true),
+				onClick: () => this.kickUtils().setChatInputContent(`@${message.sender.username}`),
 			},
 		];
 	}

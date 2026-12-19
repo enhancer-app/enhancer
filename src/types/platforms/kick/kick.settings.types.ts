@@ -13,7 +13,8 @@ export type KickSettings = {
 	chatBadgesEnabled: boolean;
 	chatNicknameCustomizationEnabled: boolean;
 	loadAdditionalFonts: boolean;
-	chatMessageMenuEnabled: boolean;
+	messageMenuEnabled: boolean;
+	chatMessageGroupingEnabled: boolean;
 	quickAccessLinks: QuickAccessLink[];
 	streamLatencyEnabled: boolean;
 	streamLatencyReducerEnabled: boolean;

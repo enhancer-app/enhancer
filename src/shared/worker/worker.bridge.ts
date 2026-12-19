@@ -137,17 +137,31 @@ export default class WorkerBridge {
 		if (!this.bridgeElement) return;
 		this.setupMessageForwarding();
 		this.setupBroadcastReceiving();
-		this.setupLogRetrieval();
 		this.bridgeElement.dispatchEvent(new CustomEvent("enhancer-bridge-ready"));
 		this.log("WorkerService bridge started!");
 	}
 
 	private setupMessageForwarding() {
 		if (!this.bridgeElement) return;
+		let exportClick: MouseEvent | undefined;
+		window.addEventListener(
+			"click",
+			(event) => {
+				if (event.isTrusted && event.target instanceof Element && event.target.closest("[data-enhancer-export-logs]")) {
+					exportClick = event;
+				}
+			},
+			true,
+		);
 		this.bridgeElement.addEventListener("enhancer-message", (async (event: CustomEvent<string>) => {
 			const detail = JSON.parse(event.detail) as ExtensionMessageDetail;
 			const { messageId, action, payload } = detail;
 			try {
+				if (action === "exportDiagnosticLogs") {
+					if (!exportClick?.eventPhase) throw new Error("Export requires a click");
+					exportClick = undefined;
+					payload.logs = [...payload.logs, ...BridgeLogger.getLogs()];
+				}
 				const response = await chrome.runtime.sendMessage({
 					action,
 					payload,
@@ -171,50 +185,17 @@ export default class WorkerBridge {
 	}
 
 	private setupBroadcastReceiving() {
-		chrome.runtime.onMessage.addListener((message: WorkerBroadcast, _sender, sendResponse) => {
+		chrome.runtime.onMessage.addListener((message: WorkerBroadcast) => {
 			if (!this.bridgeElement || !message.type) return;
-			if (message.type === "enhancer-api-seed-request") {
-				const requestId = message.payload.requestId;
-				const handleResponse = (event: Event) => {
-					const detail = JSON.parse((event as CustomEvent<string>).detail) as {
-						requestId: string;
-						seed: unknown;
-					};
-					if (detail.requestId !== requestId) return;
-					clearTimeout(timeout);
-					this.bridgeElement?.removeEventListener("enhancer-api-seed-response", handleResponse);
-					sendResponse(detail.seed);
-				};
-				const timeout = setTimeout(() => {
-					this.bridgeElement?.removeEventListener("enhancer-api-seed-response", handleResponse);
-					sendResponse(null);
-				}, 2000);
-				this.bridgeElement.addEventListener("enhancer-api-seed-response", handleResponse);
-				this.bridgeElement.dispatchEvent(
-					new CustomEvent<string>("enhancer-api-seed-request", { detail: JSON.stringify(message.payload) }),
-				);
-				return true;
+			if (message.type === "api-environment-changed") {
+				if (window.top === window) location.reload();
+				return;
 			}
 			const broadcastEvent = new CustomEvent<string>("enhancer-broadcast", {
 				detail: JSON.stringify(message),
 			});
 			this.bridgeElement.dispatchEvent(broadcastEvent);
 		});
-	}
-
-	private setupLogRetrieval() {
-		if (!this.bridgeElement) return;
-		this.bridgeElement.addEventListener("enhancer-bridge-logs-request", ((event: CustomEvent<string>) => {
-			try {
-				const { requestId } = JSON.parse(event.detail) as { requestId: string };
-				const response = new CustomEvent<string>("enhancer-bridge-logs-response", {
-					detail: JSON.stringify({ requestId, logs: BridgeLogger.getLogs() satisfies LogEntry[] }),
-				});
-				this.bridgeElement?.dispatchEvent(response);
-			} catch (error) {
-				this.logger.error("Failed to provide bridge logs:", error);
-			}
-		}) as unknown as EventListener);
 	}
 
 	private log(...data: any[]) {
