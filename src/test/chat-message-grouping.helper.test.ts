@@ -18,7 +18,7 @@ function createRow() {
 }
 
 const isGrouped = (row: Element) => row.classList.contains(ChatMessageGroupingHelper.GROUPED_CLASS);
-const helper = new ChatMessageGroupingHelper({ header: [], separator: [], body: [], line: [] });
+const helper = new ChatMessageGroupingHelper({ header: [], separator: [], body: [], line: [] }, () => {});
 
 test("groups a message that follows one from the same author", () => {
 	const first = createRow();
@@ -95,4 +95,46 @@ test("breaks the group after a notice that was a message before", () => {
 	expect(notice.classList.contains(ChatMessageGroupingHelper.MESSAGE_CLASS)).toBe(false);
 	expect(isGrouped(notice)).toBe(false);
 	expect(isGrouped(next)).toBe(false);
+});
+
+test("disabled grouping leaves chat alone and restores only the latest author of visible messages on enable", () => {
+	const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+	const first = createRow();
+	const reused = createRow();
+	const removed = createRow();
+	const visible = [first, reused];
+	const grouping = new ChatMessageGroupingHelper({ header: [], separator: [], body: [], line: [] }, (row, data) => {
+		grouping.markRow(row, data.author, data.canGroup);
+		grouping.updateRow(row, row === reused ? first : null);
+	});
+
+	try {
+		Object.defineProperty(globalThis, "document", {
+			configurable: true,
+			value: {
+				head: { appendChild() {} },
+				createElement: () => ({ remove() {} }),
+				querySelectorAll: () => visible,
+			},
+		});
+		grouping.setEnabled(false);
+		grouping.trackMessage(first, { author: "1", canGroup: true });
+		grouping.trackMessage(removed, { author: "1", canGroup: true });
+		grouping.trackMessage(reused, { author: "2", canGroup: true });
+		grouping.trackMessage(reused, { author: "1", canGroup: true });
+		expect(first.getAttribute(ChatMessageGroupingHelper.AUTHOR_ATTRIBUTE)).toBeNull();
+		expect(isGrouped(reused)).toBe(false);
+
+		grouping.setEnabled(true);
+		expect(isGrouped(reused)).toBe(true);
+		expect(removed.getAttribute(ChatMessageGroupingHelper.AUTHOR_ATTRIBUTE)).toBeNull();
+		grouping.setEnabled(false);
+		expect(isGrouped(reused)).toBe(false);
+		grouping.trackMessage(first, { author: "2", canGroup: true });
+		grouping.setEnabled(true);
+		expect(isGrouped(reused)).toBe(false);
+	} finally {
+		if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
+		else Reflect.deleteProperty(globalThis, "document");
+	}
 });

@@ -1,3 +1,8 @@
+export type ChatMessageGroupingData = {
+	author: string;
+	canGroup: boolean;
+};
+
 export type ChatMessageGroupingSelectors = {
 	header: string[];
 	separator: string[];

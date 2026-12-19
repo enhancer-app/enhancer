@@ -1,4 +1,7 @@
-import type { ChatMessageGroupingSelectors } from "$types/shared/module/chat-message-grouping.types.ts";
+import type {
+	ChatMessageGroupingData,
+	ChatMessageGroupingSelectors,
+} from "$types/shared/module/chat-message-grouping.types.ts";
 
 export class ChatMessageGroupingHelper {
 	static readonly AUTHOR_ATTRIBUTE = "enhancer-group-author";
@@ -6,16 +9,33 @@ export class ChatMessageGroupingHelper {
 	static readonly GROUPED_CLASS = "enhancer-chat-grouped";
 
 	private style?: HTMLStyleElement;
+	private enabled = false;
+	private readonly messages = new WeakMap<Element, ChatMessageGroupingData>();
 
-	constructor(private readonly selectors: ChatMessageGroupingSelectors) {}
+	constructor(
+		private readonly selectors: ChatMessageGroupingSelectors,
+		private readonly group: (element: Element, data: ChatMessageGroupingData) => void,
+	) {}
+
+	trackMessage(element: Element, data: ChatMessageGroupingData) {
+		this.messages.set(element, data);
+		if (this.enabled) this.group(element, data);
+	}
 
 	setEnabled(enabled: boolean) {
+		if (this.enabled === enabled) return;
+		this.enabled = enabled;
 		if (!enabled) {
 			this.style?.remove();
+			for (const row of document.querySelectorAll(`.${ChatMessageGroupingHelper.MESSAGE_CLASS}`)) this.unmarkRow(row);
 			return;
 		}
 		this.style ??= this.createStyle();
 		document.head.appendChild(this.style);
+		for (const element of document.querySelectorAll("[enhancer-message-handled]")) {
+			const data = this.messages.get(element);
+			if (data) this.group(element, data);
+		}
 	}
 
 	markRow(row: Element, author: string, canGroup: boolean) {
