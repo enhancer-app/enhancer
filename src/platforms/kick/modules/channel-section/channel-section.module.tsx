@@ -4,6 +4,7 @@ import {
 	type ChannelSectionAction,
 	ChannelSectionComponent,
 } from "$shared/components/channel-section/channel-section.component.tsx";
+import type { KickChannelPanel } from "$types/platforms/kick/kick.channel-section.types.ts";
 import type { QuickAccessLink } from "$types/shared/components/settings.component.types.ts";
 import type { KickModuleConfig } from "$types/shared/module/module.types.ts";
 import { type Signal, computed, signal } from "@preact/signals";
@@ -11,13 +12,11 @@ import { render } from "preact";
 
 export default class ChannelSectionModule extends KickModule {
 	private quickAccessLinks = {} as Signal<QuickAccessLink[]>;
-	private watchtimeCounter = {} as Signal<number>;
-	private currentUsername = signal("");
+	private readonly panels = new Map<HTMLElement, KickChannelPanel>();
 	private readonly settingsActionIcon = "⚙";
 	private watchtimeInterval: NodeJS.Timeout | undefined;
 	private pins!: ChannelPinsHelper;
 	private pinnedStreamersEnabled = signal(false);
-	private headerActions = computed(() => this.getHeaderActions());
 
 	readonly config: KickModuleConfig = {
 		name: "channel-info",
@@ -27,6 +26,7 @@ export default class ChannelSectionModule extends KickModule {
 				type: "selector",
 				key: "channel-info",
 				selectors: ["#channel-content"],
+				validateElement: (content) => !!this.kickUtils().getChannelInfo(content),
 				callback: this.run.bind(this),
 				once: true,
 			},
@@ -66,32 +66,34 @@ export default class ChannelSectionModule extends KickModule {
 	}
 
 	private async run(elements: Element[]) {
-		// The applier can win the race against Kick's React tree, and `once` means there is no second attempt.
-		const channelName = await this.resolveChannelName();
-		if (!channelName) {
-			this.logger.warn("Channel name not found");
-			return;
-		}
-		const wrappers = elements.filter((element) => element.isConnected).map((element) => this.createWrapper(element));
-		for (const wrapper of wrappers) {
-			this.currentUsername.value = channelName;
-			await this.startWatchtimeUpdates();
-			const logo = await this.commonUtils().getAssetFile(
-				this.workerService(),
-				"enhancer/logo-mark.svg",
-				"https://enhancer.at/assets/brand/logo.png",
-			);
+		const logo = await this.commonUtils().getAssetFile(
+			this.workerService(),
+			"enhancer/logo-mark.svg",
+			"https://enhancer.at/assets/brand/logo.png",
+		);
+		for (const content of elements) {
+			if (!content.isConnected || content.querySelector(`.${this.getId()}`)) continue;
+			const slug = this.kickUtils().getChannelInfo(content)?.slug;
+			if (!slug) continue;
+			const wrapper = this.createWrapper(content);
+			const username = signal(slug);
+			const panel = { login: slug.toLowerCase(), watchTime: signal(0) };
+			this.panels.set(wrapper, panel);
 			render(
 				<ChannelSectionComponent
-					displayName={this.currentUsername}
-					login={this.currentUsername}
+					displayName={username}
+					login={username}
 					sites={this.quickAccessLinks}
-					watchTime={this.watchtimeCounter}
+					watchTime={panel.watchTime}
 					logoUrl={logo}
-					actions={this.headerActions}
+					actions={computed(() => this.getHeaderActions(panel.login))}
 				/>,
 				wrapper,
 			);
+			void this.updateWatchtime(panel);
+		}
+		if (this.panels.size && !this.watchtimeInterval) {
+			this.watchtimeInterval = setInterval(() => this.refreshPanels(), 5000);
 		}
 	}
 
@@ -108,33 +110,18 @@ export default class ChannelSectionModule extends KickModule {
 		return wrapper;
 	}
 
-	private async resolveChannelName(): Promise<string | undefined> {
-		let channelName: string | undefined;
-		await this.commonUtils().waitFor(
-			() => this.kickUtils().getChannelInfo()?.slug,
-			(slug) => {
-				channelName = slug;
-				return true;
-			},
-			{ maxRetries: 10, delay: 200 },
-		);
-		return channelName;
-	}
-
-	private getHeaderActions(): ChannelSectionAction[] {
-		const login = this.currentUsername.value.toLowerCase();
-		const pinned = !!login && this.pins.pins.value.has(login);
-		const pinAction: ChannelSectionAction[] =
-			this.pinnedStreamersEnabled.value && login
-				? [
-						{
-							key: "pin-streamer",
-							icon: pinned ? "★" : "☆",
-							tooltip: pinned ? "Unpin streamer" : "Pin streamer",
-							onClick: () => void this.pins.setPinned(login, !pinned),
-						},
-					]
-				: [];
+	private getHeaderActions(login: string): ChannelSectionAction[] {
+		const pinned = this.pins.isPinned(login);
+		const pinAction: ChannelSectionAction[] = this.pinnedStreamersEnabled.value
+			? [
+					{
+						key: "pin-streamer",
+						icon: pinned ? "★" : "☆",
+						tooltip: pinned ? "Unpin streamer" : "Pin streamer",
+						onClick: () => void this.pins.setPinned(login, !pinned),
+					},
+				]
+			: [];
 		return [
 			...pinAction,
 			{
@@ -148,34 +135,31 @@ export default class ChannelSectionModule extends KickModule {
 		];
 	}
 
-	private async updateWatchtime() {
-		if (this.currentUsername.value.length < 1) return;
+	private refreshPanels() {
+		const activeLogin = window.location.pathname.split("/")[1]?.toLowerCase();
+		for (const [wrapper, panel] of this.panels) {
+			if (!wrapper.isConnected) {
+				render(null, wrapper);
+				this.panels.delete(wrapper);
+			} else if (panel.login === activeLogin) {
+				void this.updateWatchtime(panel);
+			}
+		}
+		if (!this.panels.size) {
+			clearInterval(this.watchtimeInterval);
+			this.watchtimeInterval = undefined;
+		}
+	}
+
+	private async updateWatchtime(panel: KickChannelPanel) {
 		try {
-			this.watchtimeCounter.value = await this.getWatchTime(this.currentUsername.value);
+			const watchtime = await this.workerService().send("getWatchtime", {
+				platform: "kick",
+				channel: panel.login,
+			});
+			panel.watchTime.value = watchtime?.time ?? 0;
 		} catch (error) {
 			this.logger.error("Failed to fetch watch time:", error);
 		}
-	}
-
-	public async startWatchtimeUpdates() {
-		if (!("value" in this.watchtimeCounter)) {
-			this.watchtimeCounter = signal(0);
-		}
-		if (this.watchtimeInterval) {
-			clearInterval(this.watchtimeInterval);
-		}
-		await this.updateWatchtime();
-		// Background accumulator persists watchtime every 5s, so polling faster returns identical values.
-		this.watchtimeInterval = setInterval(async () => {
-			await this.updateWatchtime();
-		}, 5000);
-	}
-
-	private async getWatchTime(channelName: string): Promise<number> {
-		const watchtime = await this.workerService().send("getWatchtime", {
-			platform: "kick",
-			channel: channelName.toLowerCase(),
-		});
-		return watchtime?.time ?? 0;
 	}
 }
