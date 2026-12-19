@@ -38,7 +38,8 @@ export class ChatMessageGroupingHelper {
 		}
 	}
 
-	markRow(row: Element, author: string, canGroup: boolean) {
+	markRow(row: Element, author: string | undefined, canGroup: boolean) {
+		if (!author) return this.unmarkRow(row);
 		row.setAttribute(ChatMessageGroupingHelper.AUTHOR_ATTRIBUTE, canGroup ? author : `${author}:solo`);
 		row.classList.add(ChatMessageGroupingHelper.MESSAGE_CLASS);
 	}

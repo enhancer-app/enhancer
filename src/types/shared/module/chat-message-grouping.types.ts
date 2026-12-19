@@ -1,5 +1,5 @@
 export type ChatMessageGroupingData = {
-	author: string;
+	author: string | undefined;
 	canGroup: boolean;
 };
 

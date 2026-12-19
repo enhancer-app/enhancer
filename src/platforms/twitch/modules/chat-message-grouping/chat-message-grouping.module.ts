@@ -70,8 +70,10 @@ export default class ChatMessageGroupingModule extends TwitchModule {
 	}
 
 	private handleMessage({ element, message }: TwitchChatMessageEvent) {
-		if (!message.user?.userID) return;
-		this.helper.trackMessage(element, { author: message.user.userID, canGroup: !message.reply && !message.isFirstMsg });
+		this.helper.trackMessage(element, {
+			author: message.user?.userID,
+			canGroup: !message.reply && !message.isFirstMsg,
+		});
 	}
 
 	private group(element: Element, { author, canGroup }: ChatMessageGroupingData) {

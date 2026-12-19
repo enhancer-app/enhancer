@@ -49,14 +49,14 @@ export default class ChatMessageGroupingModule extends KickModule {
 	}
 
 	private handleMessage({ element, message }: KickChatMessageEvent) {
-		if (message.sender?.id == null) return;
-		this.helper.trackMessage(element, { author: message.sender.id.toString(), canGroup: message.type === "message" });
+		this.helper.trackMessage(element, { author: message.sender?.id?.toString(), canGroup: message.type === "message" });
 	}
 
 	private group(element: Element, { author, canGroup }: ChatMessageGroupingData) {
 		const list = element.parentElement;
-		if (!list || !/^\d+$/.test(element.getAttribute("data-index") ?? "")) return;
-		this.helper.markRow(element, author, canGroup);
+		if (!list) return;
+		if (this.getIndex(element) === undefined) this.helper.unmarkRow(element);
+		else this.helper.markRow(element, author, canGroup);
 		if (this.pendingLists.has(list)) return;
 		this.pendingLists.add(list);
 		queueMicrotask(() => {
@@ -65,11 +65,18 @@ export default class ChatMessageGroupingModule extends KickModule {
 		});
 	}
 
+	private getIndex(row: Element) {
+		const value = row.getAttribute("data-index");
+		if (!value || !/^\d+$/.test(value)) return;
+		const index = Number(value);
+		return Number.isSafeInteger(index) ? index : undefined;
+	}
+
 	private updateRows(list: Element) {
 		const rows = new Map<number, Element>();
 		for (const row of list.querySelectorAll(":scope > [data-index]")) {
-			const index = Number(row.getAttribute("data-index"));
-			if (!Number.isSafeInteger(index) || !row.querySelector(ChatMessageGroupingModule.USERNAME_SELECTOR)) {
+			const index = this.getIndex(row);
+			if (index === undefined || !row.querySelector(ChatMessageGroupingModule.USERNAME_SELECTOR)) {
 				this.helper.unmarkRow(row);
 				continue;
 			}

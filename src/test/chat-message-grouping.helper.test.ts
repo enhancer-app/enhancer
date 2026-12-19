@@ -1,5 +1,25 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
+import KickGrouping from "$kick/modules/chat-message-grouping/chat-message-grouping.module.ts";
 import { ChatMessageGroupingHelper } from "$shared/module/helpers/chat-message-grouping.helper.ts";
+import TwitchGrouping from "$twitch/modules/chat-message-grouping/chat-message-grouping.module.ts";
+
+const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+
+afterEach(() => {
+	if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
+	else Reflect.deleteProperty(globalThis, "document");
+});
+
+function showRows(rows: Element[]) {
+	Object.defineProperty(globalThis, "document", {
+		configurable: true,
+		value: {
+			head: { appendChild() {} },
+			createElement: () => ({ remove() {} }),
+			querySelectorAll: () => rows,
+		},
+	});
+}
 
 function createRow() {
 	const attributes = new Map<string, string>();
@@ -98,7 +118,6 @@ test("breaks the group after a notice that was a message before", () => {
 });
 
 test("disabled grouping leaves chat alone and restores only the latest author of visible messages on enable", () => {
-	const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
 	const first = createRow();
 	const reused = createRow();
 	const removed = createRow();
@@ -108,33 +127,98 @@ test("disabled grouping leaves chat alone and restores only the latest author of
 		grouping.updateRow(row, row === reused ? first : null);
 	});
 
-	try {
-		Object.defineProperty(globalThis, "document", {
-			configurable: true,
-			value: {
-				head: { appendChild() {} },
-				createElement: () => ({ remove() {} }),
-				querySelectorAll: () => visible,
-			},
-		});
-		grouping.setEnabled(false);
-		grouping.trackMessage(first, { author: "1", canGroup: true });
-		grouping.trackMessage(removed, { author: "1", canGroup: true });
-		grouping.trackMessage(reused, { author: "2", canGroup: true });
-		grouping.trackMessage(reused, { author: "1", canGroup: true });
-		expect(first.getAttribute(ChatMessageGroupingHelper.AUTHOR_ATTRIBUTE)).toBeNull();
-		expect(isGrouped(reused)).toBe(false);
+	showRows(visible);
+	grouping.setEnabled(false);
+	grouping.trackMessage(first, { author: "1", canGroup: true });
+	grouping.trackMessage(removed, { author: "1", canGroup: true });
+	grouping.trackMessage(reused, { author: "2", canGroup: true });
+	grouping.trackMessage(reused, { author: "1", canGroup: true });
+	expect(first.getAttribute(ChatMessageGroupingHelper.AUTHOR_ATTRIBUTE)).toBeNull();
+	expect(isGrouped(reused)).toBe(false);
 
-		grouping.setEnabled(true);
-		expect(isGrouped(reused)).toBe(true);
-		expect(removed.getAttribute(ChatMessageGroupingHelper.AUTHOR_ATTRIBUTE)).toBeNull();
-		grouping.setEnabled(false);
-		expect(isGrouped(reused)).toBe(false);
-		grouping.trackMessage(first, { author: "2", canGroup: true });
-		grouping.setEnabled(true);
-		expect(isGrouped(reused)).toBe(false);
-	} finally {
-		if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
-		else Reflect.deleteProperty(globalThis, "document");
+	grouping.setEnabled(true);
+	expect(isGrouped(reused)).toBe(true);
+	expect(removed.getAttribute(ChatMessageGroupingHelper.AUTHOR_ATTRIBUTE)).toBeNull();
+	grouping.setEnabled(false);
+	expect(isGrouped(reused)).toBe(false);
+	grouping.trackMessage(first, { author: "2", canGroup: true });
+	grouping.setEnabled(true);
+	expect(isGrouped(reused)).toBe(false);
+});
+
+function startGrouping(Grouping: typeof TwitchGrouping | typeof KickGrouping, rows: Element[]) {
+	showRows(rows);
+	const settings = { get: () => ({ chatMessageGroupingEnabled: true }) };
+	const module = new Grouping(
+		{} as never,
+		{} as never,
+		settings as never,
+		{} as never,
+		{} as never,
+		{} as never,
+		{} as never,
+		{} as never,
+		{} as never,
+	);
+	module.initialize();
+	const handler = module.config.appliers.find(
+		(entry) => entry.type === "event" && (entry.event === "kick:chatMessage" || entry.event === "twitch:chatMessage"),
+	);
+	if (!handler) throw new Error("Missing chat message handler");
+	return (element: Element, message: object) => handler.callback({ element, message } as never);
+}
+
+test("a Twitch notice without an author breaks the group when it replaces a message", () => {
+	const rows = [createRow(), createRow(), createRow()];
+	let notice: Element | undefined;
+	for (const [index, row] of rows.entries()) {
+		Object.assign(row, {
+			parentElement: { matches: () => true },
+			previousElementSibling: rows[index - 1],
+			nextElementSibling: rows[index + 1],
+			closest: () => (notice === row ? row : null),
+			querySelector: () => null,
+		});
 	}
+	const send = startGrouping(TwitchGrouping, rows);
+	for (const row of rows) send(row, { user: { userID: "123" } });
+	expect(isGrouped(rows[2])).toBe(true);
+
+	notice = rows[1];
+	send(notice, {});
+	expect(notice.getAttribute(ChatMessageGroupingHelper.AUTHOR_ATTRIBUTE)).toBeNull();
+	expect(isGrouped(notice)).toBe(false);
+	expect(isGrouped(rows[2])).toBe(false);
+});
+
+test("Kick groups a batch by index and drops the previous author when a row is reused", async () => {
+	const rows = [createRow(), createRow(), createRow()];
+	let scans = 0;
+	const list = {
+		isConnected: true,
+		querySelectorAll: () => {
+			scans++;
+			return rows;
+		},
+	};
+	for (const [index, row] of rows.entries()) {
+		Object.assign(row, { parentElement: list, querySelector: () => row });
+		row.setAttribute("data-index", String(2 - index));
+	}
+	const send = startGrouping(KickGrouping, rows);
+	for (const row of rows) send(row, { sender: { id: 123 }, type: "message" });
+	await Promise.resolve();
+	expect(scans).toBe(1);
+	expect(rows.map(isGrouped)).toEqual([true, true, false]);
+
+	send(rows[1], { type: "notice" });
+	await Promise.resolve();
+	expect(rows[1].getAttribute(ChatMessageGroupingHelper.AUTHOR_ATTRIBUTE)).toBeNull();
+	expect(rows.map(isGrouped)).toEqual([false, false, false]);
+
+	rows[2].setAttribute("data-index", "");
+	send(rows[1], { sender: { id: 123 }, type: "message" });
+	await Promise.resolve();
+	expect(rows[2].getAttribute(ChatMessageGroupingHelper.AUTHOR_ATTRIBUTE)).toBeNull();
+	expect(rows.map(isGrouped)).toEqual([true, false, false]);
 });
