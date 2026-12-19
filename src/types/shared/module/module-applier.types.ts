@@ -15,6 +15,7 @@ export type SelectorModuleApplierConfig = {
 	selectors: string[];
 	callback: (elements: Element[], key: string) => Promise<void> | void;
 	validateUrl?: (url: string) => boolean;
+	validateElement?: (element: Element) => boolean;
 	useParent?: boolean;
 } & CommonModuleApplierConfig;
 

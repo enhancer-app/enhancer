@@ -125,13 +125,13 @@ export default class SelectorModuleApplier<
 			if (this.isApplierOnCooldown(applier)) continue;
 			applier.lastCheckedAt = Date.now();
 			const { config } = applier;
-			if (config.validateUrl && !config.validateUrl(window.location.href)) continue;
-			const elements = this.processElements(
-				config.selectors.flatMap((selector) => [...document.querySelectorAll(selector)]),
-				config,
-			);
-			if (elements.length < 1) continue;
 			try {
+				if (config.validateUrl && !config.validateUrl(window.location.href)) continue;
+				const elements = this.processElements(
+					config.selectors.flatMap((selector) => [...document.querySelectorAll(selector)]),
+					config,
+				);
+				if (elements.length < 1) continue;
 				config.callback(elements, config.key);
 			} catch (error) {
 				this.logger.error(`Error occurred when running module, key: ${applier.config.key}`, error);
@@ -147,6 +147,7 @@ export default class SelectorModuleApplier<
 				if (!element) return;
 				const isAlreadyUsed = this.isElementAlreadyUsed(element, config.key);
 				if (isAlreadyUsed && config.once) return;
+				if (config.validateElement && !config.validateElement(element)) return;
 				if (!isAlreadyUsed) this.markElementAsUsed(element, config.key);
 				return element;
 			})

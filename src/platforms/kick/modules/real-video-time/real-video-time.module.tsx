@@ -73,16 +73,20 @@ export default class RealVideoTimeModule extends KickModule {
 	private readonly handlePlayerMouseEnter = async (event: Event) => {
 		const player = event.currentTarget as Element;
 		await this.commonUtils().delay(25);
-		this.updateVisibility();
+		this.refreshActiveVideo();
 		this.createElement(player);
 	};
 
 	private readonly handlePlayerClick = async () => {
 		await this.commonUtils().delay(25);
-		this.updateVisibility();
+		this.refreshActiveVideo();
+	};
+
+	private refreshActiveVideo() {
 		const activeVideo = this.getActiveVideo();
 		if (activeVideo) this.updateTime(activeVideo);
-	};
+		else this.updateVisibility();
+	}
 
 	private updateTimeFormat(enabled: boolean) {
 		this.use12HourFormat.value = enabled;
@@ -143,6 +147,12 @@ export default class RealVideoTimeModule extends KickModule {
 
 	private updateTime(video: HTMLVideoElement) {
 		this.updateVisibility();
+		if (!this.visibilitySignal.value) {
+			this.currentVideoId = undefined;
+			this.videoCreatedAt = undefined;
+			this.timeCounter.value = -1;
+			return;
+		}
 		const time = this.getCurrentRealVideoTime(video);
 		if (!time) return;
 		this.timeCounter.value = time;
