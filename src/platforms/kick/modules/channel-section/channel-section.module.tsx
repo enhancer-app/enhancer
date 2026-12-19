@@ -12,7 +12,7 @@ import { render } from "preact";
 
 export default class ChannelSectionModule extends KickModule {
 	private quickAccessLinks = {} as Signal<QuickAccessLink[]>;
-	private readonly panels = new Map<HTMLElement, KickChannelPanel>();
+	private readonly panels = new Map<Element, KickChannelPanel>();
 	private readonly settingsActionIcon = "⚙";
 	private watchtimeInterval: NodeJS.Timeout | undefined;
 	private pins!: ChannelPinsHelper;
@@ -26,9 +26,8 @@ export default class ChannelSectionModule extends KickModule {
 				type: "selector",
 				key: "channel-info",
 				selectors: ["#channel-content"],
-				validateElement: (content) => !!this.kickUtils().getChannelInfo(content),
+				validateElement: (content) => !!this.getMountableChannel(content),
 				callback: this.run.bind(this),
-				once: true,
 			},
 			{
 				type: "event",
@@ -65,6 +64,11 @@ export default class ChannelSectionModule extends KickModule {
 		void this.pins.load();
 	}
 
+	private getMountableChannel(content: Element) {
+		if (!content.isConnected || this.panels.has(content) || content.querySelector(`.${this.getId()}`)) return;
+		return this.kickUtils().getChannelInfo(content);
+	}
+
 	private async run(elements: Element[]) {
 		const logo = await this.commonUtils().getAssetFile(
 			this.workerService(),
@@ -72,13 +76,12 @@ export default class ChannelSectionModule extends KickModule {
 			"https://enhancer.at/assets/brand/logo.png",
 		);
 		for (const content of elements) {
-			if (!content.isConnected || content.querySelector(`.${this.getId()}`)) continue;
-			const slug = this.kickUtils().getChannelInfo(content)?.slug;
+			const slug = this.getMountableChannel(content)?.slug;
 			if (!slug) continue;
 			const wrapper = this.createWrapper(content);
 			const username = signal(slug);
-			const panel = { login: slug.toLowerCase(), watchTime: signal(0) };
-			this.panels.set(wrapper, panel);
+			const panel = { wrapper, login: slug.toLowerCase(), watchTime: signal(0) };
+			this.panels.set(content, panel);
 			render(
 				<ChannelSectionComponent
 					displayName={username}
@@ -137,10 +140,11 @@ export default class ChannelSectionModule extends KickModule {
 
 	private refreshPanels() {
 		const activeLogin = window.location.pathname.split("/")[1]?.toLowerCase();
-		for (const [wrapper, panel] of this.panels) {
-			if (!wrapper.isConnected) {
-				render(null, wrapper);
-				this.panels.delete(wrapper);
+		for (const [content, panel] of this.panels) {
+			if (!panel.wrapper.isConnected) {
+				render(null, panel.wrapper);
+				panel.wrapper.remove();
+				this.panels.delete(content);
 			} else if (panel.login === activeLogin) {
 				void this.updateWatchtime(panel);
 			}
