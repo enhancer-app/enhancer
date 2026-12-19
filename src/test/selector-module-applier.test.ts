@@ -109,6 +109,28 @@ test("still runs a once applier only for new elements", async () => {
 	expect(calls).toEqual([[first as unknown as Element], [second as unknown as Element]]);
 });
 
+test("leaves unready elements untouched and retries them without rerunning ready siblings", () => {
+	const ready = new FakeElement();
+	const pending = new FakeElement();
+	setup([ready, pending]);
+	const available = new Set([ready]);
+	const calls: Element[][] = [];
+	const applier = createApplier({
+		key: "header",
+		once: true,
+		validateElement: (element) => available.has(element as unknown as FakeElement),
+		callback: (elements) => void calls.push(elements),
+	});
+
+	applier.run();
+	expect(pending.writes).toEqual([]);
+	available.add(pending);
+	applier.run();
+	applier.run();
+
+	expect(calls).toEqual([[ready as unknown as Element], [pending as unknown as Element]]);
+});
+
 test("adds a second applier key to an already marked element", async () => {
 	const element = new FakeElement();
 	setup([element]);

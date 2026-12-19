@@ -20,6 +20,7 @@ const EXTENSION_PAGE_ACTIONS: ReadonlySet<WorkerAction> = new Set<WorkerAction>(
 
 // Tabs only ever ask about their own site here; follows status, pins and stream URLs stay cross-platform on purpose.
 export const SENDER_PLATFORM_ACTIONS: ReadonlySet<WorkerAction> = new Set<WorkerAction>([
+	"exportDiagnosticLogs",
 	"addWatchtime",
 	"getWatchtime",
 	"getPaginatedWatchtime",

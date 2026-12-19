@@ -45,7 +45,7 @@ const InfoDescription = styled.span`
 `;
 
 const PlatformTag = styled.span`
-	color: #9147ff;
+	color: var(--settings-accent-text);
 	font-weight: 600;
 	text-transform: capitalize;
 `;
@@ -76,8 +76,8 @@ const ActionButton = styled.button`
 	gap: 8px;
 
 	&:hover:not(:disabled) {
-		border-color: #9147ff;
-		color: #9147ff;
+		border-color: var(--settings-accent);
+		color: var(--settings-accent-text);
 		background: var(--settings-control-hover);
 	}
 

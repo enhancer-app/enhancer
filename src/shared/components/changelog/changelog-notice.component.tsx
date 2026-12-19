@@ -1,3 +1,4 @@
+import { accentAlpha } from "$shared/theme/accent.ts";
 import type { ChangelogNotifier } from "$shared/changelog/changelog.notifier.ts";
 import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
 import styled, { css } from "styled-components";
@@ -21,7 +22,7 @@ export const NoticeCard = styled.section`
 	padding: 0 6px 0 12px;
 	border-radius: 10px;
 	background: var(--settings-accent-soft);
-	box-shadow: inset 0 0 0 1px rgba(145, 71, 255, 0.35);
+	box-shadow: inset 0 0 0 1px ${accentAlpha(0.35)};
 	font-family: ${SETTINGS_FONT};
 `;
 
@@ -107,7 +108,7 @@ const PrimaryLink = styled.a`
 	&&,
 	&&:hover,
 	&&:visited {
-		color: #ffffff;
+		color: var(--settings-accent-contrast);
 		text-decoration: none;
 	}
 

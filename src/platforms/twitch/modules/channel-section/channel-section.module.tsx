@@ -14,7 +14,6 @@ export default class ChannelSectionModule extends TwitchModule {
 	private watchtimeCounter = {} as Signal<number>;
 	private currentDisplayName = signal("");
 	private currentLogin = signal("");
-	private currentChannelId = signal("");
 	private readonly settingsActionIcon = "⚙";
 	private watchtimeInterval: NodeJS.Timeout | undefined;
 	private watchtimeLogin = "";
@@ -81,7 +80,7 @@ export default class ChannelSectionModule extends TwitchModule {
 			await this.startWatchtimeUpdates();
 			const logo = await this.commonUtils().getAssetFile(
 				this.workerService(),
-				"enhancer/logo.svg",
+				"enhancer/logo-mark.svg",
 				"https://enhancer.at/assets/brand/logo.png",
 			);
 			render(
@@ -126,7 +125,7 @@ export default class ChannelSectionModule extends TwitchModule {
 
 	private getCurrentChannelByUrl() {
 		const name = this.twitchUtils().getCurrentChannelByUrl();
-		return { displayName: name, channelLogin: name, channelId: undefined };
+		return { displayName: name, channelLogin: name };
 	}
 
 	private updateNames() {
@@ -140,8 +139,6 @@ export default class ChannelSectionModule extends TwitchModule {
 		}
 		this.currentDisplayName.value = channelInfo.displayName;
 		this.currentLogin.value = channelInfo.channelLogin;
-		this.currentChannelId.value =
-			channelInfo.channelId ?? this.twitchUtils().getStreamInfo()?.channelID ?? this.twitchUtils().getChannelId() ?? "";
 		return false;
 	}
 

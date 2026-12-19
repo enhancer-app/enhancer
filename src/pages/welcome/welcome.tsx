@@ -1,6 +1,7 @@
 import "./welcome.css";
 import "./scenes/scenes.css";
 
+import { applyAccentVariables } from "$shared/theme/accent.ts";
 import type { GlobalSettings } from "$types/shared/settings/global-settings.types.ts";
 import type {
 	Accent,
@@ -24,9 +25,11 @@ import { TwitchFollowsScene } from "./scenes/twitch-follows.tsx";
 import { copy, features, followsSyncConfirmation, links } from "./welcome.content.ts";
 import { markTourSeen, readFeatureState, writeFeature, writeGlobalSettings } from "./welcome.settings.ts";
 
+applyAccentVariables();
+
 type SceneComponent = ComponentType<SceneProps>;
 
-const LOGO = "/assets/enhancer/logo-128.png";
+const LOGO = "/assets/enhancer/logo-mark.svg";
 const ADVANCE_AFTER_ENABLE_MS = 900;
 const TOTAL = features.length + 2;
 

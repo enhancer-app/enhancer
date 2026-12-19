@@ -1,3 +1,4 @@
+import { accentAlpha } from "$shared/theme/accent.ts";
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
 import type { QuickAccessLink } from "$types/shared/components/settings.component.types.ts";
@@ -118,8 +119,8 @@ const Container = styled.div`
 	transition: all 0.2s ease;
 
 	&:hover {
-		border-color: rgba(145, 71, 255, 0.3);
-		box-shadow: 0 4px 16px rgba(145, 71, 255, 0.15);
+		border-color: ${accentAlpha(0.3)};
+		box-shadow: 0 4px 16px ${accentAlpha(0.15)};
 	}
 `;
 
@@ -191,7 +192,7 @@ const LinkItem = styled.a`
 	transition: all 0.2s;
 
 	&:hover {
-		background: rgba(145, 71, 255, 0.2);
+		background: ${accentAlpha(0.2)};
 		color: white;
 		transform: translateY(-2px);
 		text-decoration: none;
@@ -229,7 +230,7 @@ const ActionButton = styled.button`
 	line-height: 1;
 
 	&:hover {
-		background: rgba(145, 71, 255, 0.3);
+		background: ${accentAlpha(0.3)};
 		color: #ffffff;
 	}
 `;

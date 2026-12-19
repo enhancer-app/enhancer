@@ -98,7 +98,7 @@ const Switch = styled.button<{ $on: boolean }>`
 	padding: 0;
 	border: none;
 	border-radius: 999px;
-	background: ${({ $on }) => ($on ? "var(--settings-accent, #9147ff)" : "var(--settings-toggle-background)")};
+	background: ${({ $on }) => ($on ? "var(--settings-accent)" : "var(--settings-toggle-background)")};
 	cursor: pointer;
 
 	&::after {
@@ -130,15 +130,15 @@ const FontButton = styled.button<{ $active: boolean }>`
 	padding: 7px 11px;
 	border: none;
 	border-radius: 8px;
-	background: ${({ $active }) => ($active ? "var(--settings-accent-soft, rgba(145, 71, 255, 0.14))" : "transparent")};
+	background: ${({ $active }) => ($active ? "var(--settings-accent-soft)" : "transparent")};
 	box-shadow: inset 0 0 0 1px
-		${({ $active }) => ($active ? "var(--settings-accent, #9147ff)" : "var(--settings-control-border)")};
+		${({ $active }) => ($active ? "var(--settings-accent)" : "var(--settings-control-border)")};
 	color: var(--settings-text-primary);
 	font-size: 14px;
 	cursor: pointer;
 
 	&:hover:not(:disabled) {
-		box-shadow: inset 0 0 0 1px var(--settings-accent-hover, #a970ff);
+		box-shadow: inset 0 0 0 1px var(--settings-accent-hover);
 	}
 
 	&:disabled {
@@ -169,7 +169,7 @@ const NicknameInput = styled.input<{ $invalid: boolean }>`
 
 	&:focus {
 		box-shadow: inset 0 0 0 1px
-			${({ $invalid }) => ($invalid ? "var(--settings-danger, #ff5c6c)" : "var(--settings-accent, #9147ff)")};
+			${({ $invalid }) => ($invalid ? "var(--settings-danger, #ff5c6c)" : "var(--settings-accent)")};
 	}
 
 	&:disabled {
@@ -210,8 +210,8 @@ const Button = styled.button<{ $primary?: boolean }>`
 	padding: 0 14px;
 	border: none;
 	border-radius: 8px;
-	background: ${({ $primary }) => ($primary ? "var(--settings-accent, #9147ff)" : "transparent")};
-	color: ${({ $primary }) => ($primary ? "#ffffff" : "var(--settings-text-muted)")};
+	background: ${({ $primary }) => ($primary ? "var(--settings-accent)" : "transparent")};
+	color: ${({ $primary }) => ($primary ? "var(--settings-accent-contrast)" : "var(--settings-text-muted)")};
 	font: inherit;
 	font-size: 13px;
 	font-weight: 500;
@@ -219,9 +219,8 @@ const Button = styled.button<{ $primary?: boolean }>`
 	cursor: pointer;
 
 	&:hover:not(:disabled) {
-		background: ${({ $primary }) =>
-			$primary ? "var(--settings-accent-hover, #a970ff)" : "var(--settings-surface-hover)"};
-		color: ${({ $primary }) => ($primary ? "#ffffff" : "var(--settings-text-primary)")};
+		background: ${({ $primary }) => ($primary ? "var(--settings-accent-hover)" : "var(--settings-surface-hover)")};
+		color: ${({ $primary }) => ($primary ? "var(--settings-accent-contrast)" : "var(--settings-text-primary)")};
 	}
 
 	&:disabled {

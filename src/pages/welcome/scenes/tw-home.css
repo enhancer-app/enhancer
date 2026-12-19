@@ -218,7 +218,7 @@
 }
 
 .twh-pin.is-pinned {
-	background: rgba(145, 71, 255, 0.6);
+	background: rgba(var(--enhancer-accent-rgb), 0.6);
 	opacity: 1;
 }
 
@@ -230,7 +230,7 @@
 
 .twh-star.is-filled {
 	font-weight: 700;
-	text-shadow: 0 0 4px rgba(145, 71, 255, 0.6);
+	text-shadow: 0 0 4px rgba(var(--enhancer-accent-rgb), 0.6);
 	animation: twh-pin-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 

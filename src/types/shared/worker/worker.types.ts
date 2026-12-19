@@ -146,6 +146,12 @@ export interface UpdateGlobalSettingsPayload {
 export type GetSettingsResponse = PlatformSettings;
 export type UpdateSettingsResponse = { success: true; settings: PlatformSettings };
 
+export type DiagnosticTabLogs = {
+	platform: PlatformType;
+	hostname: string;
+	logs: LogEntry[];
+};
+
 export interface WorkerApiActions {
 	getLogs: {
 		payload: never;
@@ -311,8 +317,8 @@ export interface WorkerApiActions {
 		payload: Record<string, never>;
 		response: { success: true };
 	};
-	openLogsPage: {
-		payload: Record<string, never>;
+	exportDiagnosticLogs: {
+		payload: Pick<DiagnosticTabLogs, "platform" | "logs">;
 		response: { success: true };
 	};
 	openFollowsConsent: {
