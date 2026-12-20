@@ -41,6 +41,7 @@ export type TwitchSettings = {
 	xayoWatchtimePeriod: XayoWatchtimePeriod;
 	channelSection: boolean;
 	chattersEnabled: boolean;
+	performancePatchesEnabled: boolean;
 	hideStories: boolean;
 };
 
