@@ -1,4 +1,8 @@
-import { getLatencyReading, LatencyReadout } from "$shared/components/latency/latency-readout.component.tsx";
+import {
+	getLatencyReading,
+	LATENCY_RING_OFFSET,
+	LatencyReadout,
+} from "$shared/components/latency/latency-readout.component.tsx";
 import { SETTINGS_FONT, SETTINGS_THEME } from "$shared/components/settings/settings-theme.ts";
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
 import type { LatencyComponentProps } from "$types/shared/components/latency.component.types.ts";
@@ -19,6 +23,7 @@ const LatencyButton = styled.button`
 	text-transform: none;
 	cursor: pointer;
 	user-select: none;
+	transform: translateX(${LATENCY_RING_OFFSET});
 	transition: background-color 0.12s ease-out;
 
 	&:enabled:hover {
@@ -36,7 +41,13 @@ const LatencyButton = styled.button`
 	}
 `;
 
-export function LatencyComponent({ click, latencyCounter, isLive, playbackRate }: LatencyComponentProps) {
+export function LatencyComponent({
+	click,
+	latencyCounter,
+	isLive,
+	playbackRate,
+	catchUpTarget,
+}: LatencyComponentProps) {
 	const reading = getLatencyReading(latencyCounter.value, playbackRate.value, isLive.value);
 	const { delay, speed, quality } = reading;
 	const hint = `Latency: ${quality}` + (speed ? `\nPlayback speed: ${speed}\nClick to jump to live.` : "");
@@ -45,7 +56,12 @@ export function LatencyComponent({ click, latencyCounter, isLive, playbackRate }
 	return (
 		<TooltipComponent content={hint} position="bottom">
 			<LatencyButton type="button" onClick={click} disabled={!speed} aria-label={label}>
-				<LatencyReadout {...reading} />
+				<LatencyReadout
+					reading={reading}
+					latency={latencyCounter.value}
+					rate={playbackRate.value}
+					target={catchUpTarget()}
+				/>
 			</LatencyButton>
 		</TooltipComponent>
 	);

@@ -113,7 +113,12 @@ export function TwLatencyScene({ playing, fit }: SceneProps) {
 			<div className="twl">
 				<div className="twl-head">
 					<div className="twl-latency" title={ui.latency}>
-						<LatencyReadout {...getLatencyReading(latency, rate)} />
+						<LatencyReadout
+							reading={getLatencyReading(latency, rate)}
+							latency={latency}
+							rate={rate}
+							target={MIN_THRESHOLD}
+						/>
 					</div>
 				</div>
 				<div className="twl-log">
