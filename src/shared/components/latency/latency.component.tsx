@@ -1,4 +1,8 @@
-import { getLatencyReading, LatencyReadout } from "$shared/components/latency/latency-readout.component.tsx";
+import {
+	getLatencyReading,
+	LATENCY_RING_OFFSET,
+	LatencyReadout,
+} from "$shared/components/latency/latency-readout.component.tsx";
 import { SETTINGS_FONT, SETTINGS_THEME } from "$shared/components/settings/settings-theme.ts";
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
 import type { LatencyComponentProps } from "$types/shared/components/latency.component.types.ts";
@@ -19,6 +23,7 @@ const LatencyButton = styled.button`
 	text-transform: none;
 	cursor: pointer;
 	user-select: none;
+	transform: translateX(${LATENCY_RING_OFFSET});
 	transition: background-color 0.12s ease-out;
 
 	&:enabled:hover {

@@ -30,6 +30,7 @@
 	height: 28px;
 	padding: 0 8px;
 	color: #f4f4f5;
+	transform: translateX(-8px);
 }
 
 .twl-log {

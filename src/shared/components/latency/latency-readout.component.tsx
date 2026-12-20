@@ -18,6 +18,8 @@ export function getLatencyReading(latency: number, rate: number, live = true): L
 	};
 }
 
+export const LATENCY_RING_OFFSET = "-8px";
+
 export function getCatchUpProgress(peak: number, latency: number, target: number) {
 	if (!(peak > target)) return 1;
 	return Math.min(1, Math.max(0, (peak - latency) / (peak - target)));
@@ -75,10 +77,9 @@ const Reading = styled.span`
 	--signal-idle: #6b6b74;
 	--signal-track: rgb(255 255 255 / 20%);
 	--signal: var(--signal-idle);
-	position: relative;
 	display: inline-flex;
+	gap: 6px;
 	align-items: center;
-	padding: 0 16px;
 	font-size: 12px;
 	font-weight: 650;
 	font-variant-numeric: tabular-nums;
@@ -104,12 +105,9 @@ const Reading = styled.span`
 	}
 
 	svg {
-		position: absolute;
-		top: 50%;
-		left: 0;
+		flex: none;
 		width: 10px;
 		height: 10px;
-		margin-top: -5px;
 		overflow: visible;
 		fill: none;
 		stroke-width: 2.4;
