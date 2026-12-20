@@ -35,7 +35,6 @@ export default class CrossPlatformFollowsModule extends TwitchModule {
 	private sort: FollowsSortOrder | undefined;
 	private platformFilter: FollowsPlatformFilter | undefined;
 	private native: Element | null = null;
-	private anchor: Element | null = null;
 
 	initialize(): void {
 		this.commonUtils().createGlobalStyle(`#side-nav [${HIDDEN_ATTRIBUTE}] { display: none !important; }`);
@@ -49,27 +48,20 @@ export default class CrossPlatformFollowsModule extends TwitchModule {
 		const anchor = native ?? sections[0];
 		if (!anchor?.parentElement) return;
 
+		if (!this.container?.isConnected || this.container.parentElement !== anchor.parentElement) {
+			this.unmount();
+			this.container = document.createElement("div");
+			this.container.id = this.getId();
+			this.title = undefined;
+		}
+
 		if (native !== this.native) {
 			this.native?.removeAttribute(HIDDEN_ATTRIBUTE);
 			this.native = native;
 		}
-		this.anchor = anchor;
-		this.applyNativeVisibility();
-
-		if (this.container?.isConnected && this.container.parentElement === anchor.parentElement) {
-			this.place();
-			this.renderComponent();
-			return;
-		}
-		this.unmount();
-
-		this.native = native;
-		this.anchor = anchor;
-		this.container = document.createElement("div");
-		this.container.id = this.getId();
-		this.place();
-		this.title = undefined;
+		if (this.container.nextElementSibling !== anchor) anchor.before(this.container);
 		this.renderComponent();
+		this.native?.toggleAttribute(HIDDEN_ATTRIBUTE, true);
 	}
 
 	private renderComponent(): void {
@@ -107,20 +99,9 @@ export default class CrossPlatformFollowsModule extends TwitchModule {
 		);
 	}
 
-	private place(): void {
-		const container = this.container;
-		if (!container) return;
-		const target = this.native ?? this.anchor;
-		if (target && container.nextElementSibling !== target) target.before(container);
-	}
-
 	private readTitle(): string | null {
 		const text = this.native?.querySelector(".followed-side-nav-header h3, .followed-side-nav-header h2")?.textContent;
 		return text?.trim().replace(/:$/, "") || null;
-	}
-
-	private applyNativeVisibility(): void {
-		this.native?.toggleAttribute(HIDDEN_ATTRIBUTE, !!this.container);
 	}
 
 	private unmount(): void {
