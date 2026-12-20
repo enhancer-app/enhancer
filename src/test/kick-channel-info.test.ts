@@ -51,6 +51,8 @@ function channelContent(slug: string, channelId: number) {
 		__reactFiber$test: { return: { memoizedProps: { slug, channelId } } },
 		isConnected: true,
 		children,
+		closest: () => null,
+		contains: (child: Wrapper) => children.includes(child),
 		getAttribute: (name: string) => attributes.get(name) ?? null,
 		hasAttribute: (name: string) => attributes.has(name),
 		setAttribute: (name: string, value: string) => attributes.set(name, value),
@@ -67,6 +69,23 @@ function links(tree: preact.ComponentChildren): string[] {
 		if (!preact.isValidElement(node)) return [];
 		if ("href" in node.props && typeof node.props.href === "string") return [node.props.href];
 		return links(node.props.children);
+	});
+}
+
+function clickPin(tree: preact.ComponentChildren): boolean {
+	return preact.toChildArray(tree).some((node) => {
+		if (!preact.isValidElement(node)) return false;
+		const { props } = node;
+		if (
+			"aria-label" in props &&
+			props["aria-label"] === "Pin streamer" &&
+			"onClick" in props &&
+			typeof props.onClick === "function"
+		) {
+			props.onClick();
+			return true;
+		}
+		return clickPin(props.children);
 	});
 }
 
@@ -140,12 +159,10 @@ test("keeps each cached Kick panel's links, pin action and watch time tied to it
 		if (!props) throw new Error(`Missing panel for ${login}`);
 		expect(props.displayName.value).toBe(login);
 		expect(props.login.value).toBe(login);
-		expect(links(ChannelSectionComponent(props))).toEqual([
-			`https://streamscharts.com/channels/${login}?platform=kick`,
-		]);
+		const panel = ChannelSectionComponent(props);
+		expect(links(panel)).toEqual([`https://streamscharts.com/channels/${login}?platform=kick`]);
 		expect(props.watchTime.value).toBe(time);
-		const actions = Array.isArray(props.actions) ? props.actions : props.actions?.value;
-		actions?.find((action) => action.key === "pin-streamer")?.onClick();
+		expect(clickPin(panel)).toBe(true);
 	}
 	expect(pins).toEqual(["first", "second"]);
 });

@@ -1,25 +1,10 @@
-import { accentAlpha } from "$shared/theme/accent.ts";
-import { EXTENSION_NAME } from "$shared/extension.constants.ts";
+import { PinIcon } from "$shared/components/cross-platform-follows/platform.shared.tsx";
+import { SETTINGS_CARD, SETTINGS_FONT, SETTINGS_THEME } from "$shared/components/settings/settings-theme.ts";
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
-import type { QuickAccessLink } from "$types/shared/components/settings.component.types.ts";
-import type { Signal } from "@preact/signals";
-import styled from "styled-components";
-
-export interface ChannelSectionAction {
-	key: string;
-	icon: Signal<string> | string;
-	tooltip: Signal<string> | string;
-	onClick: () => void;
-}
-
-interface ChannelSectionComponentProps {
-	displayName: Signal<string>;
-	login: Signal<string>;
-	sites: Signal<QuickAccessLink[]>;
-	watchTime: Signal<number>;
-	logoUrl: string;
-	actions?: Signal<ChannelSectionAction[]> | ChannelSectionAction[];
-}
+import { EXTENSION_NAME } from "$shared/extension.constants.ts";
+import { formatWatchTime } from "$shared/utils/watchtime.utils.ts";
+import type { ChannelSectionComponentProps } from "$types/shared/components/channel-section.component.types.ts";
+import styled, { css } from "styled-components";
 
 export function ChannelSectionComponent({
 	displayName,
@@ -27,210 +12,271 @@ export function ChannelSectionComponent({
 	sites,
 	watchTime,
 	logoUrl,
-	actions = [],
+	pins,
+	pinningEnabled,
+	onOpenSettings,
 }: ChannelSectionComponentProps) {
-	const actionList = Array.isArray(actions) ? actions : actions.value;
-	const formatWatchTime = (time: number) => {
-		const hours = time === 0 ? 0 : time / 3600;
-		if (hours < 1) return `${Math.round(hours * 60)} minutes`;
-		if (hours < 10) return `${hours.toFixed(1)} hours`;
-		return `${Math.round(hours)} hours`;
-	};
+	const showPin = pinningEnabled.value && !!login.value;
+	const pinned = showPin && pins.isPinned(login.value);
+	const pinLabel = pinned ? "Unpin streamer" : "Pin streamer";
+	const settingsLabel = `Open ${EXTENSION_NAME} settings`;
 
 	return (
 		<Container>
-			<Header>
-				<ChannelInfo>
-					<LogoContainer>
-						<img src={logoUrl} alt={`${EXTENSION_NAME} Logo`} />
-					</LogoContainer>
-					<ChannelDetails>
-						<ChannelNameRow>
-							<ChannelName>{displayName.value}</ChannelName>
-							<RowText>—</RowText>
-							<RowText>You've watched this channel for {formatWatchTime(watchTime.value)}</RowText>
-						</ChannelNameRow>
-					</ChannelDetails>
-				</ChannelInfo>
-				{actionList.length > 0 && (
-					<HeaderActions>
-						{actionList.map((action) => {
-							const iconText = getActionText(action.icon);
-							const tooltipText = getActionText(action.tooltip);
-							return (
-								<TooltipComponent key={action.key} content={<span>{tooltipText}</span>} position="right">
-									<ActionButton type="button" onClick={action.onClick} aria-label={tooltipText}>
-										{iconText}
-									</ActionButton>
-								</TooltipComponent>
-							);
-						})}
-					</HeaderActions>
+			<ChannelInfo>
+				<Logo src={logoUrl} alt={EXTENSION_NAME} />
+				<Details>
+					<Name title={displayName.value}>{displayName.value}</Name>
+					<WatchTime>
+						<svg
+							width="13"
+							height="13"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							aria-hidden="true"
+						>
+							<circle cx="12" cy="12" r="9" />
+							<path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round" />
+						</svg>
+						{formatWatchTime(Math.floor(watchTime.value / 60))} watched
+					</WatchTime>
+				</Details>
+			</ChannelInfo>
+			{sites.value.length > 0 && (
+				<Links $single={sites.value.length === 1} $grid={sites.value.length > 3}>
+					{sites.value.map((site) => (
+						<QuickLink
+							key={`${site.title}:${site.url}`}
+							href={site.url.replace("%username%", login.value)}
+							target="_blank"
+							rel="noopener noreferrer"
+							title={site.title}
+						>
+							<span>{site.title}</span>
+							<svg
+								width="14"
+								height="14"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								aria-hidden="true"
+							>
+								<path d="M6 18 18 6M6 6h12v12" stroke-linecap="round" stroke-linejoin="round" />
+							</svg>
+						</QuickLink>
+					))}
+				</Links>
+			)}
+			<Actions>
+				{showPin && (
+					<TooltipComponent content={pinLabel}>
+						<Action
+							type="button"
+							aria-label="Pin streamer"
+							aria-pressed={pinned}
+							onClick={() => void pins.setPinned(login.value, !pinned)}
+						>
+							<PinIcon filled={pinned} size={18} />
+						</Action>
+					</TooltipComponent>
 				)}
-			</Header>
-			<Content>
-				<LinkGrid>
-					{sites.value.map((site) => {
-						const fullUrl = site.url.replace("%username%", login.value);
-						return (
-							<LinkItem key={site.title} href={fullUrl} target="_blank" rel="noopener noreferrer">
-								<LinkName>{site.title}</LinkName>
-							</LinkItem>
-						);
-					})}
-				</LinkGrid>
-			</Content>
+				<TooltipComponent content={settingsLabel}>
+					<Action type="button" aria-label={settingsLabel} onClick={onOpenSettings}>
+						<svg
+							width="18"
+							height="18"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							aria-hidden="true"
+						>
+							<circle cx="12" cy="12" r="3.25" />
+							<path
+								d="m10 2-.7 2.5L7 5.8l-2.5-.6-2 3.5L4.3 11v2l-1.8 2.3 2 3.5 2.5-.6 2.3 1.3L10 22h4l.7-2.5 2.3-1.3 2.5.6 2-3.5-1.8-2.3v-2l1.8-2.3-2-3.5-2.5.6-2.3-1.3L14 2z"
+								stroke-linejoin="round"
+							/>
+						</svg>
+					</Action>
+				</TooltipComponent>
+			</Actions>
 		</Container>
 	);
 }
 
-function getActionText(value: Signal<string> | string) {
-	if (typeof value === "string") return value;
-	return value.value;
-}
-
 const Container = styled.div`
-	--channel-background: rgba(25, 25, 28, 0.95);
-	--channel-header-background: rgba(30, 30, 40, 0.6);
-	--channel-border: rgba(255, 255, 255, 0.05);
-	--channel-title: #ffffff;
-	--channel-text: #b8b8b8;
-	--channel-link-background: rgba(40, 40, 50, 0.6);
-	--channel-action-background: rgba(255, 255, 255, 0.08);
-	--channel-action-text: #ffffff;
-
-	html.tw-root--theme-light & {
-		--channel-background: #ffffff;
-		--channel-header-background: #f1f1f2;
-		--channel-border: #dedee3;
-		--channel-title: #0e0e10;
-		--channel-text: #53535f;
-		--channel-link-background: #efeff1;
-		--channel-action-background: rgba(0, 0, 0, 0.06);
-		--channel-action-text: #0e0e10;
-	}
-
-	background: var(--channel-background);
-	border-radius: 8px;
-	overflow: hidden;
-	margin: 16px 0;
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-	border: 1px solid var(--channel-border);
-	transition: all 0.2s ease;
-
-	&:hover {
-		border-color: ${accentAlpha(0.3)};
-		box-shadow: 0 4px 16px ${accentAlpha(0.15)};
-	}
-`;
-
-const Header = styled.div`
+	${SETTINGS_THEME}
+	${SETTINGS_CARD}
+	--settings-card-glow: radial-gradient(380px 112px at 32px 0, var(--settings-glow), transparent);
+	container-type: inline-size;
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	padding: 12px 16px;
-	background: var(--channel-header-background);
+	flex-wrap: wrap;
+	gap: 12px;
+	margin: 12px 0;
+	padding: 14px 16px;
+	font-family: ${SETTINGS_FONT};
+	color: var(--settings-text-primary);
+	-webkit-font-smoothing: antialiased;
 `;
 
 const ChannelInfo = styled.div`
 	display: flex;
 	align-items: center;
-	width: 100%;
-`;
-
-const LogoContainer = styled.div`
-	margin-right: 8px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 24px;
-	height: 24px;
-`;
-
-const ChannelDetails = styled.div`
-	display: flex;
-	flex-direction: column;
-	flex-grow: 1;
-`;
-
-const ChannelNameRow = styled.div`
-	display: flex;
-	align-items: center;
+	flex: 1;
+	min-width: 0;
 	gap: 12px;
 `;
 
-const ChannelName = styled.div`
-	font-weight: 600;
-	color: var(--channel-title);
+const Logo = styled.img`
+	width: 32px;
+	height: 32px;
+	flex-shrink: 0;
+`;
+
+const Details = styled.div`
+	min-width: 0;
+`;
+
+const Name = styled.div`
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+	letter-spacing: -0.01em;
 `;
 
-const RowText = styled.div`
-	color: var(--channel-text);
+const WatchTime = styled.div`
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	margin-top: 2px;
+	color: var(--settings-text-secondary);
 	font-size: 12px;
-	display: flex;
-	align-items: center;
-`;
+	line-height: 16px;
+	font-variant-numeric: tabular-nums;
 
-const Content = styled.div`
-	padding: 12px 16px;
-`;
-
-const LinkGrid = styled.div`
-	display: flex;
-	gap: 8px;
-`;
-
-const LinkItem = styled.a`
-	display: flex;
-	align-items: center;
-	padding: 8px 12px;
-	background: var(--channel-link-background);
-	border-radius: 6px;
-	color: var(--channel-title);
-	text-decoration: none;
-	transition: all 0.2s;
-
-	&:hover {
-		background: ${accentAlpha(0.2)};
-		color: white;
-		transform: translateY(-2px);
-		text-decoration: none;
+	svg {
+		flex-shrink: 0;
+		color: var(--settings-text-muted);
 	}
 `;
 
-const LinkName = styled.div`
-	font-size: 13px;
-	font-weight: 500;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+const Links = styled.div<{ $single: boolean; $grid: boolean }>`
+	box-sizing: border-box;
+	gap: 8px;
+	min-width: 0;
+	order: 1;
+	flex-basis: 100%;
+	${({ $grid, $single }) =>
+		$grid
+			? css`
+					display: grid;
+					grid-template-columns: repeat(auto-fit, minmax(min(100%, max(144px, 18%)), 1fr));
+
+					a {
+						justify-content: space-between;
+					}
+				`
+			: css`
+					display: flex;
+					flex-wrap: wrap;
+
+					@container (min-width: ${$single ? 427 : 641}px) {
+						order: 0;
+						flex-basis: auto;
+						max-width: calc(100% - 276px);
+						justify-content: flex-end;
+						padding-right: 12px;
+						border-right: 1px solid var(--settings-control-border);
+					}
+				`}
 `;
 
-const HeaderActions = styled.div`
+const control = css`
+	box-sizing: border-box;
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	margin-left: 10px;
+	justify-content: center;
+	height: 34px;
+	border: none;
+	border-radius: 8px;
+	cursor: pointer;
+	transition:
+		color 0.12s ease-out,
+		background-color 0.12s ease-out;
+
+	&:focus-visible {
+		outline: 2px solid var(--settings-accent);
+		outline-offset: 2px;
+	}
 `;
 
-const ActionButton = styled.button`
-	display: inline-flex;
+const QuickLink = styled.a`
+	${control}
+	gap: 6px;
+	max-width: 100%;
+	padding: 0 11px;
+	background: var(--settings-control-background);
+	box-shadow: inset 0 0 0 1px var(--settings-control-border);
+	font-size: 13px;
+	font-weight: 500;
+
+	&&,
+	&&:visited {
+		color: var(--settings-text);
+		text-decoration: none;
+	}
+
+	span {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	svg {
+		flex-shrink: 0;
+		color: var(--settings-text-muted);
+	}
+
+	&&:hover,
+	&&:focus-visible {
+		background: var(--settings-control-hover);
+		color: var(--settings-text-primary);
+		text-decoration: none;
+
+		svg {
+			color: var(--settings-accent-text);
+		}
+	}
+`;
+
+const Actions = styled.div`
+	display: flex;
 	align-items: center;
-	justify-content: center;
-	width: 24px;
-	height: 24px;
-	border: none;
-	border-radius: 4px;
-	background: var(--channel-action-background);
-	color: var(--channel-action-text);
-	cursor: pointer;
+	gap: 2px;
+`;
+
+const Action = styled.button`
+	${control}
+	width: 34px;
 	padding: 0;
-	font-size: 14px;
-	line-height: 1;
+	background: transparent;
+	color: var(--settings-text-secondary);
 
 	&:hover {
-		background: ${accentAlpha(0.3)};
-		color: #ffffff;
+		background: var(--settings-surface-hover);
+		color: var(--settings-text-primary);
+	}
+
+	&[aria-pressed="true"],
+	&:active {
+		background: var(--settings-accent-soft);
+		color: var(--settings-accent-text);
 	}
 `;
