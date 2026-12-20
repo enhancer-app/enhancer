@@ -1,5 +1,6 @@
 import "./tw-latency.css";
 
+import { getLatencyReading, LatencyReadout } from "$shared/components/latency/latency-readout.component.tsx";
 import { locale, ui } from "./locale";
 import { Stage, useLoop, useTimeline } from "./scene";
 
@@ -16,14 +17,13 @@ const WIDTH = 340;
 const HEIGHT = 480;
 const VISIBLE = 14;
 
-// Reducer settings: default rates 1.05x–1.10x, delay threshold set to 1.5s–6s.
 const MIN_RATE = 1.05;
 const MAX_RATE = 1.1;
-const MIN_THRESHOLD = 1.5;
+const MIN_THRESHOLD = 3;
 const MAX_THRESHOLD = 6;
 
 // One reading per second, like the extension's 1s update interval.
-const latencies = [4.86, 5.21, 4.71, 3.8, 2.86, 2.09, 1.62, 1.41, 1.38, 1.43, 1.4, 1.79, 2.67, 3.97];
+const latencies = [8.2, 6.35, 5.21, 4.71, 3.8, 3.05, 2.86, 2.09, 1.62, 1.41, 1.38, 1.43, 2.67, 3.97];
 const latencyDurations = latencies.map(() => 1000);
 const messageDurations = [1200, 1700, 1000, 1500, 1900, 1100];
 
@@ -112,11 +112,8 @@ export function TwLatencyScene({ playing, fit }: SceneProps) {
 		>
 			<div className="twl">
 				<div className="twl-head">
-					<div className="twl-latency">
-						<span className="twl-dot" />
-						<span>
-							{ui.latency}: {latency.toFixed(2)}s {rate !== 1 && <span className="twl-rate">({rate.toFixed(2)}x)</span>}
-						</span>
+					<div className="twl-latency" title={ui.latency}>
+						<LatencyReadout {...getLatencyReading(latency, rate)} />
 					</div>
 				</div>
 				<div className="twl-log">

@@ -40,7 +40,7 @@ export default class SettingsButtonModule extends TwitchModule {
 		const logo = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo-gray.svg");
 		wrappers.forEach((element) => {
 			render(
-				<TooltipComponent content={<p>Open Enhancer Settings</p>} position="bottom">
+				<TooltipComponent content={`Open ${EXTENSION_NAME} settings`} position="bottom">
 					<SettingsButtonComponent
 						onClick={this.openSettings.bind(this)}
 						logoUrl={logo}
@@ -61,7 +61,7 @@ export default class SettingsButtonModule extends TwitchModule {
 			wrapper.classList.add(this.getId());
 			target.prepend(wrapper);
 			render(
-				<TooltipComponent content={<p>Open Enhancer Settings</p>} position="bottom">
+				<TooltipComponent content={`Open ${EXTENSION_NAME} settings`} position="bottom">
 					<SettingsButtonComponent
 						onClick={this.openSettings.bind(this)}
 						logoUrl={logo}

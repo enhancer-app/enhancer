@@ -1,11 +1,8 @@
-import {
-	type ChannelSectionAction,
-	ChannelSectionComponent,
-} from "$shared/components/channel-section/channel-section.component.tsx";
+import { ChannelSectionComponent } from "$shared/components/channel-section/channel-section.component.tsx";
 import { ChannelPinsHelper } from "$shared/module/helpers/channel-pins.helper.ts";
 import type { QuickAccessLink } from "$types/shared/components/settings.component.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
-import { type Signal, computed, signal } from "@preact/signals";
+import { type Signal, signal } from "@preact/signals";
 import { render } from "preact";
 import TwitchModule from "../../twitch.module.ts";
 
@@ -14,18 +11,12 @@ export default class ChannelSectionModule extends TwitchModule {
 	private watchtimeCounter = {} as Signal<number>;
 	private currentDisplayName = signal("");
 	private currentLogin = signal("");
-	private readonly settingsActionIcon = "⚙";
 	private watchtimeInterval: NodeJS.Timeout | undefined;
 	private watchtimeLogin = "";
 	private watchtimeFetchedAt = 0;
 	private static readonly WATCHTIME_REFRESH_MS = 5000;
 	private pins!: ChannelPinsHelper;
 	private pinnedStreamersEnabled = signal(false);
-	private pinStreamerIcon = computed(() => (this.isPinnedStreamer(this.currentLogin.value) ? "★" : "☆"));
-	private pinStreamerTooltip = computed(() =>
-		this.isPinnedStreamer(this.currentLogin.value) ? "Unpin streamer" : "Pin streamer",
-	);
-	private headerActions = computed(() => this.getHeaderActions());
 
 	readonly config: TwitchModuleConfig = {
 		name: "channel-info",
@@ -90,37 +81,13 @@ export default class ChannelSectionModule extends TwitchModule {
 					sites={this.quickAccessLinks}
 					watchTime={this.watchtimeCounter}
 					logoUrl={logo}
-					actions={this.headerActions}
+					pins={this.pins}
+					pinningEnabled={this.pinnedStreamersEnabled}
+					onOpenSettings={() => this.emitter.emit("extension:settings-open")}
 				/>,
 				wrapper,
 			);
 		}
-	}
-
-	private getHeaderActions(): ChannelSectionAction[] {
-		const actions: ChannelSectionAction[] = [];
-		const login = this.currentLogin.value;
-		if (this.pinnedStreamersEnabled.value && login) {
-			actions.push({
-				key: "pin-streamer",
-				icon: this.pinStreamerIcon,
-				tooltip: this.pinStreamerTooltip,
-				onClick: () => {
-					const currentLogin = this.currentLogin.value;
-					if (currentLogin) void this.pins.setPinned(currentLogin, !this.isPinnedStreamer(currentLogin));
-				},
-			});
-		}
-
-		actions.push({
-			key: "open-settings",
-			icon: this.settingsActionIcon,
-			tooltip: "Open Enhancer settings",
-			onClick: () => {
-				this.emitter.emit("extension:settings-open");
-			},
-		});
-		return actions;
 	}
 
 	private getCurrentChannelByUrl() {
@@ -140,10 +107,6 @@ export default class ChannelSectionModule extends TwitchModule {
 		this.currentDisplayName.value = channelInfo.displayName;
 		this.currentLogin.value = channelInfo.channelLogin;
 		return false;
-	}
-
-	private isPinnedStreamer(login: string): boolean {
-		return !!login && this.pins.pins.value.has(login.toLowerCase());
 	}
 
 	private async updateWatchtime() {

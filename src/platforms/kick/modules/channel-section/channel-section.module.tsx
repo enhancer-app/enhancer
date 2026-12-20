@@ -1,19 +1,15 @@
 import KickModule from "$kick/kick.module.ts";
 import { ChannelPinsHelper } from "$shared/module/helpers/channel-pins.helper.ts";
-import {
-	type ChannelSectionAction,
-	ChannelSectionComponent,
-} from "$shared/components/channel-section/channel-section.component.tsx";
+import { ChannelSectionComponent } from "$shared/components/channel-section/channel-section.component.tsx";
 import type { KickChannelPanel } from "$types/platforms/kick/kick.channel-section.types.ts";
 import type { QuickAccessLink } from "$types/shared/components/settings.component.types.ts";
 import type { KickModuleConfig } from "$types/shared/module/module.types.ts";
-import { type Signal, computed, signal } from "@preact/signals";
+import { type Signal, signal } from "@preact/signals";
 import { render } from "preact";
 
 export default class ChannelSectionModule extends KickModule {
 	private quickAccessLinks = {} as Signal<QuickAccessLink[]>;
 	private readonly panels = new Map<Element, KickChannelPanel>();
-	private readonly settingsActionIcon = "⚙";
 	private watchtimeInterval: NodeJS.Timeout | undefined;
 	private pins!: ChannelPinsHelper;
 	private pinnedStreamersEnabled = signal(false);
@@ -26,7 +22,6 @@ export default class ChannelSectionModule extends KickModule {
 				type: "selector",
 				key: "channel-info",
 				selectors: ["#channel-content"],
-				validateElement: (content) => !!this.getMountableChannel(content),
 				callback: this.run.bind(this),
 			},
 			{
@@ -69,40 +64,66 @@ export default class ChannelSectionModule extends KickModule {
 		return this.kickUtils().getChannelInfo(content);
 	}
 
-	private async run(elements: Element[]) {
+	private run(elements: Element[]) {
+		for (const content of elements) {
+			const panel = this.panels.get(content);
+			if (panel) {
+				const slug = this.kickUtils().getChannelInfo(content)?.slug;
+				if (!slug || slug.toLowerCase() === panel.login) {
+					this.placeWrapper(content, panel.wrapper);
+					continue;
+				}
+				this.unmountPanel(content, panel);
+			}
+			if (this.getMountableChannel(content)) void this.mountPanel(content);
+		}
+	}
+
+	private async mountPanel(content: Element) {
 		const logo = await this.commonUtils().getAssetFile(
 			this.workerService(),
 			"enhancer/logo-mark.svg",
 			"https://enhancer.at/assets/brand/logo.png",
 		);
-		for (const content of elements) {
-			const slug = this.getMountableChannel(content)?.slug;
-			if (!slug) continue;
-			const wrapper = this.createWrapper(content);
-			const username = signal(slug);
-			const panel = { wrapper, login: slug.toLowerCase(), watchTime: signal(0) };
-			this.panels.set(content, panel);
-			render(
-				<ChannelSectionComponent
-					displayName={username}
-					login={username}
-					sites={this.quickAccessLinks}
-					watchTime={panel.watchTime}
-					logoUrl={logo}
-					actions={computed(() => this.getHeaderActions(panel.login))}
-				/>,
-				wrapper,
-			);
-			void this.updateWatchtime(panel);
-		}
-		if (this.panels.size && !this.watchtimeInterval) {
+		const slug = this.getMountableChannel(content)?.slug;
+		if (!slug) return;
+		const wrapper = document.createElement("div");
+		wrapper.classList.add(this.getId());
+		this.placeWrapper(content, wrapper);
+		const username = signal(slug);
+		const panel = { wrapper, login: slug.toLowerCase(), watchTime: signal(0) };
+		this.panels.set(content, panel);
+		render(
+			<ChannelSectionComponent
+				displayName={username}
+				login={username}
+				sites={this.quickAccessLinks}
+				watchTime={panel.watchTime}
+				logoUrl={logo}
+				pins={this.pins}
+				pinningEnabled={this.pinnedStreamersEnabled}
+				onOpenSettings={() => this.emitter.emit("extension:settings-open")}
+			/>,
+			wrapper,
+		);
+		void this.updateWatchtime(panel);
+		if (!this.watchtimeInterval) {
 			this.watchtimeInterval = setInterval(() => this.refreshPanels(), 5000);
 		}
 	}
 
-	private createWrapper(content: Element): HTMLElement {
-		const wrapper = document.createElement("div");
-		wrapper.classList.add(this.getId());
+	private placeWrapper(content: Element, wrapper: HTMLElement) {
+		const about = content
+			.closest("main")
+			?.querySelector('[data-testid="channel-about-description"], [data-testid^="channel-about-social-link-"]')
+			?.closest("section");
+		if (about) {
+			const row = about.closest('.gap-3[class~="xl:flex-row"]') ?? about;
+			if (row.nextElementSibling !== wrapper) row.after(wrapper);
+			return;
+		}
+
+		if (content.contains(wrapper)) return;
 		const tabs = [...content.children].find((child) => child.querySelector('[data-slot="tabs-nav"]'));
 		const legacyParent = content.querySelector("section.rounded-lg")?.parentElement;
 		if (tabs) tabs.before(wrapper);
@@ -110,41 +131,19 @@ export default class ChannelSectionModule extends KickModule {
 			legacyParent.style.flexDirection = "column";
 			legacyParent.append(wrapper);
 		} else content.append(wrapper);
-		return wrapper;
 	}
 
-	private getHeaderActions(login: string): ChannelSectionAction[] {
-		const pinned = this.pins.isPinned(login);
-		const pinAction: ChannelSectionAction[] = this.pinnedStreamersEnabled.value
-			? [
-					{
-						key: "pin-streamer",
-						icon: pinned ? "★" : "☆",
-						tooltip: pinned ? "Unpin streamer" : "Pin streamer",
-						onClick: () => void this.pins.setPinned(login, !pinned),
-					},
-				]
-			: [];
-		return [
-			...pinAction,
-			{
-				key: "open-settings",
-				icon: this.settingsActionIcon,
-				tooltip: "Open Enhancer settings",
-				onClick: () => {
-					this.emitter.emit("extension:settings-open");
-				},
-			},
-		];
+	private unmountPanel(content: Element, panel: KickChannelPanel) {
+		render(null, panel.wrapper);
+		panel.wrapper.remove();
+		this.panels.delete(content);
 	}
 
 	private refreshPanels() {
 		const activeLogin = window.location.pathname.split("/")[1]?.toLowerCase();
 		for (const [content, panel] of this.panels) {
-			if (!panel.wrapper.isConnected) {
-				render(null, panel.wrapper);
-				panel.wrapper.remove();
-				this.panels.delete(content);
+			if (!content.isConnected || !panel.wrapper.isConnected) {
+				this.unmountPanel(content, panel);
 			} else if (panel.login === activeLogin) {
 				void this.updateWatchtime(panel);
 			}

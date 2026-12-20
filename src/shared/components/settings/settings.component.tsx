@@ -1,8 +1,4 @@
-import {
-	SETTINGS_DARK_THEME,
-	SETTINGS_FONT,
-	SETTINGS_LIGHT_THEME,
-} from "$shared/components/settings/settings-theme.ts";
+import { SETTINGS_CARD, SETTINGS_FONT, SETTINGS_THEME } from "$shared/components/settings/settings-theme.ts";
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import { Logger } from "$shared/logger/logger.ts";
 import { accentAlpha } from "$shared/theme/accent.ts";
@@ -24,11 +20,7 @@ const MONO = `ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, 
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 
 const SettingsContainer = styled.div`
-	${SETTINGS_DARK_THEME}
-
-	html.tw-root--theme-light & {
-		${SETTINGS_LIGHT_THEME}
-	}
+	${SETTINGS_THEME}
 
 	display: grid;
 	grid-template-columns: 248px minmax(0, 1fr);
@@ -390,12 +382,8 @@ const Panel = styled.div`
 `;
 
 const Card = styled.div`
-	border-radius: 12px;
+	${SETTINGS_CARD}
 	overflow: hidden;
-	background: linear-gradient(180deg, var(--settings-sheen), transparent 140px), var(--settings-surface);
-	box-shadow:
-		inset 0 0 0 1px var(--settings-border),
-		inset 0 1px 0 var(--settings-highlight);
 
 	& + &,
 	${Panel} + & {
