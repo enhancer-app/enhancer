@@ -20,3 +20,9 @@ export interface LatencyReadoutProps {
 	rate: number;
 	target?: number;
 }
+
+export interface CatchUpState {
+	peak: number;
+	catching: boolean;
+	settled: number;
+}

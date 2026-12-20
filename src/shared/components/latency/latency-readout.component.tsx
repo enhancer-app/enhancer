@@ -1,4 +1,8 @@
-import type { LatencyReading, LatencyReadoutProps } from "$types/shared/components/latency.component.types.ts";
+import type {
+	CatchUpState,
+	LatencyReading,
+	LatencyReadoutProps,
+} from "$types/shared/components/latency.component.types.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import styled from "styled-components";
 
@@ -19,20 +23,20 @@ export function getCatchUpProgress(peak: number, latency: number, target: number
 	return Math.min(1, Math.max(0, (peak - latency) / (peak - target)));
 }
 
-export function updateCatchUpPeak(peak: number, wasCatching: boolean, catching: boolean, latency: number) {
-	if (!catching) return 0;
-	return wasCatching ? Math.max(peak, latency) : latency;
+export function advanceCatchUp(state: CatchUpState, reading: LatencyReading, rate: number, latency: number) {
+	if (reading.speed === "") return state;
+	const catching = rate > 1;
+	if (!catching) return state.catching ? { peak: 0, catching, settled: state.settled + 1 } : state;
+	const peak = state.catching ? Math.max(state.peak, latency) : latency;
+	return peak === state.peak && state.catching ? state : { peak, catching, settled: state.settled };
 }
 
 export function LatencyReadout({ reading, latency, rate, target = 3 }: LatencyReadoutProps) {
-	const catching = reading.speed !== "" && rate > 1;
 	const ring = useRef<SVGSVGElement>(null);
-	const [track, setTrack] = useState({ peak: 0, catching: false, settled: 0 });
-	const peak = updateCatchUpPeak(track.peak, track.catching, catching, latency);
-	if (peak !== track.peak || catching !== track.catching) {
-		setTrack({ peak, catching, settled: track.settled + (track.catching && !catching ? 1 : 0) });
-	}
-	const progress = catching ? getCatchUpProgress(peak, latency, target) : 1;
+	const [track, setTrack] = useState<CatchUpState>({ peak: 0, catching: false, settled: 0 });
+	const next = advanceCatchUp(track, reading, rate, latency);
+	if (next !== track) setTrack(next);
+	const progress = next.catching && reading.speed !== "" ? getCatchUpProgress(next.peak, latency, target) : 1;
 
 	useEffect(() => {
 		if (!track.settled || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
