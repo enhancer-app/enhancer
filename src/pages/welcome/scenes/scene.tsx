@@ -178,7 +178,7 @@ export function StarIcon() {
 }
 
 export function EnhancerMark({ size = 18 }: { size?: number }) {
-	return <img src="/assets/enhancer/logo-128.png" width={size} height={size} alt="" />;
+	return <img src="/assets/enhancer/logo-mark.svg" width={size} height={size} alt="" />;
 }
 
 export const formatNumber = (value: number) => Math.round(value).toLocaleString("en-US");

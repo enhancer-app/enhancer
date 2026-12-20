@@ -19,6 +19,7 @@ import SidebarChannelHoverModule from "$kick/modules/cross-platform-follows/side
 import FollowsHomeModule from "$kick/modules/follows-home/follows-home.module.ts";
 import ForceQualityModule from "$kick/modules/force-quality/force-quality.module.ts";
 import LocalWatchtimeCounterModule from "$kick/modules/local-watchtime-counter/local-watchtime-counter.module.tsx";
+import PerformancePatchesModule from "$kick/modules/performance-patches/performance-patches.module.ts";
 import RealVideoTimeModule from "$kick/modules/real-video-time/real-video-time.module.tsx";
 import SettingsButtonModule from "$kick/modules/settings-button/settings-button.module.tsx";
 import SettingsModule from "$kick/modules/settings/settings.module.tsx";
@@ -67,6 +68,7 @@ export default class KickPlatform extends Platform<KickModule, KickEvents, KickS
 			new WatchTimeModule(...dependencies),
 			new ChannelSectionModule(...dependencies),
 			new LocalWatchtimeCounterModule(...dependencies),
+			new PerformancePatchesModule(...dependencies),
 			new ChatHighlightUserModule(...dependencies),
 			new ChatMessagePopupModule(...dependencies),
 			new MessageMenuModule(...dependencies),

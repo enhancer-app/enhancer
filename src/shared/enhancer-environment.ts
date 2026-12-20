@@ -19,13 +19,6 @@ export const ENHANCER_ENDPOINTS: Record<EnhancerApiEnvironment, EnhancerEndpoint
 	},
 };
 
-export function isPreviewBuild(
-	channel: ExtensionChannel = __channel__,
-	environment: ExtensionEnvironment = __environment__,
-): boolean {
-	return channel === "canary" || environment === "development";
-}
-
 export function isEnhancerApiEnvironment(value: unknown): value is EnhancerApiEnvironment {
 	return (ENHANCER_API_ENVIRONMENTS as unknown[]).includes(value);
 }

@@ -1,4 +1,5 @@
 import { LatencyComponent } from "$shared/components/latency/latency.component.tsx";
+import type { MediaPlayerInstanceBase } from "$types/platforms/twitch/twitch.utils.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
 import { type Signal, signal } from "@preact/signals";
 import { render } from "preact";
@@ -7,7 +8,7 @@ import TwitchModule from "../../twitch.module.ts";
 export default class StreamLatencyModule extends TwitchModule {
 	private latencyCounter = {} as Signal<number>;
 	private isLiveState = {} as Signal<boolean>;
-	private playbackRate = {} as Signal<number>;
+	private playbackRate = signal(1);
 	private trackedVideo: HTMLVideoElement | null = null;
 	private consecutiveUnknownLatency = 0;
 	private updateInterval: NodeJS.Timeout | undefined;
@@ -43,8 +44,6 @@ export default class StreamLatencyModule extends TwitchModule {
 		});
 
 		this.createLatencyCounter();
-		this.createPlaybackRateSignal();
-		this.syncPlaybackRate();
 		this.updateLatency();
 
 		if (this.updateInterval) clearInterval(this.updateInterval);
@@ -81,7 +80,9 @@ export default class StreamLatencyModule extends TwitchModule {
 				this.isLiveState.value = isLive;
 			}
 
-			this.syncPlaybackRate();
+			const mediaPlayer = this.twitchUtils().getMediaPlayerInstance();
+			const video = mediaPlayer?.core?.renderSurface?.video?.element?.();
+			this.syncPlaybackRate(video);
 
 			if (!isLive) {
 				this.latencyCounter.value = -1;
@@ -89,7 +90,7 @@ export default class StreamLatencyModule extends TwitchModule {
 				return;
 			}
 
-			const latency = this.getLatency();
+			const latency = this.getLatency(mediaPlayer);
 			if (typeof latency === "number" && Number.isFinite(latency) && latency > 0) {
 				this.latencyCounter.value = latency;
 				this.consecutiveUnknownLatency = 0;
@@ -99,8 +100,6 @@ export default class StreamLatencyModule extends TwitchModule {
 			this.latencyCounter.value = -1;
 			this.consecutiveUnknownLatency += 1;
 			if (this.consecutiveUnknownLatency === 10 || this.consecutiveUnknownLatency % 60 === 0) {
-				const mediaPlayer = this.twitchUtils().getMediaPlayerInstance();
-				const video = mediaPlayer?.core?.renderSurface?.video?.element?.();
 				this.logger.warn("Stream latency unavailable", {
 					contentType: videoInfo?.content?.type,
 					statusLive: liveStatus?.isLive,
@@ -118,9 +117,7 @@ export default class StreamLatencyModule extends TwitchModule {
 		}
 	}
 
-	private syncPlaybackRate() {
-		if (!("value" in this.playbackRate)) return;
-		const video = this.twitchUtils().getMediaPlayerInstance()?.core?.renderSurface?.video?.element?.();
+	private syncPlaybackRate(video: HTMLVideoElement | undefined) {
 		if (!video) return;
 		if (this.playbackRate.value !== video.playbackRate) this.playbackRate.value = video.playbackRate;
 		if (this.trackedVideo !== video) {
@@ -136,13 +133,12 @@ export default class StreamLatencyModule extends TwitchModule {
 			this.logger.warn("Failed to find media player");
 			return;
 		}
-		const latency = this.getLatency();
+		const latency = this.getLatency(mediaPlayer);
 		if (typeof latency !== "number" || latency <= 0) return;
 		mediaPlayer.seekTo(mediaPlayer.getPosition() + latency);
 	}
 
-	private getLatency() {
-		const mediaPlayer = this.twitchUtils().getMediaPlayerInstance();
+	private getLatency(mediaPlayer: MediaPlayerInstanceBase | undefined) {
 		if (!mediaPlayer) {
 			this.logger.debug("Failed to find media player");
 			return;
@@ -154,16 +150,6 @@ export default class StreamLatencyModule extends TwitchModule {
 		const fallback = video.buffered.end(video.buffered.length - 1) - video.currentTime;
 		if (typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0) return fallback;
 		return reported;
-	}
-
-	private createPlaybackRateSignal() {
-		if ("value" in this.playbackRate) return;
-		const video = this.twitchUtils().getMediaPlayerInstance()?.core?.renderSurface?.video?.element?.();
-		if (!video) {
-			this.playbackRate = signal(1);
-			return;
-		}
-		this.playbackRate = signal(video.playbackRate);
 	}
 
 	private createLatencyCounter() {

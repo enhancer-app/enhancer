@@ -1,4 +1,5 @@
 import { LoadingComponent } from "$shared/components/loading/loading.component.tsx";
+import { formatWatchTime } from "$shared/utils/watchtime.utils.ts";
 import type { EnhancerStreamerWatchTimeData, XayoWatchtimePeriod } from "$types/apis/enhancer.apis.ts";
 import type { PlatformType } from "$types/shared/platform.types.ts";
 import type { Signal } from "@preact/signals";
@@ -48,12 +49,6 @@ const TotalWatchTimeItem = styled(WatchTimeItem)<PlatformStyleProps>`
 		text-decoration: none;
 	}
 `;
-
-const formatWatchTime = (totalMinutes: number): string => {
-	const hours = Math.floor(totalMinutes / 60);
-	const minutes = totalMinutes % 60;
-	return `${hours > 0 ? `${hours}h ` : ""}${minutes}m`;
-};
 
 interface WatchTimeDisplayProps {
 	watchTime: EnhancerStreamerWatchTimeData[];

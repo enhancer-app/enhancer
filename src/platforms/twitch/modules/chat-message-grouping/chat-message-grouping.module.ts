@@ -2,7 +2,10 @@ import { ChatMessageGroupingHelper } from "$shared/module/helpers/chat-message-g
 import ChatModule from "$twitch/modules/chat/chat.module.tsx";
 import TwitchModule from "$twitch/twitch.module.ts";
 import type { TwitchChatMessageEvent } from "$types/platforms/twitch/twitch.events.types.ts";
-import type { ChatMessageGroupingSelectors } from "$types/shared/module/chat-message-grouping.types.ts";
+import type {
+	ChatMessageGroupingData,
+	ChatMessageGroupingSelectors,
+} from "$types/shared/module/chat-message-grouping.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
 
 export default class ChatMessageGroupingModule extends TwitchModule {
@@ -36,7 +39,7 @@ export default class ChatMessageGroupingModule extends TwitchModule {
 		line: [".chat-line__message", ".seventv-chat-message-background"],
 	};
 
-	private helper?: ChatMessageGroupingHelper;
+	private readonly helper = new ChatMessageGroupingHelper(ChatMessageGroupingModule.SELECTORS, this.group.bind(this));
 
 	readonly config: TwitchModuleConfig = {
 		name: "chat-message-grouping",
@@ -51,22 +54,33 @@ export default class ChatMessageGroupingModule extends TwitchModule {
 				type: "event",
 				key: "chat-message-grouping-setting",
 				event: "twitch:settings:chatMessageGroupingEnabled",
-				callback: (enabled: boolean) => this.helper?.setEnabled(enabled),
+				callback: (enabled: boolean) => this.helper.setEnabled(enabled),
+			},
+			{
+				type: "event",
+				key: "chat-message-grouping-refresh",
+				event: "extension:settings-refresh",
+				callback: () => this.helper.setEnabled(this.settings().chatMessageGroupingEnabled),
 			},
 		],
 	};
 
 	initialize() {
-		this.helper = new ChatMessageGroupingHelper(ChatMessageGroupingModule.SELECTORS);
 		this.helper.setEnabled(this.settings().chatMessageGroupingEnabled);
 	}
 
 	private handleMessage({ element, message }: TwitchChatMessageEvent) {
-		if (!this.helper) return;
+		this.helper.trackMessage(element, {
+			author: message.user?.userID,
+			canGroup: !message.reply && !message.isFirstMsg,
+		});
+	}
+
+	private group(element: Element, { author, canGroup }: ChatMessageGroupingData) {
 		const row = this.findRow(element);
 		if (!row) return;
 		if (this.isNotice(element)) this.helper.unmarkRow(row);
-		else this.helper.markRow(row, message.user.userID, !message.reply && !message.isFirstMsg);
+		else this.helper.markRow(row, author, canGroup);
 		this.helper.updateRow(row, row.previousElementSibling);
 		this.helper.updateRow(row.nextElementSibling, row);
 	}

@@ -1,3 +1,4 @@
+import { accentAlpha } from "$shared/theme/accent.ts";
 import type { LegalAcceptanceScreenProps } from "$types/shared/components/enhancer-account.component.types.ts";
 import { useState } from "preact/hooks";
 import styled from "styled-components";
@@ -16,7 +17,7 @@ const Page = styled.div`
 	justify-content: center;
 	min-height: 100%;
 	padding: 48px 56px;
-	background: radial-gradient(520px 360px at 50% 30%, rgba(145, 71, 255, 0.22), transparent 70%);
+	background: radial-gradient(520px 360px at 50% 30%, ${accentAlpha(0.22)}, transparent 70%);
 `;
 
 const Main = styled.div`
@@ -117,7 +118,7 @@ const Consent = styled.label`
 
 	input {
 		margin: 2px 0 0;
-		accent-color: #9147ff;
+		accent-color: var(--settings-accent);
 		flex-shrink: 0;
 	}
 `;
@@ -127,15 +128,15 @@ const AcceptButton = styled.button`
 	height: 44px;
 	border: none;
 	border-radius: 12px;
-	background: var(--settings-accent, #9147ff);
-	color: #ffffff;
+	background: var(--settings-accent);
+	color: var(--settings-accent-contrast);
 	font: inherit;
 	font-size: 14px;
 	font-weight: 600;
 	cursor: pointer;
 
 	&:hover:not(:disabled) {
-		background: var(--settings-accent-hover, #a970ff);
+		background: var(--settings-accent-hover);
 	}
 
 	&:disabled {

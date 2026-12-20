@@ -24,5 +24,6 @@ export const KICK_DEFAULT_SETTINGS: KickSettings = {
 	xayoWatchtimeEnabled: true,
 	xayoWatchtimePeriod: "365d",
 	channelSection: true,
+	performancePatchesEnabled: false,
 	_disableExtensionOnDashboard: false,
 };

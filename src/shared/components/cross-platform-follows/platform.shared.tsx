@@ -187,8 +187,20 @@ export function PinIcon({ filled, size = 12 }: { filled: boolean; size?: number 
 	}, [filled]);
 
 	return (
-		<Star key={toggles} aria-hidden="true" $filled={filled} $size={size} $animate={toggles > 0}>
-			{filled ? "★" : "☆"}
+		<Star
+			key={toggles}
+			aria-hidden="true"
+			width={size}
+			height={size}
+			viewBox="0 0 24 24"
+			fill={filled ? "currentColor" : "none"}
+			stroke="currentColor"
+			stroke-width="1.8"
+			stroke-linejoin="round"
+			$filled={filled}
+			$animate={toggles > 0}
+		>
+			<path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1z" />
 		</Star>
 	);
 }
@@ -205,16 +217,14 @@ const unpinShrink = keyframes`
 	100% { transform: scale(1); }
 `;
 
-const Star = styled.span<{ $filled: boolean; $size: number; $animate: boolean }>`
-	display: inline-block;
-	font-size: ${(props) => props.$size}px;
-	line-height: 1;
-	font-weight: ${(props) => (props.$filled ? "bold" : "normal")};
-	text-shadow: ${(props) => (props.$filled ? "0 0 3px rgba(145, 71, 255, 0.5)" : "none")};
+const Star = styled.svg<{ $filled: boolean; $animate: boolean }>`
+	display: block;
+	flex-shrink: 0;
 	${(props) =>
 		props.$animate &&
 		css`
-			animation: ${props.$filled ? pinPop : unpinShrink} ${props.$filled ? 0.45 : 0.3}s
-				cubic-bezier(0.34, 1.56, 0.64, 1);
+			@media (prefers-reduced-motion: no-preference) {
+				animation: ${props.$filled ? pinPop : unpinShrink} 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+			}
 		`}
 `;

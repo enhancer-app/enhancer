@@ -2,7 +2,6 @@ import type { Logger } from "$shared/logger/logger.ts";
 import { MessageHandler } from "$shared/worker/message.handler.ts";
 
 export const WELCOME_PAGE_PATH = "welcome.html";
-export const LOGS_PAGE_PATH = "logs.html";
 
 export class OpenExtensionPageHandler extends MessageHandler {
 	constructor(

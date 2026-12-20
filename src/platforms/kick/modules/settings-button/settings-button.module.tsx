@@ -1,5 +1,6 @@
 import { ChangelogNotifier } from "$shared/changelog/changelog.notifier.ts";
 import { ChangelogDot, changelogButtonLabel } from "$shared/components/changelog/changelog-dot.component.tsx";
+import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import KickModule from "$kick/kick.module.ts";
 import type { SettingsButtonComponentProps } from "$types/shared/components/changelog.component.types.ts";
@@ -8,20 +9,23 @@ import { render } from "preact";
 import styled from "styled-components";
 
 export default class SettingsButtonModule extends KickModule {
+	private static readonly MAIN_MENU = "div.group\\/main > nav > div:last-child, div.group\\/main header > nav + div";
+
 	readonly config: KickModuleConfig = {
 		name: "settings-button",
 		appliers: [
 			{
 				type: "selector",
-				selectors: ["div.group\\/main > nav", "div.group\\/main header > nav + div"],
-				callback: this.run.bind(this),
+				selectors: [SettingsButtonModule.MAIN_MENU],
+				validateElement: (menu) => this.isReady(menu),
+				callback: (elements) => this.run(elements, true),
 				key: "settings-button-main",
 				once: true,
 			},
 			{
 				type: "selector",
 				selectors: ['nav a[href^="https://live.kick.com"]'],
-				callback: this.run.bind(this),
+				callback: (elements) => this.run(elements, false),
 				key: "settings-button-dashboard",
 				useParent: true,
 				once: true,
@@ -29,22 +33,29 @@ export default class SettingsButtonModule extends KickModule {
 		],
 	};
 
-	private async run(elements: Element[]) {
+	private isReady(menu: Element) {
+		return this.reactUtils().getReactInstance(menu)?.stateNode === menu && !!menu.querySelector("button");
+	}
+
+	private async run(elements: Element[], main: boolean) {
+		const logo = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo-gray.svg");
 		const menus = elements
 			.map((element) => (element.tagName === "NAV" ? element.lastElementChild : element))
-			.filter((menu): menu is Element => menu !== null && !menu.querySelector(`.${this.getId()}`));
-		if (menus.length < 1) return;
-
-		const logo = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo-gray.svg");
+			.filter((menu): menu is Element => {
+				if (!menu?.isConnected || menu.querySelector(`.${this.getId()}`)) return false;
+				return !main || (menu.matches(SettingsButtonModule.MAIN_MENU) && this.isReady(menu));
+			});
 		const wrappers = this.commonUtils().createEmptyElements(this.getId(), menus, "span");
 		wrappers.forEach((element) => {
 			element.style.order = "-1";
 			render(
-				<SettingsButtonComponent
-					onClick={this.openSettings.bind(this)}
-					logoUrl={logo}
-					notifier={this.changelogNotifier()}
-				/>,
+				<TooltipComponent content={`Open ${EXTENSION_NAME} settings`} position="bottom">
+					<SettingsButtonComponent
+						onClick={this.openSettings.bind(this)}
+						logoUrl={logo}
+						notifier={this.changelogNotifier()}
+					/>
+				</TooltipComponent>,
 				element,
 			);
 		});

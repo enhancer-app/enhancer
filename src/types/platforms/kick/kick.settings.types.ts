@@ -28,6 +28,7 @@ export type KickSettings = {
 	xayoWatchtimeEnabled: boolean;
 	xayoWatchtimePeriod: XayoWatchtimePeriod;
 	channelSection: boolean;
+	performancePatchesEnabled: boolean;
 	_disableExtensionOnDashboard: boolean;
 };
 

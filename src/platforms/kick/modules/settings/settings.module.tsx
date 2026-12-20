@@ -25,6 +25,7 @@ import {
 	chatMessageGroupingSetting,
 	followsSettings,
 	latencySettings,
+	performancePatchesSetting,
 	pinnedStreamersSetting,
 	quickAccessLinksSetting,
 	realVideoTimeSettings,
@@ -42,6 +43,7 @@ const CATEGORY = {
 	CHANNEL: "channel",
 	PLAYER: "player",
 	LATENCY: "latency",
+	EXPERIMENTAL: "experimental",
 	DATA: "data",
 	ABOUT: "about",
 } as const;
@@ -107,13 +109,15 @@ export default class SettingsModule extends KickModule {
 			{ id: CATEGORY.CHANNEL, title: "Channel", order: 3 },
 			{ id: CATEGORY.PLAYER, title: "Player", order: 4 },
 			{ id: CATEGORY.LATENCY, title: "Latency", order: 5 },
-			{ id: CATEGORY.DATA, title: "Data", order: 6, placement: "utility" },
-			{ id: CATEGORY.ABOUT, title: "About", order: 7, placement: "utility" },
-			...createDeveloperCategories(8),
-			...createAccountCategories(9),
+			{ id: CATEGORY.EXPERIMENTAL, title: "Experimental", order: 6 },
+			{ id: CATEGORY.DATA, title: "Data", order: 7, placement: "utility" },
+			{ id: CATEGORY.ABOUT, title: "About", order: 8, placement: "utility" },
+			...createDeveloperCategories(9),
+			...createAccountCategories(10),
 		];
 
 		const enhancerLogo = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo.svg");
+		const enhancerMark = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo-mark.svg");
 
 		this.SETTING_DEFINITIONS = [
 			...createAccountSettings("kick", enhancerLogo),
@@ -150,6 +154,10 @@ export default class SettingsModule extends KickModule {
 				tags: ["Disable Enhancer on Dashboard"],
 				requiresRefreshToDisable: true,
 			},
+			performancePatchesSetting(
+				CATEGORY.EXPERIMENTAL,
+				"Skips rendering closed emote pickers and turns off the animated stream glow.",
+			),
 			...chatImagesSettings(CATEGORY.CHAT),
 			chatMessageGroupingSetting(CATEGORY.CHAT),
 			{
@@ -223,7 +231,7 @@ export default class SettingsModule extends KickModule {
 				type: "text",
 				categoryId: CATEGORY.ABOUT,
 				content: () => {
-					return <EnhancerAboutComponent logoUrl={enhancerLogo} platform="kick" workerService={workerService} />;
+					return <EnhancerAboutComponent logoUrl={enhancerMark} platform="kick" workerService={workerService} />;
 				},
 				hideInfo: true,
 			},

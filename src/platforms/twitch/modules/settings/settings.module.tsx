@@ -23,6 +23,7 @@ import {
 	chatMessageGroupingSetting,
 	followsSettings,
 	latencySettings,
+	performancePatchesSetting,
 	pinnedStreamersSetting,
 	quickAccessLinksSetting,
 	realVideoTimeSettings,
@@ -42,6 +43,7 @@ const CATEGORY = {
 	FOLLOWS: "follows",
 	CHANNEL: "channel",
 	LATENCY: "latency",
+	EXPERIMENTAL: "experimental",
 	DATA: "data",
 	ABOUT: "about",
 } as const;
@@ -96,13 +98,15 @@ export default class SettingsModule extends TwitchModule {
 			{ id: CATEGORY.FOLLOWS, title: "Follows", order: 3 },
 			{ id: CATEGORY.CHANNEL, title: "Channel", order: 4 },
 			{ id: CATEGORY.LATENCY, title: "Latency", order: 5 },
-			{ id: CATEGORY.DATA, title: "Data", order: 6, placement: "utility" },
-			{ id: CATEGORY.ABOUT, title: "About", order: 7, placement: "utility" },
-			...createDeveloperCategories(8),
-			...createAccountCategories(9),
+			{ id: CATEGORY.EXPERIMENTAL, title: "Experimental", order: 6 },
+			{ id: CATEGORY.DATA, title: "Data", order: 7, placement: "utility" },
+			{ id: CATEGORY.ABOUT, title: "About", order: 8, placement: "utility" },
+			...createDeveloperCategories(9),
+			...createAccountCategories(10),
 		];
 
 		const enhancerLogo = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo.svg");
+		const enhancerMark = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo-mark.svg");
 
 		this.SETTING_DEFINITIONS = [
 			...createAccountSettings("twitch", enhancerLogo),
@@ -148,6 +152,10 @@ export default class SettingsModule extends TwitchModule {
 				dependsOn: { key: "xayoWatchtimeEnabled" },
 				options: WATCHTIME_PERIOD_OPTIONS,
 			},
+			performancePatchesSetting(
+				CATEGORY.EXPERIMENTAL,
+				"Reduces layout work in live chat and redraws of the viewer count.",
+			),
 			...chatImagesSettings(CATEGORY.CHAT),
 			chatMessageGroupingSetting(CATEGORY.CHAT),
 			{
@@ -298,7 +306,7 @@ export default class SettingsModule extends TwitchModule {
 				type: "text",
 				categoryId: CATEGORY.ABOUT,
 				content: () => {
-					return <EnhancerAboutComponent logoUrl={enhancerLogo} platform="twitch" workerService={workerService} />;
+					return <EnhancerAboutComponent logoUrl={enhancerMark} platform="twitch" workerService={workerService} />;
 				},
 				hideInfo: true,
 			},

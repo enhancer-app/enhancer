@@ -1,3 +1,4 @@
+import { accentAlpha } from "$shared/theme/accent.ts";
 import type { EnhancerAccountIdentityProps } from "$types/shared/components/enhancer-account.component.types.ts";
 import type { EnhancerAccountCard } from "$types/shared/worker/enhancer-account-worker.types.ts";
 import { useEffect, useState } from "preact/hooks";
@@ -32,12 +33,12 @@ const AvatarWrap = styled.span<{ $accent: boolean }>`
 	width: 36px;
 	height: 36px;
 	border-radius: 50%;
-	background: ${({ $accent }) => ($accent ? "linear-gradient(135deg, #5b5bd6, #8d4bd6)" : "var(--settings-surface-raised)")};
+	background: ${({ $accent }) => ($accent ? "var(--settings-accent)" : "var(--settings-surface-raised)")};
 	box-shadow: ${({ $accent }) =>
 		$accent
-			? "0 0 0 2px var(--settings-rail), 0 0 0 3px rgba(145, 71, 255, 0.5)"
+			? `0 0 0 2px var(--settings-rail), 0 0 0 3px ${accentAlpha(0.5)}`
 			: "inset 0 0 0 1px var(--settings-control-border)"};
-	color: ${({ $accent }) => ($accent ? "#ffffff" : "var(--settings-text-muted)")};
+	color: ${({ $accent }) => ($accent ? "var(--settings-accent-contrast)" : "var(--settings-text-muted)")};
 	font-size: 14px;
 	font-weight: 600;
 
@@ -89,7 +90,7 @@ const Meta = styled.span<{ $cta: boolean }>`
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	font-size: 12px;
-	color: ${({ $cta }) => ($cta ? "var(--settings-accent-hover)" : "var(--settings-text-muted)")};
+	color: ${({ $cta }) => ($cta ? "var(--settings-accent-text)" : "var(--settings-text-muted)")};
 `;
 
 const SkeletonLine = styled.span<{ $width: number }>`

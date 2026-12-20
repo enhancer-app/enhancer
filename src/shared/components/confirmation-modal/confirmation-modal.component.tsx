@@ -1,3 +1,4 @@
+import { ACCENT } from "$shared/theme/accent.ts";
 import { h } from "preact";
 import styled from "styled-components";
 
@@ -59,10 +60,10 @@ const ModalButton = styled.button<{ primary?: boolean }>`
 	${(props) =>
 		props.primary
 			? `
-    background-color: #9147ff;
-    color: white;
+    background-color: ${ACCENT.base};
+    color: ${ACCENT.textOnAccent};
     &:hover {
-      background-color: #7a3cc8;
+      background-color: ${ACCENT.pressed};
     }
   `
 			: `

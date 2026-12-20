@@ -22,39 +22,14 @@
 	border-bottom: 1px solid #35353b;
 }
 
-.twl-icon {
-	width: 18px;
-	height: 14px;
-}
-
-/* LatencyComponent: LatencyWrapper, StatusDot and PlaybackRate */
 .twl-latency {
 	display: flex;
 	flex-grow: 1;
 	align-items: center;
 	justify-content: center;
-	padding: 6px 12px;
-	color: #dedee3;
-	font-size: 14px;
-	font-weight: 600;
-	line-height: normal;
-	white-space: nowrap;
-}
-
-.twl-dot {
-	display: inline-block;
-	flex: none;
-	width: 8px;
-	height: 8px;
-	margin-right: 8px;
-	border-radius: 50%;
-	background-color: #ff4d4d;
-}
-
-.twl-rate {
-	color: rgba(222, 222, 227, 0.5);
-	font-size: 11px;
-	font-weight: 600;
+	height: 28px;
+	padding: 0 8px;
+	color: #f4f4f5;
 }
 
 .twl-log {

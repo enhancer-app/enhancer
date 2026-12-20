@@ -58,6 +58,18 @@ export function realVideoTimeSettings<T>(categoryId: string): SettingDefinition<
 	];
 }
 
+export function performancePatchesSetting<T>(categoryId: string, description: string): SettingDefinition<T> {
+	return {
+		id: "performancePatchesEnabled",
+		title: "Performance patches",
+		description,
+		hint: "Each patch runs only when the page layout matches.",
+		type: "toggle",
+		categoryId,
+		tags: ["optimization", "performance"],
+	};
+}
+
 export function pinnedStreamersSetting<T>(categoryId: string): SettingDefinition<T> {
 	return {
 		id: "pinnedStreamersEnabled",

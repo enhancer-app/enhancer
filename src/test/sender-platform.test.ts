@@ -60,7 +60,8 @@ test("background logs are only available on extension pages", () => {
 	expect(isActionAllowedFrom("getLogs", TWITCH_PAGE, EXTENSION)).toBe(false);
 	expect(isActionAllowedFrom("getLogs", KICK_PAGE, EXTENSION)).toBe(false);
 	expect(isActionAllowedFrom("getLogs", `${EXTENSION}logs.html`, EXTENSION)).toBe(true);
-	expect(isActionAllowedFrom("openLogsPage", TWITCH_PAGE, EXTENSION)).toBe(true);
+	expect(isActionAllowedFrom("exportDiagnosticLogs", TWITCH_PAGE, EXTENSION)).toBe(true);
+	expect(isActionAllowedFrom("exportDiagnosticLogs", KICK_PAGE, EXTENSION)).toBe(true);
 });
 
 test("every per-site action gets the sender's platform and is refused from other sites", () => {

@@ -1,3 +1,4 @@
+import { ACCENT } from "$shared/theme/accent.ts";
 import type { FollowsHomeHelperOptions } from "$types/shared/module/follows-home.helper.types.ts";
 import type { FollowsHomeMessage } from "$types/shared/components/follows-home.component.types.ts";
 
@@ -148,9 +149,9 @@ export class FollowsHomeHelper {
 				padding: 12px 20px;
 				border: 0;
 				border-radius: 999px;
-				background: #9147ff;
+				background: ${ACCENT.base};
 				box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-				color: white;
+				color: ${ACCENT.textOnAccent};
 				font: inherit;
 				font-size: 14px;
 				font-weight: 700;
@@ -159,7 +160,7 @@ export class FollowsHomeHelper {
 				transition: background 0.15s ease;
 			}
 			#${RETURN_ID} .enhancer-return-open:hover {
-				background: #772ce8;
+				background: ${ACCENT.pressed};
 			}
 			#${RETURN_ID} .enhancer-return-close {
 				width: 22px;

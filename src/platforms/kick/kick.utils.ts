@@ -36,10 +36,10 @@ export default class KickUtils {
 		return props.message;
 	}
 
-	getChannelInfo() {
+	getChannelInfo(element: Element | null = document.querySelector("main")) {
 		return this.reactUtils.findReactParents<never, ChannelInfo>(
-			this.reactUtils.getReactInstance(document.querySelector("main")),
-			(n) => !!n?.memoizedProps?.channelId && !!n?.memoizedProps?.slug,
+			this.reactUtils.getReactInstance(element),
+			(n) => !!n?.memoizedProps?.channelId && typeof n.memoizedProps.slug === "string" && !!n.memoizedProps.slug,
 		)?.memoizedProps;
 	}
 

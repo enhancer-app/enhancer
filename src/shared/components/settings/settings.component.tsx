@@ -1,10 +1,7 @@
-import {
-	SETTINGS_DARK_THEME,
-	SETTINGS_FONT,
-	SETTINGS_LIGHT_THEME,
-} from "$shared/components/settings/settings-theme.ts";
+import { SETTINGS_CARD, SETTINGS_FONT, SETTINGS_THEME } from "$shared/components/settings/settings-theme.ts";
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import { Logger } from "$shared/logger/logger.ts";
+import { accentAlpha } from "$shared/theme/accent.ts";
 import type {
 	ArraySettingDefinition,
 	PairSettingDefinition,
@@ -21,14 +18,9 @@ const logger = new Logger({ context: "settings-ui" });
 const FONT = SETTINGS_FONT;
 const MONO = `ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace`;
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
-const ACCENT_GRADIENT = "linear-gradient(135deg, #a873ff, #7c3aed)";
 
 const SettingsContainer = styled.div`
-	${SETTINGS_DARK_THEME}
-
-	html.tw-root--theme-light & {
-		${SETTINGS_LIGHT_THEME}
-	}
+	${SETTINGS_THEME}
 
 	display: grid;
 	grid-template-columns: 248px minmax(0, 1fr);
@@ -39,7 +31,7 @@ const SettingsContainer = styled.div`
 	box-shadow:
 		0 0 0 1px var(--settings-border),
 		0 40px 100px var(--settings-shadow),
-		0 0 120px rgba(145, 71, 255, 0.08);
+		0 0 120px ${accentAlpha(0.08)};
 	position: relative;
 	overflow: clip;
 	font-family: ${FONT} !important;
@@ -58,7 +50,7 @@ const Rail = styled.nav`
 	gap: 4px;
 	padding: 12px;
 	border-right: 1px solid var(--settings-divider);
-	background: linear-gradient(180deg, rgba(145, 71, 255, 0.07), transparent 220px), var(--settings-rail);
+	background: linear-gradient(180deg, ${accentAlpha(0.07)}, transparent 220px), var(--settings-rail);
 `;
 
 const SearchContainer = styled.label`
@@ -172,8 +164,8 @@ const NavItem = styled.button<{ $active: boolean; $dimmed: boolean }>`
 				? "var(--settings-text-faint)"
 				: "var(--settings-text-secondary)"};
 	background: ${(props) =>
-		props.$active ? "linear-gradient(90deg, rgba(145, 71, 255, 0.2), rgba(145, 71, 255, 0.04))" : "transparent"};
-	box-shadow: ${(props) => (props.$active ? "inset 0 0 0 1px rgba(145, 71, 255, 0.18)" : "none")};
+		props.$active ? `linear-gradient(90deg, ${accentAlpha(0.2)}, ${accentAlpha(0.04)})` : "transparent"};
+	box-shadow: ${(props) => (props.$active ? `inset 0 0 0 1px ${accentAlpha(0.18)}` : "none")};
 	transition:
 		background 0.12s ${EASE},
 		color 0.12s ${EASE};
@@ -181,7 +173,7 @@ const NavItem = styled.button<{ $active: boolean; $dimmed: boolean }>`
 	svg {
 		flex-shrink: 0;
 		color: ${(props) =>
-			props.$active ? "var(--settings-accent-hover)" : props.$dimmed ? "currentColor" : "var(--settings-text-faint)"};
+			props.$active ? "var(--settings-accent-text)" : props.$dimmed ? "currentColor" : "var(--settings-text-faint)"};
 	}
 
 	&:hover {
@@ -210,7 +202,7 @@ const NavCount = styled.span`
 
 const RailFooter = styled.div`
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	flex-shrink: 0;
 	gap: 9px;
 	margin-top: 6px;
@@ -220,27 +212,43 @@ const RailFooter = styled.div`
 
 const FooterLogo = styled.img`
 	display: block;
-	width: 20px;
-	height: 20px;
-	border-radius: 5px;
+	flex-shrink: 0;
+	width: 14px;
+	height: 14px;
+	margin: 4px 3px 0;
+`;
+
+const FooterText = styled.div`
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	column-gap: 8px;
+	min-width: 0;
 `;
 
 const FooterName = styled.span`
-	flex: 1;
-	min-width: 0;
-	height: 20px;
+	max-width: 100%;
+	overflow: hidden;
 	line-height: 20px;
 	font-size: 13px;
 	font-weight: 600;
 	letter-spacing: -0.01em;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	color: var(--settings-text-primary);
 `;
 
 const FooterVersion = styled.span`
-	height: 20px;
-	line-height: 20px;
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	line-height: 18px;
 	font-family: ${MONO};
 	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	color: var(--settings-text-faint);
 `;
 
@@ -264,7 +272,7 @@ const MainGlow = styled.div`
 	width: 760px;
 	height: 440px;
 	transform: translateX(-50%);
-	background: radial-gradient(closest-side, var(--settings-glow), rgba(145, 71, 255, 0.05) 55%, transparent);
+	background: radial-gradient(closest-side, var(--settings-glow), ${accentAlpha(0.05)} 55%, transparent);
 	pointer-events: none;
 `;
 
@@ -361,7 +369,7 @@ const SectionTitle = styled.h2`
 		width: 3px;
 		height: 12px;
 		border-radius: 2px;
-		background: linear-gradient(180deg, var(--settings-accent-hover), var(--settings-accent));
+		background: linear-gradient(180deg, var(--settings-accent-text), var(--settings-accent));
 	}
 `;
 
@@ -374,12 +382,8 @@ const Panel = styled.div`
 `;
 
 const Card = styled.div`
-	border-radius: 12px;
+	${SETTINGS_CARD}
 	overflow: hidden;
-	background: linear-gradient(180deg, var(--settings-sheen), transparent 140px), var(--settings-surface);
-	box-shadow:
-		inset 0 0 0 1px var(--settings-border),
-		inset 0 1px 0 var(--settings-highlight);
 
 	& + &,
 	${Panel} + & {
@@ -487,8 +491,8 @@ const ToggleTrack = styled.label<{ $checked: boolean }>`
 	height: 21px;
 	border-radius: 999px;
 	cursor: pointer;
-	background: ${(props) => (props.$checked ? ACCENT_GRADIENT : "var(--settings-toggle-background)")};
-	box-shadow: ${(props) => (props.$checked ? "0 0 14px rgba(145, 71, 255, 0.35)" : "none")};
+	background: ${(props) => (props.$checked ? "var(--settings-accent-gradient)" : "var(--settings-toggle-background)")};
+	box-shadow: ${(props) => (props.$checked ? `0 0 14px ${accentAlpha(0.35)}` : "none")};
 	transition:
 		background 0.2s ${EASE},
 		box-shadow 0.2s ${EASE};
@@ -830,7 +834,7 @@ const PrimaryButton = styled(Button)`
 
 const BrandButton = styled(Button)`
 	background: var(--settings-accent);
-	color: #ffffff;
+	color: var(--settings-accent-contrast);
 
 	&:hover {
 		background: var(--settings-accent-hover);
@@ -885,6 +889,7 @@ const PreviewButton = styled.button`
 
 	&:hover {
 		background: var(--settings-accent);
+		color: var(--settings-accent-contrast);
 	}
 
 	&:active {
@@ -1006,13 +1011,13 @@ const VariableChip = styled.button`
 	border: none;
 	border-radius: 6px;
 	background: var(--settings-accent-soft);
-	color: var(--settings-accent-hover);
+	color: var(--settings-accent-text);
 	font-family: ${MONO};
 	font-size: 12px;
 	cursor: pointer;
 
 	&:hover {
-		background: rgba(145, 71, 255, 0.24);
+		background: ${accentAlpha(0.24)};
 	}
 `;
 
@@ -1276,6 +1281,12 @@ const CATEGORY_ICONS: Record<string, JSX.Element> = {
 	),
 	follows: icon(
 		<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z" />,
+	),
+	experimental: icon(
+		<>
+			<path d="M9 3h6M10 3v7L4 19a1.4 1.4 0 0 0 1.2 2h13.6A1.4 1.4 0 0 0 20 19l-6-9V3" />
+			<path d="M7 15h10" />
+		</>,
 	),
 	data: icon(
 		<>
@@ -2288,8 +2299,10 @@ const Settings = <T,>({
 					</NavList>
 					<RailFooter>
 						<FooterLogo src={logoSrc} alt="" />
-						<FooterName>{EXTENSION_NAME}</FooterName>
-						<FooterVersion>v{__version__}</FooterVersion>
+						<FooterText>
+							<FooterName>{EXTENSION_NAME}</FooterName>
+							<FooterVersion title={`v${__version__}`}>v{__version__}</FooterVersion>
+						</FooterText>
 					</RailFooter>
 				</Rail>
 				<Main>

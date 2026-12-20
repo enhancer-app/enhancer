@@ -1,3 +1,4 @@
+import { ACCENT } from "$shared/theme/accent.ts";
 import type { SortMenuComponentProps, SortMenuTheme } from "$types/shared/components/sort-menu.component.types.ts";
 import { createPortal } from "preact/compat";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -11,7 +12,7 @@ const THEMES: Record<SortMenuTheme, { background: string; border: string; hover:
 		background: "#1f1f23",
 		border: "rgba(255, 255, 255, 0.1)",
 		hover: "rgba(255, 255, 255, 0.08)",
-		accent: "#bf94ff",
+		accent: ACCENT.textOnDark,
 	},
 	twitch: {
 		background: "#1f1f23",

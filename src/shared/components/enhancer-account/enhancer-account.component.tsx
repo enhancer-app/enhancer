@@ -1,3 +1,4 @@
+import { accentAlpha } from "$shared/theme/accent.ts";
 import {
 	cooldownMinutesLeft,
 	filterAccountBadges,
@@ -153,8 +154,8 @@ const Search = styled.label`
 	color: var(--settings-text-faint);
 
 	&:focus-within {
-		border-color: #9147ff;
-		color: #9147ff;
+		border-color: var(--settings-accent);
+		color: var(--settings-accent-text);
 	}
 
 	svg {
@@ -187,12 +188,12 @@ const Button = styled.button<{ $primary?: boolean }>`
 	font-weight: 600;
 	cursor: pointer;
 	flex-shrink: 0;
-	border: 1px solid ${({ $primary }) => ($primary ? "#9147ff" : "var(--settings-control-border)")};
-	background: ${({ $primary }) => ($primary ? "#9147ff" : "var(--settings-control-background)")};
-	color: ${({ $primary }) => ($primary ? "white" : "var(--settings-text)")};
+	border: 1px solid ${({ $primary }) => ($primary ? "var(--settings-accent)" : "var(--settings-control-border)")};
+	background: ${({ $primary }) => ($primary ? "var(--settings-accent)" : "var(--settings-control-background)")};
+	color: ${({ $primary }) => ($primary ? "var(--settings-accent-contrast)" : "var(--settings-text)")};
 
 	&:hover:not(:disabled) {
-		${({ $primary }) => ($primary ? "background: #a35fff;" : "border-color: var(--settings-text-faint);")}
+		${({ $primary }) => ($primary ? "background: var(--settings-accent-hover);" : "border-color: var(--settings-text-faint);")}
 	}
 
 	&:disabled {
@@ -277,7 +278,7 @@ const BadgeCell = styled.label<{ $disabled: boolean }>`
 	color: var(--settings-text-strong);
 
 	input {
-		accent-color: #9147ff;
+		accent-color: var(--settings-accent);
 		margin: 0;
 	}
 
@@ -383,7 +384,7 @@ const LoginPage = styled.div`
 	padding: 0 56px;
 	overflow: clip;
 	text-align: center;
-	background: radial-gradient(520px 360px at 50% 34%, rgba(145, 71, 255, 0.26), transparent 70%);
+	background: radial-gradient(520px 360px at 50% 34%, ${accentAlpha(0.26)}, transparent 70%);
 `;
 
 const LoginMain = styled.div`
@@ -434,8 +435,8 @@ const LoginButton = styled.button`
 	padding: 0 24px;
 	border: none;
 	border-radius: 12px;
-	background: var(--settings-accent, #9147ff);
-	color: #ffffff;
+	background: var(--settings-accent);
+	color: var(--settings-accent-contrast);
 	font: inherit;
 	font-size: 14.5px;
 	font-weight: 600;
@@ -445,7 +446,7 @@ const LoginButton = styled.button`
 		transform 0.12s ease;
 
 	&:hover:not(:disabled) {
-		background: var(--settings-accent-hover, #a970ff);
+		background: var(--settings-accent-hover);
 	}
 
 	&:active:not(:disabled) {

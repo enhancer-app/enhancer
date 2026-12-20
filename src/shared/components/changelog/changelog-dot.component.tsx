@@ -1,3 +1,4 @@
+import { ACCENT } from "$shared/theme/accent.ts";
 import type { ChangelogNotifier } from "$shared/changelog/changelog.notifier.ts";
 import styled, { keyframes } from "styled-components";
 
@@ -20,7 +21,7 @@ const Dot = styled.span`
 	width: 8px;
 	height: 8px;
 	border-radius: 50%;
-	background: #9147ff;
+	background: ${ACCENT.base};
 	box-shadow: 0 0 0 2px var(--enhancer-changelog-dot-ring, transparent);
 	pointer-events: none;
 
@@ -29,7 +30,7 @@ const Dot = styled.span`
 		position: absolute;
 		inset: 0;
 		border-radius: 50%;
-		background: #9147ff;
+		background: ${ACCENT.base};
 		animation: ${pulse} 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 	}
 
