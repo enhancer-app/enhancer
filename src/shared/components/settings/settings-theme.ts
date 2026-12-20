@@ -73,3 +73,21 @@ export const SETTINGS_LIGHT_THEME = css`
 	--settings-glow: ${accentAlpha(0.1)};
 	--settings-shadow: rgba(0, 0, 0, 0.25);
 `;
+
+export const SETTINGS_THEME = css`
+	${SETTINGS_DARK_THEME}
+
+	html.tw-root--theme-light & {
+		${SETTINGS_LIGHT_THEME}
+	}
+`;
+
+export const SETTINGS_CARD = css`
+	border-radius: 12px;
+	background:
+		var(--settings-card-glow, none), linear-gradient(180deg, var(--settings-sheen), transparent 140px),
+		var(--settings-surface);
+	box-shadow:
+		inset 0 0 0 1px var(--settings-border),
+		inset 0 1px 0 var(--settings-highlight);
+`;

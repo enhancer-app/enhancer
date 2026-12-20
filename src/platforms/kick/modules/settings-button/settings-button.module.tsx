@@ -1,5 +1,6 @@
 import { ChangelogNotifier } from "$shared/changelog/changelog.notifier.ts";
 import { ChangelogDot, changelogButtonLabel } from "$shared/components/changelog/changelog-dot.component.tsx";
+import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import KickModule from "$kick/kick.module.ts";
 import type { SettingsButtonComponentProps } from "$types/shared/components/changelog.component.types.ts";
@@ -48,11 +49,13 @@ export default class SettingsButtonModule extends KickModule {
 		wrappers.forEach((element) => {
 			element.style.order = "-1";
 			render(
-				<SettingsButtonComponent
-					onClick={this.openSettings.bind(this)}
-					logoUrl={logo}
-					notifier={this.changelogNotifier()}
-				/>,
+				<TooltipComponent content={`Open ${EXTENSION_NAME} settings`} position="bottom">
+					<SettingsButtonComponent
+						onClick={this.openSettings.bind(this)}
+						logoUrl={logo}
+						notifier={this.changelogNotifier()}
+					/>
+				</TooltipComponent>,
 				element,
 			);
 		});

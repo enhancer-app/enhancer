@@ -1,3 +1,4 @@
+import { SETTINGS_FONT, SETTINGS_THEME } from "$shared/components/settings/settings-theme.ts";
 import { isSamePlacement, placeTooltip } from "$shared/utils/tooltip-placement.utils.ts";
 import type {
 	TooltipComponentProps,
@@ -51,6 +52,8 @@ export function TooltipPopover({ anchor, content, position, onClose }: TooltipPo
 	return createPortal(
 		<TooltipContent
 			ref={tooltipRef}
+			role="tooltip"
+			data-compact={typeof content === "string" ? "" : undefined}
 			$position={placement?.position ?? position}
 			style={
 				placement
@@ -90,7 +93,17 @@ export function TooltipComponent({ children, content, position = "top", delay = 
 	}, []);
 
 	return (
-		<TooltipContainer ref={containerRef} onMouseEnter={showTooltip} onMouseLeave={hideTooltip} onClick={hideTooltip}>
+		<TooltipContainer
+			ref={containerRef}
+			onMouseEnter={showTooltip}
+			onMouseLeave={hideTooltip}
+			onFocusCapture={showTooltip}
+			onBlurCapture={hideTooltip}
+			onKeyDown={(event) => {
+				if (event.key === "Escape") hideTooltip();
+			}}
+			onClick={hideTooltip}
+		>
 			{children}
 			{anchor && <TooltipPopover anchor={anchor} content={content} position={position} onClose={hideTooltip} />}
 		</TooltipContainer>
@@ -121,6 +134,7 @@ const TooltipContainer = styled.div`
 `;
 
 const TooltipContent = styled.div<{ $position: TooltipPosition }>`
+	${SETTINGS_THEME}
 	position: fixed;
 	z-index: 99999999999;
 	background: rgba(25, 25, 28, 0.8);
@@ -130,8 +144,20 @@ const TooltipContent = styled.div<{ $position: TooltipPosition }>`
 	backdrop-filter: blur(8px);
 	pointer-events: none;
 	animation: ${({ $position }) => FADE_INS[$position]} 0.2s ease-out;
-	max-width: 300px;
+	max-width: min(300px, calc(100vw - 16px));
 	word-wrap: break-word;
+
+	&[data-compact] {
+		--tooltip-arrow-color: var(--settings-surface-raised);
+		background: var(--settings-surface-raised);
+		border-color: var(--settings-control-border);
+		box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
+		backdrop-filter: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
 `;
 
 const TooltipInner = styled.div`
@@ -139,9 +165,19 @@ const TooltipInner = styled.div`
 	color: #ffffff;
 	font-size: 13px;
 	line-height: 1.4;
+
+	[data-compact] > & {
+		padding: 6px 10px;
+		white-space: pre-line;
+		text-align: center;
+		font-family: ${SETTINGS_FONT};
+		font-size: 12px;
+		font-weight: 500;
+		color: var(--settings-text-primary);
+	}
 `;
 
-const ARROW_COLOR = "rgba(25, 25, 28, 0.98)";
+const ARROW_COLOR = "var(--tooltip-arrow-color, rgba(25, 25, 28, 0.98))";
 
 const TooltipArrow = styled.div<{ $position: TooltipPosition }>`
 	position: absolute;
