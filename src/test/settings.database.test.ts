@@ -69,6 +69,20 @@ test("fills settings added in a newer version without overwriting stored choices
 	expect(settings as unknown).toEqual({ existing: "user-choice", addedLater: true });
 });
 
+test("keeps performance patches opt-in and independent across platforms after restart", async () => {
+	setupExtensionStorage();
+	const database = createDatabase();
+	await database.initialize();
+	expect((await database.getSettings("twitch")).performancePatchesEnabled).toBe(false);
+	await database.patchSettings("twitch", { performancePatchesEnabled: true });
+
+	const restarted = createDatabase();
+	await restarted.initialize();
+	expect((await restarted.getSettings("twitch")).performancePatchesEnabled).toBe(true);
+	expect((await restarted.getSettings("kick")).performancePatchesEnabled).toBe(false);
+	expect(await restarted.getGlobalSettings()).not.toHaveProperty("performancePatchesEnabled");
+});
+
 test("ignores a corrupted stored value and falls back to defaults", async () => {
 	setupExtensionStorage(new Map([["enhancer.settings.twitch", ["not", "settings"]]]));
 	const database = createDatabase({ existing: "default" } as unknown as PlatformSettings);
