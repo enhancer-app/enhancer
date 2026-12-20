@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 class Wrapper {
-	parent?: ReturnType<typeof channelContent>;
+	parent?: ReturnType<typeof panelHost>;
 	props?: Parameters<typeof ChannelSectionComponent>[0];
 	classList = new Set<string>();
 
@@ -44,23 +44,46 @@ class Wrapper {
 	}
 }
 
-function channelContent(slug: string, channelId: number) {
-	const attributes = new Map<string, string>();
+function panelHost() {
 	const children: Wrapper[] = [];
 	return {
-		__reactFiber$test: { return: { memoizedProps: { slug, channelId } } },
 		isConnected: true,
 		children,
-		closest: () => null,
+		append(wrapper: Wrapper) {
+			wrapper.remove();
+			children.push(wrapper);
+			wrapper.parent = this;
+		},
+	};
+}
+
+function channelContent(slug: string, channelId: number) {
+	const attributes = new Map<string, string>();
+	const host = panelHost();
+	const { children } = host;
+	const belowAbout = panelHost();
+	const row = {
+		get nextElementSibling() {
+			return belowAbout.children[0];
+		},
+		after: (wrapper: Wrapper) => belowAbout.append(wrapper),
+	};
+	const section = { closest: (selector: string) => (selector.includes("xl:flex-row") ? row : null) };
+	const description = { closest: (selector: string) => (selector === "section" ? section : null) };
+	return {
+		...host,
+		__reactFiber$test: { return: { memoizedProps: { slug, channelId } } },
+		aboutVisible: false,
+		row,
+		closest(selector: string) {
+			if (selector !== "main" || !this.aboutVisible) return null;
+			return { querySelector: (query: string) => (query.includes("channel-about-description") ? description : null) };
+		},
 		contains: (child: Wrapper) => children.includes(child),
 		getAttribute: (name: string) => attributes.get(name) ?? null,
 		hasAttribute: (name: string) => attributes.has(name),
 		setAttribute: (name: string, value: string) => attributes.set(name, value),
 		querySelector: (selector: string) => children.find((child) => child.classList.has(selector.slice(1))),
-		append(wrapper: Wrapper) {
-			children.push(wrapper);
-			wrapper.parent = this;
-		},
 	};
 }
 
@@ -182,4 +205,40 @@ test("remounts a cleaned-up Kick panel once when the same channel content return
 	expect(first.children[0].props?.login.value).toBe("first");
 	expect(second.children).toHaveLength(1);
 	expect(second.children[0].props?.login.value).toBe("second");
+});
+
+test("updates the links, watch time and pin target when Kick reuses a channel content element", async () => {
+	const { first, second, times, pins, location, scan } = await setup();
+	await scan();
+	expect(second.children[0].props?.login.value).toBe("second");
+	second.__reactFiber$test.return.memoizedProps = { slug: "third", channelId: 3 };
+	location.pathname = "/third";
+	times.set("third", 480);
+	await scan();
+	await scan();
+	expect(second.children).toHaveLength(1);
+	const props = second.children[0].props;
+	if (!props) throw new Error("Missing panel after channel change");
+	expect(props.displayName.value).toBe("third");
+	expect(props.watchTime.value).toBe(480);
+	const panel = ChannelSectionComponent(props);
+	expect(links(panel)).toEqual(["https://streamscharts.com/channels/third?platform=kick"]);
+	expect(clickPin(panel)).toBe(true);
+	expect(pins).toEqual(["third"]);
+	expect(first.children[0].props?.login.value).toBe("first");
+});
+
+test("moves a Kick card after its own About row when it loads and back when it disappears", async () => {
+	const { first, second, scan } = await setup();
+	await scan();
+	const card = second.children[0];
+	second.aboutVisible = true;
+	await scan();
+	expect(second.row.nextElementSibling).toBe(card);
+	expect(second.children).toHaveLength(0);
+	expect(first.children[0].props?.login.value).toBe("first");
+	second.aboutVisible = false;
+	await scan();
+	expect(second.row.nextElementSibling).toBeUndefined();
+	expect(second.children[0]).toBe(card);
 });

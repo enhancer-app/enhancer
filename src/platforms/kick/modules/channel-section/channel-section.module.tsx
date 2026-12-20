@@ -67,8 +67,15 @@ export default class ChannelSectionModule extends KickModule {
 	private run(elements: Element[]) {
 		for (const content of elements) {
 			const panel = this.panels.get(content);
-			if (panel) this.placeWrapper(content, panel.wrapper);
-			else if (this.getMountableChannel(content)) void this.mountPanel(content);
+			if (panel) {
+				const slug = this.kickUtils().getChannelInfo(content)?.slug;
+				if (!slug || slug.toLowerCase() === panel.login) {
+					this.placeWrapper(content, panel.wrapper);
+					continue;
+				}
+				this.unmountPanel(content, panel);
+			}
+			if (this.getMountableChannel(content)) void this.mountPanel(content);
 		}
 	}
 
@@ -126,13 +133,17 @@ export default class ChannelSectionModule extends KickModule {
 		} else content.append(wrapper);
 	}
 
+	private unmountPanel(content: Element, panel: KickChannelPanel) {
+		render(null, panel.wrapper);
+		panel.wrapper.remove();
+		this.panels.delete(content);
+	}
+
 	private refreshPanels() {
 		const activeLogin = window.location.pathname.split("/")[1]?.toLowerCase();
 		for (const [content, panel] of this.panels) {
 			if (!content.isConnected || !panel.wrapper.isConnected) {
-				render(null, panel.wrapper);
-				panel.wrapper.remove();
-				this.panels.delete(content);
+				this.unmountPanel(content, panel);
 			} else if (panel.login === activeLogin) {
 				void this.updateWatchtime(panel);
 			}
