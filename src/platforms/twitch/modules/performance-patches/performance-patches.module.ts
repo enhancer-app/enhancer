@@ -28,10 +28,11 @@ const viewerCount: PerformancePatch = {
 		const digits = counter.firstElementChild;
 		const label = counter.nextElementSibling;
 		if (!parent || !digits?.matches("span") || !label?.matches("p")) return null;
-		const selection = window.getSelection();
-		if (counter.matches(":hover") || (selection && !selection.isCollapsed && selection.containsNode(counter, true))) {
-			return null;
-		}
+		const selected = () => {
+			const selection = window.getSelection();
+			return selection && !selection.isCollapsed && selection.containsNode(counter, true);
+		};
+		if (counter.matches(":hover") || selected()) return null;
 		if (
 			!counter.clientWidth ||
 			!counter.clientHeight ||
@@ -67,6 +68,13 @@ const viewerCount: PerformancePatch = {
 				observer.observe(label, text);
 				observer.observe(parent, { childList: true });
 				counter.addEventListener("pointerenter", suspend, { signal });
+				document.addEventListener(
+					"selectionchange",
+					() => {
+						if (selected()) suspend();
+					},
+					{ signal },
+				);
 			},
 			applied: () =>
 				hasLabel() &&

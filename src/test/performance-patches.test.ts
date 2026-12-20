@@ -151,6 +151,27 @@ test("rolls back a CSS conflict even if the build and DOM stay the same", () => 
 	expect(failures).toHaveLength(1);
 });
 
+test("leaves existing markers alone and does not fight the site when it removes a patch", () => {
+	const { state, page, start, styles, failures } = setup();
+	state.enabled = true;
+	state.target.setAttribute("count", "existing");
+	start();
+	expect(styles.size).toBe(0);
+	expect(state.target.getAttribute("count")).toBe("existing");
+	state.target = new Target();
+	jest.advanceTimersByTime(2000);
+	expect(styles.size).toBe(1);
+	page.build = "release-42";
+	styles.clear();
+	jest.advanceTimersByTime(6000);
+	expect(state.target.hasAttribute("count")).toBe(false);
+	expect(styles.size).toBe(0);
+	expect(failures).toEqual([expect.objectContaining({ message: expect.stringContaining("release-42") })]);
+	page.location.pathname = "/another";
+	jest.advanceTimersByTime(2000);
+	expect(styles.size).toBe(1);
+});
+
 test("updates only changed values, rolls back invalid markup and stops on disable", () => {
 	const { state, start, styles, observers, mutate } = setup();
 	const refresh = start();
