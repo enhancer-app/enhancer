@@ -19,7 +19,6 @@ export default class SidebarChannelHoverModule extends KickModule {
 				selectors: ["#sidebar-wrapper"],
 				callback: this.mount.bind(this),
 				key: "sidebar-channel-hover",
-				once: true,
 			},
 			{
 				type: "event",
@@ -28,7 +27,7 @@ export default class SidebarChannelHoverModule extends KickModule {
 				key: "sidebar-channel-hover-settings",
 			},
 		],
-		enabled: () => this.isEnabled(),
+		enabled: () => !this.container?.isConnected && this.isEnabled(),
 	};
 
 	private container: HTMLElement | null = null;
@@ -40,7 +39,7 @@ export default class SidebarChannelHoverModule extends KickModule {
 	}
 
 	private mount(): void {
-		if (this.container?.isConnected) return;
+		this.unmount();
 		this.container = document.createElement("div");
 		this.container.id = this.getId();
 		document.body.append(this.container);

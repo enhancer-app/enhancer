@@ -35,7 +35,6 @@ export default class CrossPlatformFollowsModule extends KickModule {
 	private sort: FollowsSortOrder | undefined;
 	private platformFilter: FollowsPlatformFilter | undefined;
 	private native: Element[] = [];
-	private anchor: Element | null = null;
 
 	initialize(): void {
 		this.commonUtils().createGlobalStyle(`[${HIDDEN_ATTRIBUTE}] { display: none !important; }`);
@@ -50,27 +49,20 @@ export default class CrossPlatformFollowsModule extends KickModule {
 		const anchor = following ?? sections[0];
 		if (!anchor?.parentElement) return;
 
+		if (!this.container?.isConnected || this.container.parentElement !== anchor.parentElement) {
+			this.unmount();
+			this.container = document.createElement("div");
+			this.container.id = this.getId();
+			this.title = undefined;
+		}
+
 		if (native.length !== this.native.length || native.some((element, index) => element !== this.native[index])) {
 			this.native.forEach((element) => element.removeAttribute(HIDDEN_ATTRIBUTE));
 			this.native = native;
 		}
-		this.applyNativeVisibility();
-
-		this.anchor = anchor;
-		if (this.container?.isConnected && this.container.parentElement === anchor.parentElement) {
-			this.place();
-			this.renderComponent();
-			return;
-		}
-		this.unmount();
-
-		this.native = native;
-		this.anchor = anchor;
-		this.container = document.createElement("div");
-		this.container.id = this.getId();
-		this.place();
-		this.title = undefined;
+		if (this.container.nextElementSibling !== anchor) anchor.before(this.container);
 		this.renderComponent();
+		this.native.forEach((element) => element.toggleAttribute(HIDDEN_ATTRIBUTE, true));
 	}
 
 	private renderComponent(): void {
@@ -108,24 +100,8 @@ export default class CrossPlatformFollowsModule extends KickModule {
 		);
 	}
 
-	private place(): void {
-		const container = this.container;
-		const first = this.native[0];
-		if (!container) return;
-		if (!first) {
-			if (container.nextElementSibling !== this.anchor) this.anchor?.before(container);
-		} else if (container.nextElementSibling !== first) {
-			first.before(container);
-		}
-	}
-
 	private readTitle(): string | null {
 		return this.native[0]?.firstElementChild?.textContent?.trim() || null;
-	}
-
-	private applyNativeVisibility(): void {
-		const hidden = !!this.container;
-		this.native.forEach((element) => element.toggleAttribute(HIDDEN_ATTRIBUTE, hidden));
 	}
 
 	private unmount(): void {
