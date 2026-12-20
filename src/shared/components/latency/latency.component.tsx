@@ -36,7 +36,13 @@ const LatencyButton = styled.button`
 	}
 `;
 
-export function LatencyComponent({ click, latencyCounter, isLive, playbackRate }: LatencyComponentProps) {
+export function LatencyComponent({
+	click,
+	latencyCounter,
+	isLive,
+	playbackRate,
+	catchUpTarget,
+}: LatencyComponentProps) {
 	const reading = getLatencyReading(latencyCounter.value, playbackRate.value, isLive.value);
 	const { delay, speed, quality } = reading;
 	const hint = `Latency: ${quality}` + (speed ? `\nPlayback speed: ${speed}\nClick to jump to live.` : "");
@@ -45,7 +51,12 @@ export function LatencyComponent({ click, latencyCounter, isLive, playbackRate }
 	return (
 		<TooltipComponent content={hint} position="bottom">
 			<LatencyButton type="button" onClick={click} disabled={!speed} aria-label={label}>
-				<LatencyReadout {...reading} />
+				<LatencyReadout
+					reading={reading}
+					latency={latencyCounter.value}
+					rate={playbackRate.value}
+					target={catchUpTarget()}
+				/>
 			</LatencyButton>
 		</TooltipComponent>
 	);

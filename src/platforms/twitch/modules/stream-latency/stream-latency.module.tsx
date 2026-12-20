@@ -59,6 +59,7 @@ export default class StreamLatencyModule extends TwitchModule {
 					isLive={this.isLiveState}
 					latencyCounter={this.latencyCounter}
 					playbackRate={this.playbackRate}
+					catchUpTarget={() => this.settings().streamLatencyReducerMinThreshold}
 					click={this.resetPlayer.bind(this)}
 				/>,
 				element,

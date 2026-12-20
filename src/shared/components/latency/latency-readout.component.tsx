@@ -1,11 +1,12 @@
-import type { LatencyReading } from "$types/shared/components/latency.component.types.ts";
+import type { LatencyReading, LatencyReadoutProps } from "$types/shared/components/latency.component.types.ts";
+import { useEffect, useRef, useState } from "preact/hooks";
 import styled from "styled-components";
 
 export function getLatencyReading(latency: number, rate: number, live = true): LatencyReading {
 	if (!live) return { delay: "Offline", speed: "", quality: "Stream offline" };
 	if (!Number.isFinite(latency) || latency < 0) return { delay: "—", speed: "", quality: "Unavailable" };
 
-	const seconds = latency.toFixed(2);
+	const seconds = latency.toFixed(1);
 	return {
 		delay: `${seconds}s`,
 		speed: `×${(Number.isFinite(rate) && rate > 0 ? rate : 1).toFixed(2)}`,
@@ -13,41 +14,67 @@ export function getLatencyReading(latency: number, rate: number, live = true): L
 	};
 }
 
-export function LatencyReadout({ delay, speed, quality }: LatencyReading) {
-	const showSpeed = speed && speed !== "×1.00";
+export function getCatchUpProgress(peak: number, latency: number, target: number) {
+	if (!(peak > target)) return 1;
+	return Math.min(1, Math.max(0, (peak - latency) / (peak - target)));
+}
+
+export function updateCatchUpPeak(peak: number, wasCatching: boolean, catching: boolean, latency: number) {
+	if (!catching) return 0;
+	return wasCatching ? Math.max(peak, latency) : latency;
+}
+
+export function LatencyReadout({ reading, latency, rate, target = 3 }: LatencyReadoutProps) {
+	const catching = reading.speed !== "" && rate > 1;
+	const ring = useRef<SVGSVGElement>(null);
+	const [track, setTrack] = useState({ peak: 0, catching: false, settled: 0 });
+	const peak = updateCatchUpPeak(track.peak, track.catching, catching, latency);
+	if (peak !== track.peak || catching !== track.catching) {
+		setTrack({ peak, catching, settled: track.settled + (track.catching && !catching ? 1 : 0) });
+	}
+	const progress = catching ? getCatchUpProgress(peak, latency, target) : 1;
+
+	useEffect(() => {
+		if (!track.settled || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		ring.current?.animate([{ transform: "scale(1)" }, { transform: "scale(1.4)" }, { transform: "scale(1)" }], {
+			duration: 450,
+			delay: 300,
+			easing: "cubic-bezier(0.3, 1.5, 0.5, 1)",
+		});
+	}, [track.settled]);
+
 	return (
-		<Reading data-quality={quality} data-normal={!showSpeed ? "" : undefined}>
-			<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-				<rect x="1" y="8" width="3.3" height="6" rx="1.1" />
-				<rect x="6.3" y="5" width="3.3" height="9" rx="1.1" />
-				<rect x="11.6" y="2" width="3.3" height="12" rx="1.1" />
+		<Reading data-quality={reading.quality}>
+			<svg ref={ring} viewBox="0 0 16 16" aria-hidden="true">
+				<g transform="rotate(-90 8 8)">
+					<circle className="track" cx="8" cy="8" r="6.6" />
+					<circle
+						className="fill"
+						cx="8"
+						cy="8"
+						r="6.6"
+						pathLength="100"
+						style={{ strokeDasharray: `${progress * 100} 100`, strokeOpacity: progress > 0.005 ? 1 : 0 }}
+					/>
+				</g>
+				<circle className="core" cx="8" cy="8" r="2.6" />
 			</svg>
-			<span>{delay}</span>
-			<PlaybackRate aria-hidden="true">{showSpeed ? speed : ""}</PlaybackRate>
+			<span>{reading.delay}</span>
 		</Reading>
 	);
 }
-
-const PlaybackRate = styled.span`
-	width: 26px;
-	font-size: 9px;
-	font-weight: 550;
-	color: #d1d1d8;
-	text-align: center;
-
-	html.tw-root--theme-light & {
-		color: #494954;
-	}
-`;
 
 const Reading = styled.span`
 	--signal-low: #53dc91;
 	--signal-moderate: #ffd05e;
 	--signal-high: #ff7581;
 	--signal-idle: #6b6b74;
+	--signal-track: rgb(255 255 255 / 20%);
+	--signal: var(--signal-idle);
+	position: relative;
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	padding: 0 16px;
 	font-size: 12px;
 	font-weight: 650;
 	font-variant-numeric: tabular-nums;
@@ -59,35 +86,50 @@ const Reading = styled.span`
 		--signal-moderate: #885b00;
 		--signal-high: #c3243c;
 		--signal-idle: #90909b;
+		--signal-track: rgb(0 0 0 / 16%);
 	}
 
-	rect {
-		fill: var(--signal-idle);
+	&[data-quality="Low"] {
+		--signal: var(--signal-low);
 	}
-	&[data-quality="Low"] rect {
-		fill: var(--signal-low);
+	&[data-quality="Moderate"] {
+		--signal: var(--signal-moderate);
 	}
-	&[data-quality="Moderate"] rect:nth-child(-n + 2) {
-		fill: var(--signal-moderate);
-	}
-	&[data-quality="High"] rect:first-child {
-		fill: var(--signal-high);
+	&[data-quality="High"] {
+		--signal: var(--signal-high);
 	}
 
-	&[data-normal] {
-		transform: translateX(16px);
+	svg {
+		position: absolute;
+		top: 50%;
+		left: 0;
+		width: 10px;
+		height: 10px;
+		margin-top: -5px;
+		overflow: visible;
+		fill: none;
+		stroke-width: 2.4;
 	}
-	&[data-normal] ${PlaybackRate} {
-		opacity: 0;
+	.track {
+		stroke: var(--signal-track);
+	}
+	.fill {
+		stroke: var(--signal);
+		stroke-linecap: round;
+	}
+	.core {
+		fill: var(--signal);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		transition: transform 260ms cubic-bezier(0.22, 0.7, 0.25, 1);
-		${PlaybackRate} {
-			transition: opacity 160ms ease-out;
+		.fill {
+			transition:
+				stroke-dasharray 0.9s cubic-bezier(0.33, 1, 0.68, 1),
+				stroke-opacity 0.2s,
+				stroke 0.22s ease-out;
 		}
-		rect {
-			transition: fill 220ms ease-out;
+		.core {
+			transition: fill 0.22s ease-out;
 		}
 	}
 `;
