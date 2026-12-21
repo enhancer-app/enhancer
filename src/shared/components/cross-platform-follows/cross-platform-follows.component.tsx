@@ -494,7 +494,12 @@ function ChannelRow({
 			$live={channel.live}
 			$wentLive={wentLive > 0}
 		>
-			<Avatar $host={host} $live={channel.live} $stale={!!channel.stale}>
+			<Avatar
+				$host={host}
+				$live={channel.live}
+				$stale={!!channel.stale}
+				$ring={channel.platform === "twitch" && !channel.linked ? PLATFORM_COLORS.twitch : "#53fc18"}
+			>
 				{channel.avatarUrl ? <img src={channel.avatarUrl} alt="" loading="lazy" /> : <AvatarFallback />}
 				{compact && channel.live && host !== "kick" && <CompactLiveDot $host={host} $stale={!!channel.stale} />}
 				<PlatformDot
@@ -770,18 +775,18 @@ const Row = styled.a<HostProps & { $compact: boolean; $live: boolean; $wentLive:
 		`}
 `;
 
-const Avatar = styled.div<HostProps & { $live: boolean; $stale: boolean }>`
+const Avatar = styled.div<HostProps & { $live: boolean; $stale: boolean; $ring: string }>`
 	position: relative;
 	flex-shrink: 0;
 	width: ${({ $host }) => ($host === "kick" ? "36px" : "30px")};
 	height: ${({ $host }) => ($host === "kick" ? "36px" : "30px")};
 
-	${({ $host, $live, $stale }) =>
+	${({ $host, $live, $stale, $ring }) =>
 		$host === "kick" &&
 		css`
 			box-sizing: border-box;
 			padding: 1px;
-			border: 1px solid ${!$live ? "transparent" : $stale ? "#8a8a8a" : "#53fc18"};
+			border: 1px solid ${!$live ? "transparent" : $stale ? "#8a8a8a" : $ring};
 			border-radius: 50%;
 		`}
 

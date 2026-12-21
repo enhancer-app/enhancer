@@ -4,15 +4,19 @@ import type { ExtensionBrowser, ExtensionChannel } from "./src/types/shared/exte
 export const CHANNELS = {
 	stable: {
 		name: "Enhancer",
+		description:
+			"Your Twitch and Kick follows in one place. Better chat, less stream delay, a chatters counter and more.",
 		geckoId: "{09b8dba2-ae33-4bea-8bf1-d85e50691408}",
 		chromeId: "knaodoefkjbgmmilogebghadhmnphjih",
 	},
 	canary: {
 		name: "Enhancer Canary",
+		description:
+			"Try new Enhancer features for Twitch and Kick before they reach the stable release. Help us test what's coming next.",
 		geckoId: "{e3cd2c48-15da-4b9f-b5a1-10f867857b5a}",
 		chromeId: "lppdfejgfeffohjlllmkahfkoplnpmai",
 	},
-} satisfies Record<ExtensionChannel, { name: string; geckoId: string; chromeId: string }>;
+} satisfies Record<ExtensionChannel, { name: string; description: string; geckoId: string; chromeId: string }>;
 
 // Public key only: pins unpacked development builds to fpakolililnggchpbledojdijcogodgb for the login redirect.
 const DEVELOPMENT_KEY =
@@ -43,7 +47,7 @@ export function getManifest(
 	return {
 		manifest_version: 3,
 		name,
-		description: "Free, open-source features for Twitch and Kick: one follow list, emote bar, chatters count, stream delay and more.",
+		description: CHANNELS[channel].description,
 		version,
 		...(channel === "canary" && { version_name: `${version} Canary${commit ? ` (${commit})` : ""}` }),
 		permissions: ["storage", "unlimitedStorage", "identity"],
