@@ -84,6 +84,10 @@ const Reading = styled.span`
 	line-height: 16px;
 	white-space: nowrap;
 
+	& > span {
+		text-box: trim-both cap alphabetic;
+	}
+
 	html.tw-root--theme-light & {
 		--signal-low: #087343;
 		--signal-moderate: #885b00;
