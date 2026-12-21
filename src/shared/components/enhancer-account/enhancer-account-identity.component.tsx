@@ -52,19 +52,19 @@ const AvatarWrap = styled.span<{ $accent: boolean }>`
 
 const Pip = styled.span`
 	position: absolute;
-	right: -3px;
-	bottom: -3px;
+	right: -2px;
+	bottom: -2px;
 	display: grid;
 	place-items: center;
-	width: 18px;
-	height: 18px;
-	border-radius: 5px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
 	background: var(--settings-rail);
 
 	img {
-		width: 14px;
-		height: 14px;
-		border-radius: 3px;
+		width: 12px;
+		height: 12px;
+		object-fit: contain;
 	}
 `;
 

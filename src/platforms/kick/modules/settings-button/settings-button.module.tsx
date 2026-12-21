@@ -48,6 +48,7 @@ export default class SettingsButtonModule extends KickModule {
 		const wrappers = this.commonUtils().createEmptyElements(this.getId(), menus, "span");
 		wrappers.forEach((element) => {
 			element.style.order = "-1";
+			element.style.display = "flex";
 			render(
 				<TooltipComponent content={`Open ${EXTENSION_NAME} settings`} position="bottom">
 					<SettingsButtonComponent
