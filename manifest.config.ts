@@ -4,15 +4,23 @@ import type { ExtensionBrowser, ExtensionChannel } from "./src/types/shared/exte
 export const CHANNELS = {
 	stable: {
 		name: "Enhancer",
+		description:
+			"Your Twitch and Kick follows in one place. Better chat, less stream delay, a chatters counter and more.",
 		geckoId: "{09b8dba2-ae33-4bea-8bf1-d85e50691408}",
 		chromeId: "knaodoefkjbgmmilogebghadhmnphjih",
 	},
 	canary: {
 		name: "Enhancer Canary",
+		description:
+			"Try new Enhancer features for Twitch and Kick before they reach the stable release. Help us test what's coming next.",
 		geckoId: "{e3cd2c48-15da-4b9f-b5a1-10f867857b5a}",
 		chromeId: "lppdfejgfeffohjlllmkahfkoplnpmai",
 	},
-} satisfies Record<ExtensionChannel, { name: string; geckoId: string; chromeId: string }>;
+} satisfies Record<ExtensionChannel, { name: string; description: string; geckoId: string; chromeId: string }>;
+
+// Public key only: pins unpacked development builds to fpakolililnggchpbledojdijcogodgb for the login redirect.
+const DEVELOPMENT_KEY =
+	"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApteFpShUwTMS6HyJFGUEj1NUiiOqy//kb+edGjrFXAR+5ClUJHOdLhmBS1xNcABEKDhyJkgAzp/OY3bnn6U2WLGEgxHPZztydqhCOdWLKsj3gBbToGp/85Be5OGT75ioSZbKOKfOcy52kvZBEvgNtq5f76Qy/wIS+y1yDd1WwRdNGx3izQlWk9syqR5moK5Evec2knYaZo9E6TqVE3HhIODY0AZZ0jTyvQE5ytcNQ3idxyyv5lGYuZsJfrMxNg5z2HwWi6baGrGyHBw/NcU2BNhNMWvmM2ZZ+kc1v5/kKGlCSqmzsAzUdbvrHmh5vSKpcZP0hLMGK5Dpldymtf/NPwIDAQAB";
 
 export function getChannel(): ExtensionChannel {
 	const channel = process.env.CHANNEL ?? "stable";
@@ -39,15 +47,22 @@ export function getManifest(
 	return {
 		manifest_version: 3,
 		name,
-		description: "Enhancer is open-sourced and free extension, which adds what is missing on streaming platforms.",
+		description: CHANNELS[channel].description,
 		version,
 		...(channel === "canary" && { version_name: `${version} Canary${commit ? ` (${commit})` : ""}` }),
-		permissions: ["storage", "unlimitedStorage"],
+		permissions: ["storage", "unlimitedStorage", "identity"],
+		...(isDevelopment && { key: DEVELOPMENT_KEY }),
 		action: {
-			default_icon: "assets/enhancer/logo-128.png",
+			default_icon: {
+				"16": "assets/enhancer/icon-16.png",
+				"32": "assets/enhancer/icon-32.png",
+			},
 		},
 		icons: {
-			"128": "assets/enhancer/logo-128.png",
+			"16": "assets/enhancer/icon-16.png",
+			"32": "assets/enhancer/icon-32.png",
+			"48": "assets/enhancer/icon-48.png",
+			"128": "assets/enhancer/icon-128.png",
 		},
 		content_scripts: [
 			{
@@ -68,13 +83,12 @@ export function getManifest(
 				resources: [
 					"index.js",
 					"index.js.map",
+					"home.html",
+					"account.html",
 					"inject.js.map",
-					"twitch.constants.js",
-					"kick.constants.js",
+					"chunks/*.js",
 					"assets/enhancer/*.svg",
 					"assets/enhancer/*.png",
-					"assets/brands/*.svg",
-					"assets/brands/*.png",
 					"assets/settings/*.svg",
 					"assets/settings/*.png",
 					"assets/modules/*.png",

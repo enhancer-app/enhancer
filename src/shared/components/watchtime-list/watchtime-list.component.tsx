@@ -1,3 +1,4 @@
+import { accentAlpha } from "$shared/theme/accent.ts";
 import { Logger } from "$shared/logger/logger.ts";
 import type WorkerService from "$shared/worker/worker.service.ts";
 import type { CommonEvents } from "$types/platforms/common.events.ts";
@@ -49,7 +50,7 @@ const ActionText = styled.span`
 	transition: color 0.15s ease;
 
 	${TitleSection}:hover & {
-		color: #9147ff;
+		color: var(--settings-accent-text);
 	}
 `;
 
@@ -63,7 +64,7 @@ const Chevron = styled.span<{ $expanded: boolean }>`
 	transform: rotate(${(props) => (props.$expanded ? "180deg" : "0deg")});
 
 	${TitleSection}:hover & {
-		color: #9147ff;
+		color: var(--settings-accent-text);
 	}
 `;
 
@@ -89,8 +90,8 @@ const ExportButton = styled.button`
 		background 0.15s ease;
 
 	&:hover:not(:disabled) {
-		border-color: #9147ff;
-		color: #9147ff;
+		border-color: var(--settings-accent);
+		color: var(--settings-accent-text);
 		background: var(--settings-control-hover);
 	}
 
@@ -128,7 +129,7 @@ const TableHeaderRow = styled.tr`
 const TableHeaderCell = styled.th`
 	padding: 12px 16px;
 	text-align: left;
-	color: #9147ff;
+	color: var(--settings-accent-text);
 	font-size: 11px;
 	font-weight: 600;
 	text-transform: uppercase;
@@ -147,7 +148,7 @@ const TableRow = styled.tr`
 	transition: background 0.15s ease;
 
 	&:hover {
-		background: rgba(145, 71, 255, 0.05);
+		background: ${accentAlpha(0.05)};
 	}
 
 	&:last-child {
@@ -173,7 +174,7 @@ const UsernameCell = styled(TableCell)`
 `;
 
 const UsernameLink = styled.a`
-	color: #9147ff !important;
+	color: var(--settings-accent-text) !important;
 	text-decoration: none;
 	transition: color 0.15s ease;
 
@@ -206,8 +207,8 @@ const PageButton = styled.button`
 		background 0.15s ease;
 
 	&:hover:not(:disabled) {
-		border-color: #9147ff;
-		color: #9147ff;
+		border-color: var(--settings-accent);
+		color: var(--settings-accent-text);
 		background: var(--settings-control-hover);
 	}
 

@@ -13,7 +13,8 @@ export type KickSettings = {
 	chatBadgesEnabled: boolean;
 	chatNicknameCustomizationEnabled: boolean;
 	loadAdditionalFonts: boolean;
-	chatMessageMenuEnabled: boolean;
+	messageMenuEnabled: boolean;
+	chatMessageGroupingEnabled: boolean;
 	quickAccessLinks: QuickAccessLink[];
 	streamLatencyEnabled: boolean;
 	streamLatencyReducerEnabled: boolean;
@@ -27,6 +28,7 @@ export type KickSettings = {
 	xayoWatchtimeEnabled: boolean;
 	xayoWatchtimePeriod: XayoWatchtimePeriod;
 	channelSection: boolean;
+	performancePatchesEnabled: boolean;
 	_disableExtensionOnDashboard: boolean;
 };
 
