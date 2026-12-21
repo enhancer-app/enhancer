@@ -202,9 +202,9 @@ const NavCount = styled.span`
 
 const RailFooter = styled.div`
 	display: flex;
-	align-items: flex-start;
+	align-items: center;
 	flex-shrink: 0;
-	gap: 9px;
+	gap: 10px;
 	margin-top: 6px;
 	padding: 12px 8px 0;
 	border-top: 1px solid var(--settings-divider);
@@ -213,25 +213,22 @@ const RailFooter = styled.div`
 const FooterLogo = styled.img`
 	display: block;
 	flex-shrink: 0;
-	width: 14px;
-	height: 14px;
-	margin: 4px 3px 0;
+	width: 20px;
+	height: 20px;
+	margin-left: 2px;
 `;
 
 const FooterText = styled.div`
 	display: flex;
 	flex: 1;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	column-gap: 8px;
+	flex-direction: column;
 	min-width: 0;
 `;
 
 const FooterName = styled.span`
 	max-width: 100%;
 	overflow: hidden;
-	line-height: 20px;
+	line-height: 17px;
 	font-size: 13px;
 	font-weight: 600;
 	letter-spacing: -0.01em;
@@ -244,9 +241,9 @@ const FooterVersion = styled.span`
 	min-width: 0;
 	max-width: 100%;
 	overflow: hidden;
-	line-height: 18px;
-	font-family: ${MONO};
-	font-size: 12px;
+	line-height: 15px;
+	font-size: 11.5px;
+	font-variant-numeric: tabular-nums;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--settings-text-faint);

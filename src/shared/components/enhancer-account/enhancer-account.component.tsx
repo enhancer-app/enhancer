@@ -9,6 +9,8 @@ import {
 	sortChatAccounts,
 	toggleSlotBadge,
 } from "$shared/enhancer-account/badge-slots.ts";
+import { PlatformIcon } from "$shared/components/cross-platform-follows/platform.shared.tsx";
+import { DiscordIcon } from "$shared/components/settings/about.component.tsx";
 import { ChatStyleCard } from "$shared/components/enhancer-account/chat-style.component.tsx";
 import { LegalAcceptanceScreen } from "$shared/components/enhancer-account/legal-acceptance.component.tsx";
 import { ENHANCER_ENDPOINTS } from "$shared/enhancer-environment.ts";
@@ -25,11 +27,12 @@ import styled from "styled-components";
 
 const DOCUMENTS_URL = "https://documents.enhancer.at/dashboard";
 
-const PLATFORM_COLORS: Record<string, { background: string; color: string }> = {
-	TWITCH: { background: "#9147ff", color: "#ffffff" },
-	KICK: { background: "#53fc18", color: "#000000" },
-	DISCORD: { background: "#5865f2", color: "#ffffff" },
-};
+function ProviderIcon({ provider }: { provider: string }) {
+	if (provider === "TWITCH" || provider === "KICK")
+		return <PlatformIcon platform={provider === "KICK" ? "kick" : "twitch"} size={12} />;
+	if (provider === "DISCORD") return <DiscordMark>{DiscordIcon}</DiscordMark>;
+	return null;
+}
 
 const Container = styled.div`
 	width: 100%;
@@ -108,16 +111,32 @@ const Chips = styled.div`
 	gap: 6px;
 `;
 
-const Chip = styled.span<{ $background: string; $color: string }>`
+const Chip = styled.span`
 	display: inline-flex;
 	align-items: center;
-	height: 22px;
-	padding: 0 8px;
-	border-radius: 6px;
-	font-size: 11px;
-	font-weight: 600;
-	background: ${({ $background }) => $background};
-	color: ${({ $color }) => $color};
+	gap: 6px;
+	height: 24px;
+	padding: 0 9px 0 8px;
+	border-radius: 7px;
+	font-size: 12px;
+	font-weight: 500;
+	background: var(--settings-surface-raised);
+	box-shadow: inset 0 0 0 1px var(--settings-border);
+	color: var(--settings-text-secondary);
+
+	svg {
+		flex-shrink: 0;
+	}
+`;
+
+const DiscordMark = styled.span`
+	display: inline-flex;
+	color: #5865f2;
+
+	svg {
+		width: 13px;
+		height: 13px;
+	}
 `;
 
 const Heading = styled.div`
@@ -343,13 +362,6 @@ const AccountTab = styled.button<{ $active: boolean }>`
 	&:hover {
 		color: var(--settings-text-primary);
 	}
-`;
-
-const PlatformDot = styled.span<{ $color: string }>`
-	width: 8px;
-	height: 8px;
-	border-radius: 2px;
-	background: ${({ $color }) => $color};
 `;
 
 const AccountPage = styled.div`
@@ -736,21 +748,12 @@ export function EnhancerAccountComponent({ workerService, platform, logoUrl }: E
 						</RowTitle>
 						{profile && profile.identities.length > 0 && (
 							<Chips>
-								{profile.identities.map((identity) => {
-									const colors = PLATFORM_COLORS[identity.provider] ?? {
-										background: "var(--settings-control-hover)",
-										color: "var(--settings-text)",
-									};
-									return (
-										<Chip
-											key={`${identity.provider}:${identity.providerUsername ?? ""}`}
-											$background={colors.background}
-											$color={colors.color}
-										>
-											{formatProvider(identity.provider)}
-										</Chip>
-									);
-								})}
+								{profile.identities.map((identity) => (
+									<Chip key={`${identity.provider}:${identity.providerUsername ?? ""}`}>
+										<ProviderIcon provider={identity.provider} />
+										{formatProvider(identity.provider)}
+									</Chip>
+								))}
 							</Chips>
 						)}
 						{error && <Muted $error>{error}</Muted>}
@@ -782,8 +785,7 @@ export function EnhancerAccountComponent({ workerService, platform, logoUrl }: E
 									setQuery("");
 								}}
 							>
-								<PlatformDot $color={PLATFORM_COLORS[item.platform]?.background ?? "var(--settings-text-muted)"} />@
-								{item.login}
+								<PlatformIcon platform={item.platform === "KICK" ? "kick" : "twitch"} size={12} />@{item.login}
 							</AccountTab>
 						))}
 					</AccountTabs>

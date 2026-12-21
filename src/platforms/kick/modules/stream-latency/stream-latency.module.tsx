@@ -80,6 +80,7 @@ export default class StreamLatencyModule extends KickModule {
 						isLive={this.isLiveState}
 						latencyCounter={this.latencyCounter}
 						playbackRate={this.playbackRate}
+						catchUpTarget={() => this.settings().streamLatencyReducerMinThreshold}
 						click={this.resetPlayer.bind(this)}
 					/>,
 					this.getLatencyContainer(chatTitle),
