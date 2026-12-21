@@ -50,22 +50,15 @@ const AvatarWrap = styled.span<{ $accent: boolean }>`
 	}
 `;
 
-const Pip = styled.span`
+const Pip = styled.img`
 	position: absolute;
-	right: -2px;
-	bottom: -2px;
-	display: grid;
-	place-items: center;
+	right: -3px;
+	bottom: -3px;
 	width: 16px;
 	height: 16px;
-	border-radius: 50%;
-	background: var(--settings-rail);
-
-	img {
-		width: 12px;
-		height: 12px;
-		object-fit: contain;
-	}
+	border-radius: 4px;
+	box-shadow: 0 0 0 2px var(--settings-rail);
+	object-fit: cover;
 `;
 
 const Who = styled.span`
@@ -177,11 +170,7 @@ export function EnhancerAccountIdentity({
 		<IdentityButton type="button" $active={active} aria-current={active ? "page" : undefined} onClick={onSelect}>
 			<AvatarWrap $accent>
 				{card.avatarUrl ? <img className="avatar" src={card.avatarUrl} alt="" /> : displayName?.charAt(0).toUpperCase()}
-				{badgeImage && (
-					<Pip>
-						<img src={badgeImage} alt="" />
-					</Pip>
-				)}
+				{badgeImage && <Pip src={badgeImage} alt="" />}
 			</AvatarWrap>
 			<Who>
 				{displayName ? <Name>{displayName}</Name> : <SkeletonLine $width={110} />}
