@@ -18,8 +18,6 @@ export function getLatencyReading(latency: number, rate: number, live = true): L
 	};
 }
 
-export const LATENCY_RING_OFFSET = "-8px";
-
 export function getCatchUpProgress(peak: number, latency: number, target: number) {
 	if (!(peak > target)) return 1;
 	return Math.min(1, Math.max(0, (peak - latency) / (peak - target)));
