@@ -68,7 +68,14 @@ test.each([
 		firstChild: { firstChild: nested },
 	};
 
-	new ChatNicknameCustomizationHelper().applyGlowEffect(username as unknown as HTMLElement, messageColor);
+	const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+	Object.defineProperty(globalThis, "document", { configurable: true, value: { getElementById: () => ({}) } });
+	try {
+		new ChatNicknameCustomizationHelper().applyGlowEffect(username as unknown as HTMLElement, messageColor);
+	} finally {
+		if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
+		else Reflect.deleteProperty(globalThis, "document");
+	}
 
 	expect(properties.get("--enhancer-nickname-glow")).toBe(expected);
 	expect(username.dataset.enhancerNicknameGlow).toBe("");

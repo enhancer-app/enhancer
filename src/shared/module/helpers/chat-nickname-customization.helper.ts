@@ -1,4 +1,9 @@
 import { mountNicknameTooltip } from "$shared/components/nickname-tooltip/nickname-tooltip.component.tsx";
+import {
+	mountPaintGlowFilter,
+	PAINT_DETECTION_ANIMATION,
+	PAINT_GLOW_FILTER_ID,
+} from "$shared/components/paint-glow-filter/paint-glow-filter.component.tsx";
 import { realNameLabel } from "$shared/utils/nickname.utils.ts";
 
 const PAINTED = ':is([data-seventv-painted-text="true"], [seventv-paint-id])';
@@ -12,11 +17,13 @@ export class ChatNicknameCustomizationHelper {
 			text-shadow: var(--enhancer-nickname-glow) 0 0 10px;
 		}
 		${GLOW}${PAINTED}, ${GLOW} ${PAINTED} {
-			animation: enhancer-nickname-glow 0s forwards;
-			animation-composition: add;
+			animation: ${PAINT_DETECTION_ANIMATION} 0s;
 		}
-		@keyframes enhancer-nickname-glow {
-			to { filter: drop-shadow(0 0 5px var(--enhancer-nickname-glow)); }
+		${PAINTED}[data-enhancer-paint-glow] {
+			filter: var(--enhancer-paint-filter) url("#${PAINT_GLOW_FILTER_ID}") !important;
+		}
+		@keyframes ${PAINT_DETECTION_ANIMATION} {
+			to { --enhancer-paint-detected: 1; }
 		}
 	`;
 
@@ -50,6 +57,7 @@ export class ChatNicknameCustomizationHelper {
 		const color = usernameElement.style.color || nestedElement?.style?.color || fallbackColor || "white";
 		usernameElement.style.setProperty("--enhancer-nickname-glow", color);
 		usernameElement.dataset.enhancerNicknameGlow = "";
+		mountPaintGlowFilter();
 	}
 
 	applyCustomFont(usernameElement: HTMLElement, customFont: string, defaultFont: string): void {
