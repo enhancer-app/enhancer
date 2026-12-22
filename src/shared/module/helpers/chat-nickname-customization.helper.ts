@@ -22,9 +22,10 @@ export class ChatNicknameCustomizationHelper {
 
 	applyNickname(usernameElement: HTMLElement, nickname: string, displayName: string): void {
 		const texts = this.findTextNodes(usernameElement);
+		const name = displayName.trim().toLowerCase();
 		const target =
-			texts.find((text) => text.data.trim() === displayName) ??
-			texts.find((text) => text.data.trim() !== "") ??
+			texts.find((text) => text.data.trim().toLowerCase() === name) ??
+			texts.find((text) => !["", "@"].includes(text.data.trim())) ??
 			texts[0];
 		if (!target) {
 			usernameElement.textContent = nickname;

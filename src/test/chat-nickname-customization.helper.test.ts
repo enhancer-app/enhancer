@@ -44,3 +44,32 @@ test("falls back to the visible text when it differs from the display name", () 
 
 	expect([padding.data, name.data]).toEqual(["", "Custom"]);
 });
+
+test("does not put the nickname in the 7TV @ prefix when the name differs", () => {
+	const at = text("@");
+	const name = text("renamed");
+	const login = text(" (viewer)");
+
+	applyNickname(element(element(element(at), element(name), element(login))), "Custom", "Viewer");
+
+	expect([at.data, name.data, login.data]).toEqual(["", "Custom", ""]);
+});
+
+test.each([
+	["own color", "red", { style: { color: "green" } }, "blue", "red"],
+	["nested color", "", { style: { color: "green" } }, "blue", "green"],
+	["message color when 7TV starts with a comment node", "", comment(), "blue", "blue"],
+	["white without any color", "", null, undefined, "white"],
+])("glow uses the %s", (_name, ownColor, nested, messageColor, expected) => {
+	const properties = new Map<string, string>();
+	const username = {
+		style: { color: ownColor, setProperty: (key: string, value: string) => properties.set(key, value) },
+		dataset: {} as DOMStringMap,
+		firstChild: { firstChild: nested },
+	};
+
+	new ChatNicknameCustomizationHelper().applyGlowEffect(username as unknown as HTMLElement, messageColor);
+
+	expect(properties.get("--enhancer-nickname-glow")).toBe(expected);
+	expect(username.dataset.enhancerNicknameGlow).toBe("");
+});
