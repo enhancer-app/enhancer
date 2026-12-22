@@ -28,7 +28,7 @@ function PaintGlowFilterComponent() {
 	);
 }
 
-function handlePaintDetected({ animationName, target }: AnimationEvent): void {
+export function handlePaintDetected({ animationName, target }: AnimationEvent): void {
 	if (animationName !== PAINT_DETECTION_ANIMATION || !(target instanceof HTMLElement)) return;
 	delete target.dataset.enhancerPaintGlow;
 	const paintFilter = getComputedStyle(target).filter;
