@@ -33,6 +33,7 @@ export default class EmoteBarModule extends TwitchModule {
 	private readonly storage = new EmoteBarStorage();
 	private readonly entries = signal<EmoteBarEntry[]>([]);
 	private readonly catalogSignal = signal<EmoteCatalog | null>(null);
+	private readonly sendOnClick = signal(false);
 	private readonly processedMessages = new Set<string>();
 	private catalog: EmoteBarCatalog | null = null;
 	private catalogTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -62,15 +63,26 @@ export default class EmoteBarModule extends TwitchModule {
 				event: "twitch:chatMessage",
 				callback: this.handleMessage.bind(this),
 			},
+			{
+				type: "event",
+				key: "emote-bar-settings-refresh",
+				event: "extension:settings-refresh",
+				callback: this.refreshSettings.bind(this),
+			},
 		],
 		enabled: () => this.settings().emoteBarEnabled,
 	};
 
 	initialize() {
+		this.refreshSettings();
 		this.catalog = new EmoteBarCatalog(this.emotesApi(), this.logger);
 		this.storage.onChange(() => {
 			if (this.channelId) this.entries.value = this.storage.getEntries(this.channelId);
 		});
+	}
+
+	private refreshSettings() {
+		this.sendOnClick.value = this.settings().emoteBarSendOnClick;
 	}
 
 	private run(elements: Element[]) {
@@ -86,6 +98,7 @@ export default class EmoteBarModule extends TwitchModule {
 				<EmoteBarComponent
 					entries={this.entries}
 					catalog={this.catalogSignal}
+					sendOnClick={this.sendOnClick}
 					onInsert={(name) => this.twitchUtils().addTextToChatInput(name)}
 					onSend={(name) => this.sendEmote(name)}
 					onRemove={(name) => this.updateEntries((entries) => entries.filter((entry) => entry.name !== name))}

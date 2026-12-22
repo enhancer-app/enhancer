@@ -11,13 +11,24 @@ export function isMacPlatform(platform = globalThis.navigator?.platform ?? ""): 
 	return /Mac|iPhone|iPad|iPod/i.test(platform);
 }
 
-export function getEmoteClickAction(event: EmoteBarPointerEvent, isMac: boolean): EmoteBarClickAction {
-	if (event.type === "contextmenu") return isMac && event.ctrlKey ? "send" : "remove";
+export function getEmoteClickAction(
+	event: EmoteBarPointerEvent,
+	isMac: boolean,
+	sendOnClick = false,
+): EmoteBarClickAction {
+	const plainAction = sendOnClick ? "send" : "insert";
+	const modifierAction = sendOnClick ? "insert" : "send";
+	if (event.type === "contextmenu") return isMac && event.ctrlKey ? modifierAction : "remove";
 	if (isMac) {
-		if (event.metaKey) return "send";
-		return event.ctrlKey ? "none" : "insert";
+		if (event.metaKey) return modifierAction;
+		return event.ctrlKey ? "none" : plainAction;
 	}
-	return event.ctrlKey ? "send" : "insert";
+	return event.ctrlKey ? modifierAction : plainAction;
+}
+
+export function getEmoteClickHint(isMac: boolean, sendOnClick: boolean): string {
+	const modifier = isMac ? "Cmd" : "Ctrl";
+	return sendOnClick ? `Click to send, ${modifier}+Click to insert` : `${modifier}+Click to send`;
 }
 
 export function condenseWhitespace(message: string): string {

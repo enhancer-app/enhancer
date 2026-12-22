@@ -9,10 +9,9 @@ import type {
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import styled from "styled-components";
 import { EMOTE_BAR_RECENT_WINDOW, selectVisible } from "./emote-bar.frecency.ts";
-import { getEmoteClickAction, isMacPlatform } from "./emote-bar.send.ts";
+import { getEmoteClickAction, getEmoteClickHint, isMacPlatform } from "./emote-bar.send.ts";
 
 const IS_MAC = isMacPlatform();
-const SEND_HINT = IS_MAC ? "Cmd+Click to send" : "Ctrl+Click to send";
 const EMOTE_HEIGHT = 24;
 const BUTTON_HEIGHT = 30;
 const MAX_RATIO = 3;
@@ -32,7 +31,15 @@ function isAvailable(entry: EmoteBarEntry, catalog: EmoteCatalog | null): boolea
 	return catalog.names.get(entry.provider)?.has(entry.name) ?? true;
 }
 
-export function EmoteBarComponent({ entries, catalog, onInsert, onSend, onRemove, onRatio }: EmoteBarProps) {
+export function EmoteBarComponent({
+	entries,
+	catalog,
+	sendOnClick,
+	onInsert,
+	onSend,
+	onRemove,
+	onRatio,
+}: EmoteBarProps) {
 	const ref = useRef<HTMLDivElement>(null);
 	const [width, setWidth] = useState(0);
 	const [hovered, setHovered] = useState(false);
@@ -41,6 +48,7 @@ export function EmoteBarComponent({ entries, catalog, onInsert, onSend, onRemove
 	const [removal, setRemoval] = useState<EmoteBarRemoval | null>(null);
 	const currentEntries = entries.value;
 	const currentCatalog = catalog.value;
+	const clickHint = getEmoteClickHint(IS_MAC, sendOnClick.value);
 
 	useEffect(() => {
 		if (!ref.current) return;
@@ -117,13 +125,15 @@ export function EmoteBarComponent({ entries, catalog, onInsert, onSend, onRemove
 						type="button"
 						$removal={removalState}
 						title={
-							removalState === "none" ? `${entry.name} (${SEND_HINT})` : `${entry.name} (right-click again to remove)`
+							removalState === "none" ? `${entry.name} (${clickHint})` : `${entry.name} (right-click again to remove)`
 						}
 						aria-label={entry.name}
-						onClick={(event) => handleAction(entry.name, getEmoteClickAction(event, IS_MAC), removalState)}
+						onClick={(event) =>
+							handleAction(entry.name, getEmoteClickAction(event, IS_MAC, sendOnClick.value), removalState)
+						}
 						onContextMenu={(event) => {
 							event.preventDefault();
-							handleAction(entry.name, getEmoteClickAction(event, IS_MAC), removalState);
+							handleAction(entry.name, getEmoteClickAction(event, IS_MAC, sendOnClick.value), removalState);
 						}}
 					>
 						<img

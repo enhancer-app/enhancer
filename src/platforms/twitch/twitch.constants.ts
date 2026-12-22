@@ -17,6 +17,7 @@ export const TWITCH_DEFAULT_SETTINGS: TwitchSettings = {
 	chatJoinLeaveShowLeaves: true,
 	chatJoinLeaveShowNames: false,
 	emoteBarEnabled: false,
+	emoteBarSendOnClick: false,
 	chatMentionSoundSource: "",
 	chatMentionSoundFile: "",
 	chatMentionSoundFileName: "",
