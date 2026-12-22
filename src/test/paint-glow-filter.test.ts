@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import {
+	handlePaintChanged,
 	handlePaintDetected,
 	PAINT_DETECTION_ANIMATION,
 	PAINT_GLOW_FILTER_ID,
@@ -23,6 +24,10 @@ class FakeElement {
 
 function detect(target: FakeElement, animationName = PAINT_DETECTION_ANIMATION) {
 	handlePaintDetected({ animationName, target } as unknown as AnimationEvent);
+}
+
+function change(target: FakeElement, propertyName = "background-image") {
+	handlePaintChanged({ propertyName, target } as unknown as TransitionEvent);
 }
 
 beforeEach(() => {
@@ -53,7 +58,7 @@ test("does not stack the glow when the paint is replaced", () => {
 	detect(element);
 
 	element.paintFilter = "drop-shadow(blue 0px 0px 2px)";
-	detect(element);
+	change(element);
 
 	expect(element.filter).toBe('drop-shadow(blue 0px 0px 2px) url("#enhancer-paint-glow")');
 });
@@ -70,6 +75,14 @@ test("ignores other animations on the page", () => {
 	const element = new FakeElement("none");
 
 	detect(element, "fade-in");
+
+	expect(element.dataset).toEqual({});
+});
+
+test("ignores background transitions on elements without the paint glow", () => {
+	const element = new FakeElement("none");
+
+	change(element);
 
 	expect(element.dataset).toEqual({});
 });
