@@ -21,6 +21,10 @@ export default class ChatNicknameCustomizationModule extends TwitchModule {
 
 	private static DEFAULT_FONT = "var(--font-base)";
 
+	initialize() {
+		this.commonUtils().createGlobalStyle(ChatNicknameCustomizationHelper.GLOW_STYLES);
+	}
+
 	private async handleMessage({ message, element }: TwitchChatMessageEvent) {
 		if (!(await this.isModuleEnabled())) return;
 		const usernameElement =
@@ -33,7 +37,11 @@ export default class ChatNicknameCustomizationModule extends TwitchModule {
 		if (!userCustomization) return;
 
 		if (userCustomization.customNickname) {
-			usernameElement.textContent = userCustomization.customNickname;
+			this.chatNicknameCustomizationHelper.applyNickname(
+				usernameElement,
+				userCustomization.customNickname,
+				message.user.userDisplayName,
+			);
 			this.chatNicknameCustomizationHelper.applyRealName(
 				usernameElement,
 				message.user.userDisplayName,
@@ -42,7 +50,7 @@ export default class ChatNicknameCustomizationModule extends TwitchModule {
 		}
 
 		if (userCustomization.hasGlow) {
-			this.applyGlow(usernameElement, message.user.color);
+			this.chatNicknameCustomizationHelper.applyGlowEffect(usernameElement, message.user.color);
 		}
 		if (userCustomization.customFont) {
 			this.chatNicknameCustomizationHelper.applyCustomFont(
@@ -51,20 +59,5 @@ export default class ChatNicknameCustomizationModule extends TwitchModule {
 				ChatNicknameCustomizationModule.DEFAULT_FONT,
 			);
 		}
-	}
-
-	private applyGlow(usernameElement: HTMLElement, userMessageColor: string | undefined) {
-		let color: string;
-		try {
-			color =
-				usernameElement.style.color ||
-				(usernameElement.firstChild?.firstChild &&
-					(usernameElement.firstChild.firstChild as HTMLElement).style.color) ||
-				userMessageColor ||
-				"white";
-		} catch {
-			color = userMessageColor || "white";
-		}
-		this.chatNicknameCustomizationHelper.applyGlowEffect(usernameElement, color);
 	}
 }
