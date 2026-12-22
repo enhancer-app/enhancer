@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { ChatNicknameCustomizationHelper } from "$shared/module/helpers/chat-nickname-customization.helper.ts";
+
+(globalThis as { __channel__?: string }).__channel__ = "canary";
+const { ChatNicknameCustomizationHelper } =
+	await import("$shared/module/helpers/chat-nickname-customization.helper.ts");
+delete (globalThis as { __channel__?: string }).__channel__;
 
 const text = (data: string) => ({ nodeType: 3, data, childNodes: [] });
 const element = (...childNodes: object[]) => ({ nodeType: 1, childNodes });
