@@ -13,12 +13,16 @@ const { default: TwitchHover } =
 	await import("$twitch/modules/cross-platform-follows/sidebar-channel-hover.module.tsx");
 delete (globalThis as { __channel__?: string }).__channel__;
 
-const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+const originalGlobals = (["document", "MutationObserver"] as const).map(
+	(name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
+);
 
 afterEach(() => {
 	jest.restoreAllMocks();
-	if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
-	else Reflect.deleteProperty(globalThis, "document");
+	for (const [name, descriptor] of originalGlobals) {
+		if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+		else Reflect.deleteProperty(globalThis, name);
+	}
 });
 
 class SidebarElement {
@@ -66,13 +70,32 @@ for (const [platform, Follows, Hover] of [
 		following.querySelector = (selector) =>
 			selector.includes(platform === "Kick" ? "sidebar-following-channel" : "followed-channel");
 		toggle.querySelector = (selector) => selector.includes("sidebar-show-more-following");
+		const body = new SidebarElement();
+		let describedRow: string | null = null;
+		const observers = new Set<() => void>();
+		Object.defineProperty(globalThis, "MutationObserver", {
+			configurable: true,
+			value: class {
+				constructor(private readonly callback: () => void) {}
+				observe = () => observers.add(this.callback);
+				disconnect = () => observers.delete(this.callback);
+			},
+		});
+		const describeRow = (testId: string | null) => {
+			describedRow = testId;
+			observers.forEach((notify) => notify());
+		};
 		const sidebarSelector = platform === "Kick" ? "#sidebar-wrapper" : "#side-nav";
 		const sectionsSelector = platform === "Kick" ? "#sidebar-wrapper section" : "#side-nav .side-nav-section";
 		Object.defineProperty(globalThis, "document", {
 			configurable: true,
 			value: {
-				body: new SidebarElement(),
+				body,
 				createElement: () => new SidebarElement(),
+				querySelector: (selector: string) =>
+					describedRow && selector.includes(`"${describedRow}"`) && selector.includes("[aria-describedby]")
+						? new SidebarElement()
+						: null,
 				querySelectorAll: (selector: string) => {
 					if (selector === sidebarSelector) return [sidebar];
 					if (selector === sectionsSelector) return [following];
@@ -104,7 +127,7 @@ for (const [platform, Follows, Hover] of [
 			scan();
 		};
 		scan();
-		return { mounted, following, toggle, setDisplay, scan };
+		return { mounted, following, toggle, setDisplay, scan, body, describeRow };
 	}
 
 	test(`${platform} restores native channel previews on the same sidebar after toggling merged follows`, async () => {
@@ -130,5 +153,24 @@ for (const [platform, Follows, Hover] of [
 		check(false);
 		setDisplay(true);
 		check(true);
+	});
+
+	if (platform !== "Kick") continue;
+
+	test("Kick hides its native card only while a covered sidebar row shows one", async () => {
+		const { body, describeRow, setDisplay } = await setup();
+		const hidden = () => body.hasAttribute("data-enhancer-hide-native-card");
+		expect(hidden()).toBe(false);
+		describeRow("sidebar-recommended-channel");
+		expect(hidden()).toBe(true);
+		describeRow("sidebar-similar-channel");
+		expect(hidden()).toBe(true);
+		describeRow("sidebar-following-channel");
+		expect(hidden()).toBe(false);
+		describeRow("sidebar-recommended-channel");
+		setDisplay(false);
+		expect(hidden()).toBe(false);
+		describeRow("sidebar-recommended-channel");
+		expect(hidden()).toBe(false);
 	});
 }
