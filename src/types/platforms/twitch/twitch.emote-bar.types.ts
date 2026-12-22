@@ -50,6 +50,7 @@ export type EmoteBarSentMessage = {
 export type EmoteBarProps = {
 	entries: Signal<EmoteBarEntry[]>;
 	catalog: Signal<EmoteCatalog | null>;
+	sendOnClick: Signal<boolean>;
 	onInsert: (name: string) => void;
 	onSend: (name: string) => void;
 	onRemove: (name: string) => void;

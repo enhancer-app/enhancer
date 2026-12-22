@@ -9,6 +9,7 @@ import { render } from "preact";
 const ROW_SELECTOR =
 	'#sidebar-wrapper a:is([data-testid^="sidebar-recommended-channel"], [data-testid^="sidebar-similar-channel"])';
 const NATIVE_TOOLTIP = '[data-radix-popper-content-wrapper], [data-slot="hover-card-positioner"]';
+const HIDE_NATIVE_ATTRIBUTE = "data-enhancer-hide-native-card";
 
 export default class SidebarChannelHoverModule extends KickModule {
 	readonly config: KickModuleConfig = {
@@ -31,10 +32,12 @@ export default class SidebarChannelHoverModule extends KickModule {
 	};
 
 	private container: HTMLElement | null = null;
+	private describedRowObserver: MutationObserver | null = null;
 
 	initialize(): void {
+		// A body:has() rule here restyles the whole page on every DOM change once a row was hovered.
 		this.commonUtils().createGlobalStyle(
-			`body:has(#${this.getId()}):has(${ROW_SELECTOR}[aria-describedby]) :is([data-radix-popper-content-wrapper]:has([role="tooltip"]), [data-slot="hover-card-positioner"]) { display: none !important; }`,
+			`[${HIDE_NATIVE_ATTRIBUTE}] :is([data-radix-popper-content-wrapper]:has([role="tooltip"]), [data-slot="hover-card-positioner"]) { display: none !important; }`,
 		);
 	}
 
@@ -43,6 +46,9 @@ export default class SidebarChannelHoverModule extends KickModule {
 		this.container = document.createElement("div");
 		this.container.id = this.getId();
 		document.body.append(this.container);
+		this.describedRowObserver = new MutationObserver(() => this.toggleNativeCard());
+		this.describedRowObserver.observe(document.body, { subtree: true, attributeFilter: ["aria-describedby"] });
+		this.toggleNativeCard();
 		render(
 			<SidebarChannelHoverComponent
 				rowSelector={ROW_SELECTOR}
@@ -56,8 +62,16 @@ export default class SidebarChannelHoverModule extends KickModule {
 	private resolvePreviewUrl = async (platform: PlatformType, login: string) =>
 		(await this.workerService().send("getStreamPlaybackUrl", { platform, login }))?.url ?? null;
 
+	private toggleNativeCard(): void {
+		const described = document.querySelector(`${ROW_SELECTOR}[aria-describedby]`);
+		document.body.toggleAttribute(HIDE_NATIVE_ATTRIBUTE, !!described);
+	}
+
 	private unmount(): void {
 		if (!this.container) return;
+		this.describedRowObserver?.disconnect();
+		this.describedRowObserver = null;
+		document.body.removeAttribute(HIDE_NATIVE_ATTRIBUTE);
 		render(null, this.container);
 		this.container.remove();
 		this.container = null;

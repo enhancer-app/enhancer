@@ -4,6 +4,7 @@ import {
 	EMOTE_BAR_DUPLICATE_SUFFIX,
 	EMOTE_BAR_DUPLICATE_WINDOW,
 	getEmoteClickAction,
+	getEmoteClickHint,
 	isMacPlatform,
 } from "$twitch/modules/emote-bar/emote-bar.send.ts";
 
@@ -57,6 +58,29 @@ describe("getEmoteClickAction", () => {
 		expect(getEmoteClickAction(click({ ctrlKey: true }), true)).toBe("none");
 		expect(getEmoteClickAction(click({}, "contextmenu"), true)).toBe("remove");
 		expect(getEmoteClickAction(click(), true)).toBe("insert");
+	});
+
+	test("swaps click and Ctrl+Click on Windows and Linux when sending on click", () => {
+		expect(getEmoteClickAction(click(), false, true)).toBe("send");
+		expect(getEmoteClickAction(click({ ctrlKey: true }), false, true)).toBe("insert");
+		expect(getEmoteClickAction(click({ metaKey: true }), false, true)).toBe("send");
+		expect(getEmoteClickAction(click({}, "contextmenu"), false, true)).toBe("remove");
+		expect(getEmoteClickAction(click({ ctrlKey: true }, "contextmenu"), false, true)).toBe("remove");
+	});
+
+	test("inserts once on Cmd+Click and Ctrl+Click on macOS when sending on click", () => {
+		expect(getEmoteClickAction(click(), true, true)).toBe("send");
+		expect(getEmoteClickAction(click({ metaKey: true }), true, true)).toBe("insert");
+		expect(getEmoteClickAction(click({ ctrlKey: true }, "contextmenu"), true, true)).toBe("insert");
+		expect(getEmoteClickAction(click({ ctrlKey: true }), true, true)).toBe("none");
+		expect(getEmoteClickAction(click({}, "contextmenu"), true, true)).toBe("remove");
+	});
+
+	test("describes the active click behavior for each platform", () => {
+		expect(getEmoteClickHint(false, false)).toBe("Ctrl+Click to send");
+		expect(getEmoteClickHint(true, false)).toBe("Cmd+Click to send");
+		expect(getEmoteClickHint(false, true)).toBe("Click to send, Ctrl+Click to insert");
+		expect(getEmoteClickHint(true, true)).toBe("Click to send, Cmd+Click to insert");
 	});
 
 	test("detects Apple platforms", () => {
