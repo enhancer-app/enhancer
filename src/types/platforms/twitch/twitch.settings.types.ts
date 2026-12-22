@@ -19,6 +19,7 @@ export type TwitchSettings = {
 	chatJoinLeaveShowLeaves: boolean;
 	chatJoinLeaveShowNames: boolean;
 	emoteBarEnabled: boolean;
+	emoteBarSendOnClick: boolean;
 	/**
 	 * @deprecated Use chatMentionSoundFile instead. This field is kept for backward compatibility only.
 	 */
