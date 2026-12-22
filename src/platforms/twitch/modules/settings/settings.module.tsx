@@ -283,7 +283,7 @@ export default class SettingsModule extends TwitchModule {
 				hint: "When on, Ctrl+Click inserts the emote instead.",
 				type: "toggle",
 				categoryId: CATEGORY.EMOTES,
-				tags: ["venniak"],
+				tags: ["veniakk"],
 				dependsOn: { key: "emoteBarEnabled" },
 			},
 			{
