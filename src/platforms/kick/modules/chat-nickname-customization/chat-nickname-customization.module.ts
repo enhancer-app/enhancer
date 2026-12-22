@@ -1,6 +1,6 @@
 import KickModule from "$kick/kick.module.ts";
 import { ChatNicknameCustomizationHelper } from "$shared/module/helpers/chat-nickname-customization.helper.ts";
-import type { KickChatMessageData, KickChatMessageEvent } from "$types/platforms/kick/kick.events.types.ts";
+import type { KickChatMessageEvent } from "$types/platforms/kick/kick.events.types.ts";
 import type { KickModuleConfig } from "$types/shared/module/module.types.ts";
 
 export default class ChatNicknameCustomizationModule extends KickModule {
@@ -21,6 +21,10 @@ export default class ChatNicknameCustomizationModule extends KickModule {
 
 	private static DEFAULT_FONT = "Inter, Inter Fallback";
 
+	initialize() {
+		this.commonUtils().createGlobalStyle(ChatNicknameCustomizationHelper.GLOW_STYLES);
+	}
+
 	private async handleMessage({ message, element }: KickChatMessageEvent) {
 		if (!(await this.isModuleEnabled())) return;
 		const usernameElements = [
@@ -36,7 +40,11 @@ export default class ChatNicknameCustomizationModule extends KickModule {
 		usernameElements.forEach((usernameElement) => {
 			usernameElement.dataset.enhancerUsername = message.sender.slug.toLowerCase();
 			if (userCustomization.customNickname) {
-				usernameElement.innerText = userCustomization.customNickname;
+				this.chatNicknameCustomizationHelper.applyNickname(
+					usernameElement,
+					userCustomization.customNickname,
+					message.sender.username,
+				);
 				this.chatNicknameCustomizationHelper.applyRealName(
 					usernameElement,
 					message.sender.username,
@@ -44,7 +52,7 @@ export default class ChatNicknameCustomizationModule extends KickModule {
 				);
 			}
 			if (userCustomization.hasGlow) {
-				this.applyGlowEffect(usernameElement, message);
+				this.chatNicknameCustomizationHelper.applyGlowEffect(usernameElement, message.sender.identity.color);
 			}
 			if (userCustomization.customFont) {
 				this.chatNicknameCustomizationHelper.applyCustomFont(
@@ -54,14 +62,5 @@ export default class ChatNicknameCustomizationModule extends KickModule {
 				);
 			}
 		});
-	}
-
-	private applyGlowEffect(usernameElement: HTMLElement, messageData: KickChatMessageData) {
-		const color =
-			usernameElement.style.color ||
-			(usernameElement.firstChild?.firstChild && (usernameElement.firstChild.firstChild as HTMLElement).style.color) ||
-			messageData.sender.identity.color ||
-			"white";
-		this.chatNicknameCustomizationHelper.applyGlowEffect(usernameElement, color);
 	}
 }
