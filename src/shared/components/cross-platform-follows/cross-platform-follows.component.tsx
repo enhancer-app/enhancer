@@ -12,6 +12,7 @@ import {
 	PLATFORM_URLS,
 } from "$shared/components/cross-platform-follows/platform.shared.tsx";
 import { filterFollowsByPlatform } from "$shared/utils/follows-filter.utils.ts";
+import { isSidebarPreviewEnabled } from "$shared/utils/follows-preview.utils.ts";
 import { PlatformFilterComponent } from "$shared/components/platform-filter/platform-filter.component.tsx";
 import { filterFollowsBySearch } from "$shared/utils/follows-search.utils.ts";
 import { SortMenuComponent } from "$shared/components/sort-menu/sort-menu.component.tsx";
@@ -61,6 +62,9 @@ export function CrossPlatformFollowsComponent({
 	platformFilter: savedPlatformFilter,
 	onPlatformFilterChange,
 	onNavigate,
+	hidePlatformDotsEnabled,
+	previewEnabled,
+	crossPlatformPreviewEnabled,
 }: CrossPlatformFollowsComponentProps) {
 	const linksTransport = useMemo<ChannelLinksTransport>(
 		() => ({
@@ -398,6 +402,13 @@ export function CrossPlatformFollowsComponent({
 						host={hostPlatform}
 						compact={compact}
 						now={now}
+						hidePlatformDotsEnabled={hidePlatformDotsEnabled}
+						previewEnabled={isSidebarPreviewEnabled(
+							hostPlatform,
+							channel.platform,
+							previewEnabled,
+							crossPlatformPreviewEnabled,
+						)}
 						onTogglePin={pinsEnabled ? togglePin : undefined}
 						onContextMenu={compact ? undefined : openMenu}
 						onNavigate={onNavigate}
@@ -449,6 +460,8 @@ function ChannelRow({
 	host,
 	compact,
 	now,
+	hidePlatformDotsEnabled,
+	previewEnabled,
 	onTogglePin,
 	onContextMenu,
 	onNavigate,
@@ -462,7 +475,14 @@ function ChannelRow({
 		: channel.lastLiveAt
 			? `Live ${formatAgo(channel.lastLiveAt, now)}`
 			: "Offline";
-	const tooltip = <ChannelTooltipContent channel={channel} now={now} resolvePreviewUrl={resolvePreviewUrl} />;
+	const tooltip = (
+		<ChannelTooltipContent
+			channel={channel}
+			now={now}
+			previewEnabled={previewEnabled}
+			resolvePreviewUrl={resolvePreviewUrl}
+		/>
+	);
 
 	const handleClick = (event: MouseEvent) => {
 		if (channel.platform !== host || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -502,14 +522,16 @@ function ChannelRow({
 			>
 				{channel.avatarUrl ? <img src={channel.avatarUrl} alt="" loading="lazy" /> : <AvatarFallback />}
 				{compact && channel.live && host !== "kick" && <CompactLiveDot $host={host} $stale={!!channel.stale} />}
-				<PlatformDot
-					$host={host}
-					$platform={channel.platform}
-					$linked={!!channel.linked}
-					title={channel.linked ? "Linked Twitch and Kick channels" : PLATFORM_NAMES[channel.platform]}
-				>
-					{channel.linked && <LinkedPlatformIcon />}
-				</PlatformDot>
+				{!hidePlatformDotsEnabled && (
+					<PlatformDot
+						$host={host}
+						$platform={channel.platform}
+						$linked={!!channel.linked}
+						title={channel.linked ? "Linked Twitch and Kick channels" : PLATFORM_NAMES[channel.platform]}
+					>
+						{channel.linked && <LinkedPlatformIcon />}
+					</PlatformDot>
+				)}
 				{!compact && onTogglePin && (
 					<PinButton
 						role="button"

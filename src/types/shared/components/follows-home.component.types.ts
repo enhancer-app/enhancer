@@ -16,6 +16,7 @@ export type FollowsHomeSnapshots = Partial<Record<PlatformType, CrossPlatformFol
 export interface FollowsHomeTileProps {
 	channel: FollowsHomeChannel;
 	now: number;
+	hidePlatformDotsEnabled: boolean;
 	onNavigate: (url: string, event: MouseEvent) => void;
 	onTogglePin?: (channel: FollowsHomeChannel) => void;
 	onContextMenu: (event: MouseEvent, channel: FollowsHomeChannel) => void;

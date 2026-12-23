@@ -114,6 +114,7 @@ export function FollowsHomeComponent() {
 	const [filter, setFilter] = useState<FollowsPlatformFilter>("all");
 	const [sort, setSort] = useState<FollowsHomeSort>("recommended");
 	const [pinsEnabled, setPinsEnabled] = useState(true);
+	const [hidePlatformDotsEnabled, setHidePlatformDotsEnabled] = useState(true);
 
 	useEffect(() => {
 		const applySettings = (settings: GlobalSettings | undefined) => {
@@ -121,6 +122,7 @@ export function FollowsHomeComponent() {
 			setPinsEnabled(settings.pinnedStreamersEnabled);
 			setSort(parseFollowsSort(settings.followsSort));
 			setFilter(settings.followsPlatformFilter);
+			setHidePlatformDotsEnabled(settings.crossPlatformFollowsHidePlatformDotsEnabled);
 		};
 		chrome.runtime
 			.sendMessage({ action: "getGlobalSettings", payload: {} })
@@ -358,6 +360,7 @@ export function FollowsHomeComponent() {
 							key={getFollowEntryKey(channel)}
 							channel={channel}
 							now={now}
+							hidePlatformDotsEnabled={hidePlatformDotsEnabled}
 							onNavigate={handleNavigate}
 							onTogglePin={pinsEnabled ? handleTogglePin : undefined}
 							onContextMenu={openMenu}
@@ -389,15 +392,17 @@ export function FollowsHomeComponent() {
 								>
 									<OfflineAvatar>
 										{channel.avatarUrl && <img src={channel.avatarUrl} alt="" />}
-										<AvatarPlatformDot
-											$platform={channel.platform}
-											$linked={!!channel.linked}
-											$size={12}
-											$border="var(--page-background)"
-											title={channel.linked ? "Linked Twitch and Kick channels" : PLATFORM_NAMES[channel.platform]}
-										>
-											{channel.linked && <LinkedPlatformIcon />}
-										</AvatarPlatformDot>
+										{!hidePlatformDotsEnabled && (
+											<AvatarPlatformDot
+												$platform={channel.platform}
+												$linked={!!channel.linked}
+												$size={12}
+												$border="var(--page-background)"
+												title={channel.linked ? "Linked Twitch and Kick channels" : PLATFORM_NAMES[channel.platform]}
+											>
+												{channel.linked && <LinkedPlatformIcon />}
+											</AvatarPlatformDot>
+										)}
 									</OfflineAvatar>
 									<OfflineText>
 										<OfflineName>

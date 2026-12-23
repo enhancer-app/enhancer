@@ -53,6 +53,7 @@ function useRefreshedThumbnail(src: string | null, version: number | null, image
 export function FollowsHomeTileComponent({
 	channel,
 	now,
+	hidePlatformDotsEnabled,
 	onNavigate,
 	onTogglePin,
 	onContextMenu,
@@ -161,15 +162,17 @@ export function FollowsHomeTileComponent({
 					<Avatar href={url} target="_top" onClick={(event) => onNavigate(url, event)} tabIndex={-1}>
 						{channel.avatarUrl ? <img src={channel.avatarUrl} alt="" /> : <span>{channel.displayName[0]}</span>}
 					</Avatar>
-					<AvatarPlatformDot
-						$platform={channel.platform}
-						$linked={!!channel.linked}
-						$size={14}
-						$border="var(--page-background)"
-						title={channel.linked ? "Linked Twitch and Kick channels" : PLATFORM_NAMES[channel.platform]}
-					>
-						{channel.linked && <LinkedPlatformIcon />}
-					</AvatarPlatformDot>
+					{!hidePlatformDotsEnabled && (
+						<AvatarPlatformDot
+							$platform={channel.platform}
+							$linked={!!channel.linked}
+							$size={14}
+							$border="var(--page-background)"
+							title={channel.linked ? "Linked Twitch and Kick channels" : PLATFORM_NAMES[channel.platform]}
+						>
+							{channel.linked && <LinkedPlatformIcon />}
+						</AvatarPlatformDot>
+					)}
 				</AvatarWrap>
 				<Text>
 					<Title>

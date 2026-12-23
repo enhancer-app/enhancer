@@ -7,6 +7,11 @@ import type {
 export type GlobalSettings = {
 	crossPlatformFollowsSyncEnabled: boolean;
 	crossPlatformFollowsDisplayEnabled: boolean;
+	crossPlatformFollowsPreviewTwitchEnabled: boolean;
+	crossPlatformFollowsPreviewKickEnabled: boolean;
+	crossPlatformFollowsPreviewKickOnTwitchEnabled: boolean;
+	crossPlatformFollowsPreviewTwitchOnKickEnabled: boolean;
+	crossPlatformFollowsHidePlatformDotsEnabled: boolean;
 	followsHomeEnabled: boolean;
 	pinnedStreamersEnabled: boolean;
 	followsSort: FollowsSortOrder;

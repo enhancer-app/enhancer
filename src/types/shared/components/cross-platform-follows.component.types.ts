@@ -16,6 +16,9 @@ export type CrossPlatformFollowsComponentProps = {
 	platformFilter: FollowsPlatformFilter;
 	onPlatformFilterChange: (filter: FollowsPlatformFilter) => void;
 	onNavigate: (url: string) => void;
+	hidePlatformDotsEnabled: boolean;
+	previewEnabled: boolean;
+	crossPlatformPreviewEnabled: boolean;
 };
 
 export type SidebarChannel = CrossPlatformChannel & {
@@ -52,6 +55,7 @@ export type LinkChannelDialogProps = {
 export type ChannelTooltipContentProps = {
 	channel: SidebarChannel;
 	now: number;
+	previewEnabled: boolean;
 	resolvePreviewUrl: (platform: PlatformType, login: string) => Promise<string | null>;
 };
 
@@ -66,6 +70,8 @@ export type SidebarChannelRowProps = {
 	host: PlatformType;
 	compact: boolean;
 	now: number;
+	hidePlatformDotsEnabled: boolean;
+	previewEnabled: boolean;
 	onTogglePin?: (channel: SidebarChannel) => void;
 	onContextMenu?: (event: MouseEvent, channel: SidebarChannel) => void;
 	onNavigate: (url: string) => void;

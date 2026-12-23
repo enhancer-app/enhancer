@@ -34,6 +34,9 @@ export default class CrossPlatformFollowsModule extends KickModule {
 	private pinsEnabled: boolean | undefined;
 	private sort: FollowsSortOrder | undefined;
 	private platformFilter: FollowsPlatformFilter | undefined;
+	private hidePlatformDotsEnabled: boolean | undefined;
+	private previewEnabled: boolean | undefined;
+	private crossPlatformPreviewEnabled: boolean | undefined;
 	private native: Element[] = [];
 
 	initialize(): void {
@@ -71,19 +74,28 @@ export default class CrossPlatformFollowsModule extends KickModule {
 			pinnedStreamersEnabled: pinsEnabled,
 			followsSort: sort,
 			followsPlatformFilter: platformFilter,
+			crossPlatformFollowsHidePlatformDotsEnabled: hidePlatformDotsEnabled,
+			crossPlatformFollowsPreviewKickEnabled: previewEnabled,
+			crossPlatformFollowsPreviewTwitchOnKickEnabled: crossPlatformPreviewEnabled,
 		} = this.globalSettings();
 		if (
 			!this.container ||
 			(title === this.title &&
 				pinsEnabled === this.pinsEnabled &&
 				sort === this.sort &&
-				platformFilter === this.platformFilter)
+				platformFilter === this.platformFilter &&
+				hidePlatformDotsEnabled === this.hidePlatformDotsEnabled &&
+				previewEnabled === this.previewEnabled &&
+				crossPlatformPreviewEnabled === this.crossPlatformPreviewEnabled)
 		)
 			return;
 		this.title = title;
 		this.pinsEnabled = pinsEnabled;
 		this.sort = sort;
 		this.platformFilter = platformFilter;
+		this.hidePlatformDotsEnabled = hidePlatformDotsEnabled;
+		this.previewEnabled = previewEnabled;
+		this.crossPlatformPreviewEnabled = crossPlatformPreviewEnabled;
 		render(
 			<CrossPlatformFollowsComponent
 				hostPlatform="kick"
@@ -95,6 +107,9 @@ export default class CrossPlatformFollowsModule extends KickModule {
 				platformFilter={platformFilter}
 				onPlatformFilterChange={(next) => void this.updateGlobalSetting("followsPlatformFilter", next)}
 				onNavigate={(url) => this.kickUtils().navigate(url)}
+				hidePlatformDotsEnabled={hidePlatformDotsEnabled}
+				previewEnabled={previewEnabled}
+				crossPlatformPreviewEnabled={crossPlatformPreviewEnabled}
 			/>,
 			this.container,
 		);

@@ -10,14 +10,14 @@ import type { ChannelTooltipContentProps } from "$types/shared/components/cross-
 import { useState } from "preact/hooks";
 import styled, { keyframes } from "styled-components";
 
-export function ChannelTooltipContent({ channel, now, resolvePreviewUrl }: ChannelTooltipContentProps) {
+export function ChannelTooltipContent({ channel, now, previewEnabled, resolvePreviewUrl }: ChannelTooltipContentProps) {
 	const [previewPlaying, setPreviewPlaying] = useState(false);
 	const [previewFailed, setPreviewFailed] = useState(false);
 	const thumbnail = channel.live ? channelThumbnailUrl(channel.platform, channel, now) : null;
 
 	return (
 		<TooltipContent>
-			{channel.live && (
+			{channel.live && previewEnabled && (
 				<TooltipPreview>
 					{thumbnail && <img src={thumbnail} alt="" />}
 					<StreamPreviewComponent

@@ -3,6 +3,7 @@ import { createNanoEvents } from "nanoevents";
 import * as preact from "preact";
 import EventModuleApplier from "$shared/module/applier/event-module-applier.ts";
 import SelectorModuleApplier from "$shared/module/applier/selector-module-applier.ts";
+import { isSidebarPreviewEnabled } from "$shared/utils/follows-preview.utils.ts";
 
 (globalThis as { __channel__?: string }).__channel__ = "canary";
 const { default: KickFollows } = await import("$kick/modules/cross-platform-follows/cross-platform-follows.module.tsx");
@@ -23,6 +24,15 @@ afterEach(() => {
 		if (descriptor) Object.defineProperty(globalThis, name, descriptor);
 		else Reflect.deleteProperty(globalThis, name);
 	}
+});
+
+test("preview settings distinguish the viewing site and channel platform", () => {
+	expect(isSidebarPreviewEnabled("twitch", "twitch", false, true)).toBe(false);
+	expect(isSidebarPreviewEnabled("twitch", "kick", false, true)).toBe(true);
+	expect(isSidebarPreviewEnabled("kick", "kick", true, true)).toBe(true);
+	expect(isSidebarPreviewEnabled("kick", "twitch", true, true)).toBe(true);
+	expect(isSidebarPreviewEnabled("twitch", "kick", true, false)).toBe(false);
+	expect(isSidebarPreviewEnabled("kick", "twitch", true, false)).toBe(false);
 });
 
 class SidebarElement {
@@ -104,13 +114,28 @@ for (const [platform, Follows, Hover] of [
 			},
 		});
 		const roots = new Set<HTMLElement>();
+		let mergedPreviewEnabled: boolean | undefined;
+		let mergedCrossPreviewEnabled: boolean | undefined;
 		spyOn(preact, "render").mockImplementation((node, root) => {
 			if (node) roots.add(root as HTMLElement);
 			else roots.delete(root as HTMLElement);
+			if ((root as HTMLElement).id === "enhancer-cross-platform-follows" && preact.isValidElement(node)) {
+				const props = node.props as { previewEnabled?: boolean; crossPlatformPreviewEnabled?: boolean };
+				mergedPreviewEnabled = props.previewEnabled;
+				mergedCrossPreviewEnabled = props.crossPlatformPreviewEnabled;
+			}
 		});
 		const mounted = (id: string) => [...roots].filter((root) => root.id === id && root.isConnected);
 		const emitter = createNanoEvents();
-		const settings = { crossPlatformFollowsSyncEnabled: true, crossPlatformFollowsDisplayEnabled: true };
+		const settings = {
+			crossPlatformFollowsSyncEnabled: true,
+			crossPlatformFollowsDisplayEnabled: true,
+			crossPlatformFollowsPreviewTwitchEnabled: true,
+			crossPlatformFollowsPreviewKickEnabled: true,
+			crossPlatformFollowsPreviewKickOnTwitchEnabled: true,
+			crossPlatformFollowsPreviewTwitchOnKickEnabled: true,
+			crossPlatformFollowsHidePlatformDotsEnabled: true,
+		};
 		const unused = {} as never;
 		const cache = { getGlobal: () => settings } as never;
 		const selectors = new SelectorModuleApplier(console as never);
@@ -126,17 +151,57 @@ for (const [platform, Follows, Hover] of [
 			emitter.emit("extension:settings-refresh");
 			scan();
 		};
+		const setPreview = (enabled: boolean) => {
+			if (platform === "Kick") settings.crossPlatformFollowsPreviewKickEnabled = enabled;
+			else settings.crossPlatformFollowsPreviewTwitchEnabled = enabled;
+			emitter.emit("extension:settings-refresh");
+			scan();
+		};
+		const setCrossPreview = (enabled: boolean) => {
+			if (platform === "Kick") settings.crossPlatformFollowsPreviewTwitchOnKickEnabled = enabled;
+			else settings.crossPlatformFollowsPreviewKickOnTwitchEnabled = enabled;
+			emitter.emit("extension:settings-refresh");
+			scan();
+		};
 		scan();
-		return { mounted, following, toggle, setDisplay, scan, body, describeRow };
+		return {
+			mounted,
+			following,
+			toggle,
+			setDisplay,
+			setPreview,
+			setCrossPreview,
+			scan,
+			body,
+			describeRow,
+			mergedPreview: () => mergedPreviewEnabled,
+			mergedCrossPreview: () => mergedCrossPreviewEnabled,
+		};
 	}
 
-	test(`${platform} restores native channel previews on the same sidebar after toggling merged follows`, async () => {
-		const { mounted, setDisplay, scan } = await setup();
+	test(`${platform} toggles native channel previews independently of merged follows`, async () => {
+		const { mounted, setPreview, setCrossPreview, setDisplay, scan, mergedPreview, mergedCrossPreview } = await setup();
+		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(1);
+		expect(mergedPreview()).toBe(true);
+		expect(mergedCrossPreview()).toBe(true);
+		setPreview(false);
+		expect(mounted("enhancer-cross-platform-follows")).toHaveLength(1);
+		expect(mergedPreview()).toBe(false);
+		expect(mergedCrossPreview()).toBe(true);
+		setCrossPreview(false);
+		expect(mergedCrossPreview()).toBe(false);
+		expect(mergedPreview()).toBe(false);
+		setCrossPreview(true);
+		expect(mergedCrossPreview()).toBe(true);
+		setPreview(true);
+		expect(mergedPreview()).toBe(true);
+		setDisplay(false);
+		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(1);
+		setPreview(false);
+		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(0);
+		setPreview(true);
 		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(1);
 		setDisplay(false);
-		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(0);
-		setDisplay(true);
-		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(1);
 		scan();
 		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(1);
 	});
@@ -169,8 +234,8 @@ for (const [platform, Follows, Hover] of [
 		expect(hidden()).toBe(false);
 		describeRow("sidebar-recommended-channel");
 		setDisplay(false);
-		expect(hidden()).toBe(false);
-		describeRow("sidebar-recommended-channel");
+		expect(hidden()).toBe(true);
+		describeRow(null);
 		expect(hidden()).toBe(false);
 	});
 }

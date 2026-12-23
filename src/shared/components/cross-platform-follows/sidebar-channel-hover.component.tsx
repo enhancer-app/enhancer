@@ -59,7 +59,14 @@ export function SidebarChannelHoverComponent({
 			anchor={hover.row}
 			position="right"
 			onClose={close}
-			content={<ChannelTooltipContent channel={hover.channel} now={hover.now} resolvePreviewUrl={resolvePreviewUrl} />}
+			content={
+				<ChannelTooltipContent
+					channel={hover.channel}
+					now={hover.now}
+					previewEnabled={true}
+					resolvePreviewUrl={resolvePreviewUrl}
+				/>
+			}
 		/>
 	);
 }
