@@ -11,7 +11,7 @@ export const GLOBAL_DEFAULT_SETTINGS: GlobalSettings = {
 	crossPlatformFollowsPreviewKickEnabled: true,
 	crossPlatformFollowsPreviewKickOnTwitchEnabled: true,
 	crossPlatformFollowsPreviewTwitchOnKickEnabled: true,
-	crossPlatformFollowsHidePlatformDotsEnabled: true,
+	crossPlatformFollowsHidePlatformDotsEnabled: false,
 	followsHomeEnabled: false,
 	pinnedStreamersEnabled: true,
 	followsSort: "recommended",

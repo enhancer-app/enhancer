@@ -114,7 +114,7 @@ export function FollowsHomeComponent() {
 	const [filter, setFilter] = useState<FollowsPlatformFilter>("all");
 	const [sort, setSort] = useState<FollowsHomeSort>("recommended");
 	const [pinsEnabled, setPinsEnabled] = useState(true);
-	const [hidePlatformDotsEnabled, setHidePlatformDotsEnabled] = useState(true);
+	const [hidePlatformDotsEnabled, setHidePlatformDotsEnabled] = useState(false);
 
 	useEffect(() => {
 		const applySettings = (settings: GlobalSettings | undefined) => {

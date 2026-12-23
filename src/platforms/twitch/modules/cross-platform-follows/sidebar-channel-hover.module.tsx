@@ -74,7 +74,11 @@ export default class SidebarChannelHoverModule extends TwitchModule {
 
 	private isEnabled(): boolean {
 		const settings = this.globalSettings();
-		return settings.crossPlatformFollowsPreviewTwitchEnabled;
+		return (
+			settings.crossPlatformFollowsSyncEnabled &&
+			settings.crossPlatformFollowsDisplayEnabled &&
+			settings.crossPlatformFollowsPreviewTwitchEnabled
+		);
 	}
 }
 

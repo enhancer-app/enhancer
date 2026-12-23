@@ -83,7 +83,11 @@ export default class SidebarChannelHoverModule extends KickModule {
 
 	private isEnabled(): boolean {
 		const settings = this.globalSettings();
-		return settings.crossPlatformFollowsPreviewKickEnabled;
+		return (
+			settings.crossPlatformFollowsSyncEnabled &&
+			settings.crossPlatformFollowsDisplayEnabled &&
+			settings.crossPlatformFollowsPreviewKickEnabled
+		);
 	}
 }
 

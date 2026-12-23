@@ -315,6 +315,7 @@ export function followsSettings<T>(categoryId: string, openConfirmation?: () => 
 			description: "Shows previews for Twitch channels in the Twitch sidebar.",
 			type: "toggle",
 			categoryId,
+			dependsOn: { key: "crossPlatformFollowsSyncEnabled" },
 		},
 		{
 			id: "crossPlatformFollowsPreviewKickOnTwitchEnabled",
@@ -330,6 +331,7 @@ export function followsSettings<T>(categoryId: string, openConfirmation?: () => 
 			description: "Shows previews for Kick channels in the Kick sidebar.",
 			type: "toggle",
 			categoryId,
+			dependsOn: { key: "crossPlatformFollowsSyncEnabled" },
 		},
 		{
 			id: "crossPlatformFollowsPreviewTwitchOnKickEnabled",

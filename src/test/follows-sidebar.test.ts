@@ -195,13 +195,14 @@ for (const [platform, Follows, Hover] of [
 		expect(mergedCrossPreview()).toBe(true);
 		setPreview(true);
 		expect(mergedPreview()).toBe(true);
-		setDisplay(false);
-		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(1);
 		setPreview(false);
 		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(0);
 		setPreview(true);
 		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(1);
 		setDisplay(false);
+		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(0);
+		setDisplay(true);
+		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(1);
 		scan();
 		expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(1);
 	});
@@ -234,8 +235,8 @@ for (const [platform, Follows, Hover] of [
 		expect(hidden()).toBe(false);
 		describeRow("sidebar-recommended-channel");
 		setDisplay(false);
-		expect(hidden()).toBe(true);
-		describeRow(null);
+		expect(hidden()).toBe(false);
+		describeRow("sidebar-recommended-channel");
 		expect(hidden()).toBe(false);
 	});
 }
