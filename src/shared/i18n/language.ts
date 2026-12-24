@@ -3,12 +3,24 @@ import arabic from "./ar.json";
 export type EnhancerLanguage = "en" | "ar";
 
 const translations = arabic as Record<string, string>;
-const ROOT_SELECTOR = '[id^="enhancer-"]';
+export const ROOT_SELECTOR = '[id^="enhancer-"], [class*="enhancer-"]';
+const EXCLUDED_CLASS_PREFIXES = [
+	"enhancer-badges",
+	"enhancer-chat-",
+	"enhancer-giphy-",
+	"enhancer-highlighted-",
+	"enhancer-mention-",
+	"enhancer-message",
+	"enhancer-nickname-",
+	"enhancer-paint-",
+];
 const ATTRIBUTES = ["aria-label", "title", "placeholder"] as const;
 
 let currentLanguage: EnhancerLanguage = "en";
 let observer: MutationObserver | null = null;
 let translating = false;
+let scheduled: ReturnType<typeof setTimeout> | null = null;
+const dirtyRoots = new Set<Element>();
 
 export function isEnhancerLanguage(value: unknown): value is EnhancerLanguage {
 	return value === "en" || value === "ar";
@@ -49,11 +61,23 @@ function translateNode(node: Node): void {
 	for (const child of node.childNodes) translateNode(child);
 }
 
-function translateRoots(): void {
+function isExcluded(element: Element): boolean {
+	for (const className of element.classList ?? []) {
+		if (EXCLUDED_CLASS_PREFIXES.some((prefix) => className.startsWith(prefix))) return true;
+	}
+	return false;
+}
+
+export function findRoots(scope: ParentNode = document): Element[] {
+	const matches = [...scope.querySelectorAll(ROOT_SELECTOR)].filter((element) => !isExcluded(element));
+	return matches.filter((element) => !matches.some((other) => other !== element && other.contains(element)));
+}
+
+function translateRoots(only?: Iterable<Element>): void {
 	if (currentLanguage !== "ar" || translating) return;
 	translating = true;
 	try {
-		const roots = document.querySelectorAll(ROOT_SELECTOR);
+		const roots = only ? [...only].filter((root) => root.isConnected !== false) : findRoots();
 		if (roots.length === 0 && location.protocol === "chrome-extension:") {
 			document.documentElement.setAttribute("dir", "rtl");
 			document.documentElement.setAttribute("lang", "ar");
@@ -74,7 +98,10 @@ export function applyLanguage(language: EnhancerLanguage): void {
 	if (language !== "ar") {
 		observer?.disconnect();
 		observer = null;
-		for (const root of document.querySelectorAll(ROOT_SELECTOR)) {
+		if (scheduled) clearTimeout(scheduled);
+		scheduled = null;
+		dirtyRoots.clear();
+		for (const root of findRoots()) {
 			root.removeAttribute("dir");
 			root.removeAttribute("lang");
 		}
@@ -82,7 +109,25 @@ export function applyLanguage(language: EnhancerLanguage): void {
 	}
 	translateRoots();
 	if (!observer) {
-		observer = new MutationObserver(() => translateRoots());
+		observer = new MutationObserver((mutations) => {
+			for (const mutation of mutations) {
+				const target = mutation.target instanceof Element ? mutation.target : mutation.target.parentElement;
+				const containing = target?.closest(ROOT_SELECTOR);
+				if (containing && !isExcluded(containing)) dirtyRoots.add(containing);
+				for (const node of mutation.addedNodes) {
+					if (!(node instanceof Element)) continue;
+					if (node.matches(ROOT_SELECTOR) && !isExcluded(node)) dirtyRoots.add(node);
+					for (const root of findRoots(node)) dirtyRoots.add(root);
+				}
+			}
+			if (dirtyRoots.size === 0 || scheduled) return;
+			scheduled = setTimeout(() => {
+				scheduled = null;
+				const roots = [...dirtyRoots];
+				dirtyRoots.clear();
+				translateRoots(roots);
+			}, 50);
+		});
 		observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 	}
 }

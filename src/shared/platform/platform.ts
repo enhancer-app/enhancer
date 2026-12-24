@@ -51,10 +51,19 @@ export default abstract class Platform<
 	async start() {
 		await this.workerApi.start();
 		await this.settingsCache.initialize();
-		applyLanguage(this.settingsCache.getGlobal().language);
+		let currentLanguage = this.settingsCache.getGlobal().language;
+		applyLanguage(currentLanguage);
+		this.emitter.on("extension:settings-refresh", () => {
+			const language = this.settingsCache.getGlobal().language;
+			if (language === currentLanguage) return;
+			currentLanguage = language;
+			applyLanguage(language);
+			if (language === "en") window.location.reload();
+		});
 		this.emitter.on(
 			"global:settings:language" as never,
 			((language: "en" | "ar") => {
+				currentLanguage = language;
 				applyLanguage(language);
 				if (language === "en") window.location.reload();
 			}) as never,
