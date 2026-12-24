@@ -1,3 +1,4 @@
+import { applyStoredLanguage } from "$shared/i18n/language.ts";
 import "./consent.css";
 
 import { applyAccentVariables } from "$shared/theme/accent.ts";
@@ -74,3 +75,5 @@ function App() {
 document.documentElement.lang = locale;
 document.title = confirmation?.confirmationTitle ?? "Enhancer";
 render(<App />, document.getElementById("app")!);
+
+void applyStoredLanguage();

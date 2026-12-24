@@ -1,3 +1,4 @@
+import type { EnhancerLanguage } from "$shared/i18n/language.ts";
 import type { EnhancerApiEnvironment } from "$types/shared/enhancer-environment.types.ts";
 import type {
 	FollowsPlatformFilter,
@@ -5,6 +6,7 @@ import type {
 } from "$types/shared/worker/cross-platform-follows-worker.types.ts";
 
 export type GlobalSettings = {
+	language: EnhancerLanguage;
 	crossPlatformFollowsSyncEnabled: boolean;
 	crossPlatformFollowsDisplayEnabled: boolean;
 	followsHomeEnabled: boolean;

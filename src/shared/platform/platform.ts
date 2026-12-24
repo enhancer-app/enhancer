@@ -6,6 +6,7 @@ import EventModuleApplier from "$shared/module/applier/event-module-applier.ts";
 import type ModuleApplier from "$shared/module/applier/module-applier.ts";
 import SelectorModuleApplier from "$shared/module/applier/selector-module-applier.ts";
 import type Module from "$shared/module/module.ts";
+import { applyLanguage } from "$shared/i18n/language.ts";
 import SettingsCache from "$shared/settings/settings.service.ts";
 import StorageRepository from "$shared/storage/storage-repository.ts";
 import UtilsRepository from "$shared/utils/utils.repository.ts";
@@ -50,6 +51,14 @@ export default abstract class Platform<
 	async start() {
 		await this.workerApi.start();
 		await this.settingsCache.initialize();
+		applyLanguage(this.settingsCache.getGlobal().language);
+		this.emitter.on(
+			"global:settings:language" as never,
+			((language: "en" | "ar") => {
+				applyLanguage(language);
+				if (language === "en") window.location.reload();
+			}) as never,
+		);
 		void this.initializeEnhancerApi();
 		await this.initialize();
 		await this.loadModules();

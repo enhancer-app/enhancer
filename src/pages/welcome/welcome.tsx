@@ -1,3 +1,4 @@
+import { applyStoredLanguage } from "$shared/i18n/language.ts";
 import "./welcome.css";
 import "./scenes/scenes.css";
 
@@ -500,3 +501,5 @@ function App() {
 document.documentElement.lang = locale;
 document.title = copy.title;
 render(<App />, document.getElementById("app")!);
+
+void applyStoredLanguage();

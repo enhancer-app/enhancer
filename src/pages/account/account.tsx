@@ -1,3 +1,4 @@
+import { applyStoredLanguage } from "$shared/i18n/language.ts";
 import { EnhancerAccountComponent } from "$shared/components/enhancer-account/enhancer-account.component.tsx";
 import {
 	SETTINGS_DARK_THEME,
@@ -78,3 +79,5 @@ render(
 	</>,
 	document.getElementById("app")!,
 );
+
+void applyStoredLanguage();

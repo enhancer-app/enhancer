@@ -1,3 +1,4 @@
+import { isEnhancerLanguage } from "$shared/i18n/language.ts";
 import { isChangelogId } from "$shared/changelog/changelog.utils.ts";
 import { isEnhancerApiEnvironment } from "$shared/enhancer-environment.ts";
 import { isFollowsPlatformFilter } from "$shared/utils/follows-filter.utils.ts";
@@ -5,6 +6,7 @@ import { FOLLOWS_SORT_ORDERS } from "$shared/utils/follows-sort.utils.ts";
 import type { GlobalSettings } from "$types/shared/settings/global-settings.types.ts";
 
 export const GLOBAL_DEFAULT_SETTINGS: GlobalSettings = {
+	language: "en",
 	crossPlatformFollowsSyncEnabled: false,
 	crossPlatformFollowsDisplayEnabled: true,
 	followsHomeEnabled: false,
@@ -23,6 +25,7 @@ export function isGlobalSettingKey(key: PropertyKey): key is keyof GlobalSetting
 }
 
 function isValidGlobalSetting(key: keyof GlobalSettings, item: unknown): boolean {
+	if (key === "language") return isEnhancerLanguage(item);
 	if (key === "followsSort") return (FOLLOWS_SORT_ORDERS as unknown[]).includes(item);
 	if (key === "followsPlatformFilter") return isFollowsPlatformFilter(item);
 	if (key === "apiEnvironment") return isEnhancerApiEnvironment(item);

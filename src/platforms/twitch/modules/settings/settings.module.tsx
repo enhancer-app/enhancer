@@ -9,6 +9,7 @@ import {
 } from "$shared/module/helpers/enhancer-account-settings.tsx";
 import { ChangelogNotifier } from "$shared/changelog/changelog.notifier.ts";
 import { createChangelogSettings } from "$shared/module/helpers/changelog-settings.tsx";
+import { languageSetting } from "$shared/module/helpers/language-settings.ts";
 import { createOnboardingSettings } from "$shared/module/helpers/onboarding-settings.tsx";
 import { OnboardingNotifier } from "$shared/onboarding/onboarding.notifier.ts";
 import { ExportImportComponent } from "$shared/components/export-import/export-import.component.tsx";
@@ -109,6 +110,7 @@ export default class SettingsModule extends TwitchModule {
 		const enhancerMark = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo-mark.svg");
 
 		this.SETTING_DEFINITIONS = [
+			languageSetting(CATEGORY.GENERAL),
 			...createAccountSettings("twitch", enhancerLogo),
 			{
 				id: "chattersEnabled",
