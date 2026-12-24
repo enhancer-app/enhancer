@@ -10,6 +10,8 @@ test("English is the default language", () => {
 test("Arabic translates known interface text and keeps unknown text", () => {
 	expect(translateText("Settings", "ar")).toBe("الإعدادات");
 	expect(translateText("Something new", "ar")).toBe("Something new");
+	expect(translateText("What's new in 5.5.0", "ar")).toBe("الجديد في 5.5.0");
+	expect(translateText("Live", "ar")).toBe("Live");
 });
 
 test("only supported languages are accepted from stored settings", () => {

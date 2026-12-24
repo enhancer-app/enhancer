@@ -14,12 +14,20 @@ export function isEnhancerLanguage(value: unknown): value is EnhancerLanguage {
 	return value === "en" || value === "ar";
 }
 
+const PATTERNS: Array<[RegExp, string]> = [
+	[/^What's new in (.+)$/, "الجديد في $1"],
+	[/^Nickname must be at most (\d+) characters$/, "يجب ألا يتجاوز الاسم المستعار $1 حرفًا"],
+];
+
 export function translateText(text: string, language: EnhancerLanguage = currentLanguage): string {
 	if (language !== "ar") return text;
 	const trimmed = text.trim();
 	const translated = translations[trimmed];
-	if (!translated) return text;
-	return text.replace(trimmed, translated);
+	if (translated) return text.replace(trimmed, translated);
+	for (const [pattern, replacement] of PATTERNS) {
+		if (pattern.test(trimmed)) return text.replace(trimmed, trimmed.replace(pattern, replacement));
+	}
+	return text;
 }
 
 function translateNode(node: Node): void {
