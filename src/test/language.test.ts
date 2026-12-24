@@ -20,7 +20,7 @@ test("only supported languages are accepted from stored settings", () => {
 	expect(sanitizeGlobalSettings({ language: "fr" })).toEqual({});
 });
 
-test("applyLanguage translates class-based roots and sets RTL", async () => {
+test("applyLanguage translates class-based roots, observer additions and extension pages", async () => {
 	const { applyLanguage } = await import("$shared/i18n/language.ts");
 	class FakeElement {
 		nodeType = 1;
@@ -28,7 +28,10 @@ test("applyLanguage translates class-based roots and sets RTL", async () => {
 		parentElement: FakeElement | null = null;
 		childNodes: any[] = [];
 		attributes = new Map<string, string>();
-		constructor(public classList: string[] = []) {}
+		constructor(
+			public classList: string[] = [],
+			public id = "",
+		) {}
 		getAttribute(name: string) {
 			return this.attributes.get(name) ?? null;
 		}
@@ -38,25 +41,47 @@ test("applyLanguage translates class-based roots and sets RTL", async () => {
 		removeAttribute(name: string) {
 			this.attributes.delete(name);
 		}
-		closest() {
+		matches(selector: string) {
+			return selector.split(",").some((part) => {
+				const trimmed = part.trim();
+				if (trimmed === '[id^="enhancer-"]') return this.id.startsWith("enhancer-");
+				if (trimmed === '[class*="enhancer-"]') return this.classList.some((name) => name.includes("enhancer-"));
+				return this.classList.includes(trimmed.replace(".", ""));
+			});
+		}
+		closest(selector: string) {
+			let current: FakeElement | null = this;
+			while (current) {
+				if (current.matches(selector)) return current;
+				current = current.parentElement;
+			}
 			return null;
 		}
-		contains(other: any) {
-			return this.childNodes.includes(other);
+		contains(other: any): boolean {
+			return this.childNodes.some((child) => child === other || child.contains?.(other));
 		}
-		matches() {
-			return this.classList.some((name) => name.startsWith("enhancer-"));
-		}
-		querySelectorAll() {
-			return [];
+		querySelectorAll(selector: string): FakeElement[] {
+			const found: FakeElement[] = [];
+			for (const child of this.childNodes) {
+				if (!(child instanceof FakeElement)) continue;
+				if (child.matches(selector)) found.push(child);
+				found.push(...child.querySelectorAll(selector));
+			}
+			return found;
 		}
 	}
+	const makeText = (parent: FakeElement, textContent: string) => {
+		const text = { nodeType: 3, textContent, parentElement: parent };
+		parent.childNodes.push(text);
+		return text;
+	};
 	const root = new FakeElement(["enhancer-settings"]);
 	const label = new FakeElement([]);
 	label.parentElement = root;
 	label.attributes.set("aria-label", "Settings");
-	const text = { nodeType: 3, textContent: "Settings", parentElement: root };
-	root.childNodes = [text, label];
+	root.childNodes.push(label);
+	const text = makeText(root, "Settings");
+	let observerCallback: ((mutations: any[]) => void) | null = null;
 	const globals = globalThis as any;
 	const previous = {
 		document: globals.document,
@@ -68,14 +93,20 @@ test("applyLanguage translates class-based roots and sets RTL", async () => {
 	globals.Element = FakeElement;
 	globals.Node = { TEXT_NODE: 3 };
 	globals.MutationObserver = class {
+		constructor(callback: (mutations: any[]) => void) {
+			observerCallback = callback;
+		}
 		observe() {}
 		disconnect() {}
 	};
 	globals.location = { protocol: "https:" };
+	const page = new FakeElement([]);
+	page.childNodes.push(root);
+	root.parentElement = page;
 	globals.document = {
-		body: new FakeElement([]),
+		body: page,
 		documentElement: new FakeElement([]),
-		querySelectorAll: () => [root],
+		querySelectorAll: (selector: string) => page.querySelectorAll(selector),
 	};
 	try {
 		applyLanguage("ar");
@@ -83,8 +114,35 @@ test("applyLanguage translates class-based roots and sets RTL", async () => {
 		expect(label.getAttribute("aria-label")).toBe("الإعدادات");
 		expect(root.getAttribute("dir")).toBe("rtl");
 		expect(root.getAttribute("lang")).toBe("ar");
+		const lateRoot = new FakeElement(["enhancer-watchtime"]);
+		lateRoot.parentElement = page;
+		const lateText = makeText(lateRoot, "Settings");
+		page.childNodes.push(lateRoot);
+		(observerCallback as ((mutations: any[]) => void) | null)?.([{ target: page, addedNodes: [lateRoot] }]);
+		await new Promise((resolve) => setTimeout(resolve, 70));
+		expect(lateText.textContent).toBe("الإعدادات");
+		expect(lateRoot.getAttribute("dir")).toBe("rtl");
 		applyLanguage("en");
 		expect(root.getAttribute("dir")).toBeNull();
+		globals.location = { protocol: "chrome-extension:" };
+		const extensionBody = new FakeElement([]);
+		const extensionPage = new FakeElement([]);
+		extensionPage.childNodes.push(extensionBody);
+		extensionBody.parentElement = extensionPage;
+		globals.document = {
+			body: extensionBody,
+			documentElement: new FakeElement([]),
+			querySelectorAll: (selector: string) => extensionPage.querySelectorAll(selector),
+		};
+		applyLanguage("ar");
+		const lateExtensionText = makeText(extensionBody, "Settings");
+		(observerCallback as ((mutations: any[]) => void) | null)?.([
+			{ target: extensionBody, addedNodes: [lateExtensionText] },
+		]);
+		await new Promise((resolve) => setTimeout(resolve, 70));
+		expect(lateExtensionText.textContent).toBe("الإعدادات");
+		expect(globals.document.documentElement.getAttribute("dir")).toBe("rtl");
+		applyLanguage("en");
 	} finally {
 		Object.assign(globals, previous);
 	}

@@ -120,7 +120,7 @@ export function applyLanguage(language: EnhancerLanguage): void {
 					for (const root of findRoots(node)) dirtyRoots.add(root);
 				}
 			}
-			if (dirtyRoots.size === 0 || scheduled) return;
+			if ((dirtyRoots.size === 0 && location.protocol !== "chrome-extension:") || scheduled) return;
 			scheduled = setTimeout(() => {
 				scheduled = null;
 				const roots = [...dirtyRoots];
