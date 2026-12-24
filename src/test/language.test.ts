@@ -142,7 +142,10 @@ test("applyLanguage translates class-based roots, observer additions and extensi
 		await new Promise((resolve) => setTimeout(resolve, 70));
 		expect(lateExtensionText.textContent).toBe("الإعدادات");
 		expect(globals.document.documentElement.getAttribute("dir")).toBe("rtl");
+		expect(globals.document.documentElement.getAttribute("lang")).toBe("ar");
 		applyLanguage("en");
+		expect(globals.document.documentElement.getAttribute("dir")).toBeNull();
+		expect(globals.document.documentElement.getAttribute("lang")).toBe("en");
 	} finally {
 		Object.assign(globals, previous);
 	}

@@ -105,6 +105,10 @@ export function applyLanguage(language: EnhancerLanguage): void {
 			root.removeAttribute("dir");
 			root.removeAttribute("lang");
 		}
+		if (location.protocol === "chrome-extension:") {
+			document.documentElement.removeAttribute("dir");
+			document.documentElement.setAttribute("lang", "en");
+		}
 		return;
 	}
 	translateRoots();
