@@ -83,16 +83,22 @@ function channelLink(state: "expanded" | "collapsed", login: string) {
 	return new FakeElement("a", [linkClass], { href: `/${login}` }, [new FakeElement("div", ["tw-avatar"])]);
 }
 
-async function setup(link: FakeElement) {
+function channelList(link: FakeElement) {
 	const card = new FakeElement("div", ["side-nav-card"], {}, [link]);
 	const list = new FakeElement("div", ["tw-transition-group"], {}, [new FakeElement("div", [], {}, [card])]);
+	return { card, list };
+}
+
+async function setup(link: FakeElement, similarChannels: FakeElement[] = []) {
+	const { card, list } = channelList(link);
 	Object.defineProperty(globalThis, "document", {
 		configurable: true,
 		value: {
 			documentElement: { toggleAttribute() {} },
 			createElement: (tag: string) => new FakeElement(tag),
 			contains: () => true,
-			querySelectorAll: (selector: string) => (selector.endsWith(".tw-transition-group") ? [list] : []),
+			querySelectorAll: (selector: string) =>
+				selector.endsWith(".tw-transition-group") ? [list, ...similarChannels] : [],
 		},
 	});
 	spyOn(preact, "render").mockImplementation(() => {});
@@ -135,4 +141,11 @@ test("puts the pin button back when Twitch replaces the links on collapse and ex
 	expect(card.querySelector(".pin-streamer-button")).not.toBeNull();
 	replaceLink(channelLink("expanded", "streamer"));
 	expect(card.querySelector(".pin-streamer-button")).not.toBeNull();
+});
+
+test("leaves similar channels without a pin button in the collapsed sidebar", async () => {
+	const { list: similarChannels } = channelList(channelLink("collapsed", "similar"));
+	const { card } = await setup(channelLink("collapsed", "streamer"), [similarChannels]);
+	expect(card.querySelector(".pin-streamer-button")).not.toBeNull();
+	expect(similarChannels.querySelector(".pin-streamer-button")).toBeNull();
 });

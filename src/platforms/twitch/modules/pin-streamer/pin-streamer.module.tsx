@@ -29,7 +29,7 @@ export default class PinStreamerModule extends TwitchModule {
 			{
 				type: "selector",
 				selectors: ["#side-nav .side-nav-section .tw-transition-group"],
-				callback: ([list]) => this.createPins([...list.children]),
+				callback: ([mainList]) => this.createPins([...mainList.children]),
 				key: "pin-streamer",
 			},
 			{
