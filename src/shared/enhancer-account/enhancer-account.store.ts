@@ -144,7 +144,10 @@ export class EnhancerAccountStore {
 		const result = await request;
 		if (!result) return "Request timed out.";
 		if (result.kind === "unauthenticated") return "Your session expired. Log in again.";
-		if (result.kind === "error") return result.message;
+		if (result.kind === "error") {
+			void this.loadBilling();
+			return result.message;
+		}
 		this.billing.value = result.data;
 		return null;
 	}
