@@ -12,7 +12,7 @@ This guide covers how to set up your development environment, build the extensio
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/enhancer-app/enhancer.git
+git clone --recurse-submodules https://github.com/enhancer-app/enhancer.git
 cd enhancer
 ```
 
@@ -203,8 +203,9 @@ Pre-commit hooks (via Husky) automatically run linting on staged files.
 
 ## Translations
 
-Every text a user can see or hear from a screen reader has a key in `src/shared/i18n/locales/en.json`, the source of
-truth. `pl.json` and `ar.json` hold the same keys. A key missing at runtime shows the English text.
+Every text a user can see or hear from a screen reader has a key in `src/shared/i18n/en.json`, the source of truth.
+Other languages come from [enhancer-app/i18n](https://github.com/enhancer-app/i18n), a Git submodule in `i18n/`. A key
+missing there shows the English text.
 
 ```tsx
 import { rich, t } from "$shared/i18n/i18n.ts";
@@ -215,8 +216,8 @@ t("account.page.badgesCollected", { count: 3 });
 rich("welcome.intro.title", { em: (text) => <em>{text}</em> });
 ```
 
-- Add the English text first, then the same key in every other file. Name keys after the place and role:
-  `<area>.<place>.<role>`.
+- Add only the English text here. Name keys after the place and role: `<area>.<place>.<role>`.
+- To change the meaning or the placeholders of a text, add a new key. Translations of the old key would be wrong.
 - Write whole sentences with `{placeholders}`. Never join translated pieces: word order and cases differ.
 - Plurals use `_one`, `_few`, `_many`, `_other` and so on, picked from `count` by `Intl.PluralRules`.
 - Call `t()` while rendering or in `initialize()`, never in a module-level constant: the language loads later.
@@ -224,11 +225,22 @@ rich("welcome.intro.title", { em: (text) => <em>{text}</em> });
 - Arabic is written right to left: use logical CSS (`margin-inline-start`, `text-align: start`) and put
   `dir={textDirection()}` on the root of a new overlay, menu or popup.
 
-To add a language, extend `Language` in `src/types/shared/i18n/i18n.types.ts`, `LANGUAGE_NAMES` in `languages.ts` and
-`LOADERS` in `i18n.ts`, then add the JSON file and list it in `src/test/i18n.test.ts`.
+### Translations in `i18n/`
 
-`bun test` fails on texts without a key, unused keys, missing translations and lost placeholders. To list problems for
-some files only, run `bun src/test/helpers/i18n-source.ts <part of the path>`.
+- `bun install` downloads the submodule. If `i18n/` is empty, run `git submodule update --init`.
+- Translations change in their own pull requests in `enhancer-app/i18n`. That repository copies the new `en.json` from
+  `master` every night, so new texts can be translated after they are merged here. To skip the wait, start its
+  "Sync English texts" workflow by hand.
+- Renovate opens a pull request that moves the submodule to the newest translations. To do it by hand, run
+  `git submodule update --remote i18n` and commit the `i18n` change.
+- To see a translation in the extension before it is merged, edit the file in `i18n/extension/` and build.
+- Git needs `git worktree remove --force` for a worktree with a submodule. Check for uncommitted changes first.
+
+To add a language, extend `Language` in `src/types/shared/i18n/i18n.types.ts`, `LANGUAGE_NAMES` in `languages.ts` and
+`LOADERS` in `i18n.ts`, and list it in `src/test/i18n.test.ts`. The JSON file goes to `enhancer-app/i18n`.
+
+`bun test` fails on texts without a key, unused keys and lost placeholders. To list problems for some files only, run
+`bun src/test/helpers/i18n-source.ts <part of the path>`.
 
 ## Troubleshooting
 

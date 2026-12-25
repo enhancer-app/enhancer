@@ -1,4 +1,4 @@
-import type en from "$shared/i18n/locales/en.json";
+import type en from "$shared/i18n/en.json";
 import type { ComponentChildren } from "preact";
 
 export type Language = "en" | "pl" | "ar";

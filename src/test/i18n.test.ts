@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from "bun:test";
+import ar from "$i18n/extension/ar.json";
+import pl from "$i18n/extension/pl.json";
 import { rich, setLanguage, t } from "$shared/i18n/i18n.ts";
 import { directionOf, isLanguageSetting, resolveLanguage } from "$shared/i18n/languages.ts";
-import ar from "$shared/i18n/locales/ar.json";
-import en from "$shared/i18n/locales/en.json";
-import pl from "$shared/i18n/locales/pl.json";
+import en from "$shared/i18n/en.json";
 import { GLOBAL_DEFAULT_SETTINGS, sanitizeGlobalSettings } from "$shared/settings/global-settings.constants.ts";
 import type { Messages, TranslationKey } from "$types/shared/i18n/i18n.types.ts";
 import { baseKey, inspectSource, tokensOf } from "./helpers/i18n-source.ts";
@@ -82,27 +82,15 @@ const locales: [string, Messages][] = [
 	["ar", ar],
 ];
 
-test.each(locales)("%s covers every English key with the same placeholders", (language, messages) => {
+test.each(locales)("%s keeps the placeholders of the English texts", (_language, messages) => {
 	const english: Messages = en;
-	const categories = new Intl.PluralRules(language).resolvedOptions().pluralCategories;
-	const plurals = new Set(
-		Object.keys(english)
-			.filter((value) => value.endsWith("_other"))
-			.map(baseKey),
-	);
-	const expected = [
-		...new Set(Object.keys(english).map((value) => (plurals.has(baseKey(value)) ? baseKey(value) : value))),
-	]
-		.flatMap((value) => (plurals.has(value) ? categories.map((category) => `${value}_${category}`) : [value]))
-		.sort();
-	expect(Object.keys(messages).sort()).toEqual(expected);
-
 	const mismatched = Object.entries(messages).filter(([value, text]) => {
-		const source = english[value] ?? english[`${baseKey(value)}_other`];
+		const plural = english[`${baseKey(value)}_other`];
+		const source = plural ?? english[value];
+		if (source === undefined) return false;
 		const allowed = tokensOf(source);
 		const actual = tokensOf(text);
-		if (plurals.has(baseKey(value))) return actual.some((token) => !allowed.includes(token));
-		return actual.join() !== allowed.join();
+		return plural ? actual.some((token) => !allowed.includes(token)) : actual.join() !== allowed.join();
 	});
 	expect(mismatched).toEqual([]);
 });

@@ -53,6 +53,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          submodules: true
 
       - name: Determine Version
         id: get_version

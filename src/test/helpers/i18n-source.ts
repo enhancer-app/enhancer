@@ -1,4 +1,4 @@
-import en from "$shared/i18n/locales/en.json";
+import en from "$shared/i18n/en.json";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 

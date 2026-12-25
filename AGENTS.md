@@ -67,6 +67,7 @@ An installed/enabled extension alone is not evidence of runtime activation. Repo
 ## Directory Structure
 
 ```
+i18n/                         # Submodule enhancer-app/i18n: translations other than English
 src/
   index.ts                    # Main-world entry point (injected into page via <script> tag)
   inject.ts                   # Content script that creates the <script> tag
@@ -230,7 +231,10 @@ Settings modules use `SettingsHelper` which centralizes the Preact settings over
 ## Translations
 
 - Every visible or screen-reader text goes through `t()` or `rich()` from `$shared/i18n/i18n.ts`, with a key in
-  `src/shared/i18n/locales/en.json` and in every other locale file. `bun test` enforces it.
+  `src/shared/i18n/en.json`. `bun test` enforces it.
+- Other languages live in the `i18n/` submodule (`enhancer-app/i18n`) and change there, in a separate PR. A text that is
+  not translated yet shows in English.
+- To change the meaning or the placeholders of a text, add a new key instead of editing the old one.
 - Never call `t()` at module level and never import `i18n.ts` from the background worker or the bridge.
 - `language` is a global setting: `auto` (browser language, the default) or a fixed language. It applies after a reload.
 - Use logical CSS properties and `dir={textDirection()}` on standalone UI blocks, because Arabic is right to left.
@@ -290,6 +294,7 @@ Tracks watched channels in a `Set`. Every 5 seconds, adds 5 seconds of watchtime
 "$shared/*"  → "./src/shared/*"
 "$twitch/*"  → "./src/platforms/twitch/*"
 "$kick/*"    → "./src/platforms/kick/*"
+"$i18n/*"    → "./i18n/*"
 ```
 
 React/ReactDOM are aliased to Preact compat:

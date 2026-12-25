@@ -24,9 +24,10 @@
 			"$types/*": ["./src/types/*"],
 			"$shared/*": ["./src/shared/*"],
 			"$twitch/*": ["./src/platforms/twitch/*"],
-			"$kick/*": ["./src/platforms/kick/*"]
+			"$kick/*": ["./src/platforms/kick/*"],
+			"$i18n/*": ["./i18n/*"]
 		}
 	},
-	"include": ["src"],
+	"include": ["src", "i18n/extension/*.json"],
 	"exclude": ["node_modules"]
 }

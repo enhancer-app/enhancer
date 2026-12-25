@@ -1,6 +1,6 @@
 import { addArabicFont } from "$shared/i18n/arabic-font.ts";
 import { directionOf, resolveLanguage } from "$shared/i18n/languages.ts";
-import en from "$shared/i18n/locales/en.json";
+import en from "$shared/i18n/en.json";
 import type {
 	Language,
 	LanguageSetting,
@@ -16,8 +16,8 @@ const ENGLISH: Messages = en;
 const RICH_TOKEN = /\{(\w+)\}|<(\w+)>(.*?)<\/\2>/g;
 
 const LOADERS: Record<Exclude<Language, "en">, () => Promise<Messages>> = {
-	pl: () => import("$shared/i18n/locales/pl.json").then((module) => module.default),
-	ar: () => import("$shared/i18n/locales/ar.json").then((module) => module.default),
+	pl: () => import("$i18n/extension/pl.json").then((module) => module.default),
+	ar: () => import("$i18n/extension/ar.json").then((module) => module.default),
 };
 
 let language: Language = "en";

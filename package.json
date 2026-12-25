@@ -62,7 +62,7 @@
     "release:setup-branches": "bun run scripts/setup-release-branches.ts",
     "release:setup-secrets": "bun run scripts/setup-release-secrets.ts",
     "chrome:refresh-token": "bun run scripts/setup-release-secrets.ts --chrome",
-    "prepare": "husky"
+    "prepare": "husky && (git submodule update --init i18n || git clone --depth 1 https://github.com/enhancer-app/i18n.git i18n || true)"
   },
   "lint-staged": {
     "./src/**/*.{js,ts,tsx}": [
