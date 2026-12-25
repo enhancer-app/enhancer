@@ -1,5 +1,6 @@
 import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
 import { AdditionalFontsHelper } from "$shared/module/helpers/additional-fonts.helper.ts";
+import { useLocked } from "$shared/utils/cooldown.utils.ts";
 import { fontFamilyWithFallback } from "$shared/utils/font-family.utils.ts";
 import { nicknameFeedback } from "$shared/utils/nickname.utils.ts";
 import type { ChatStyleCardProps, ChatStyleNotice } from "$types/shared/components/enhancer-account.component.types.ts";
@@ -322,12 +323,11 @@ function ChatStyleEditor({ perks, account, onSaveStyle, onSubmitNickname, onClea
 		setNickname(account.nickname ?? "");
 	}, [account.nickname, account.nicknamePending]);
 
-	const [now] = useState(() => Date.now());
 	const platform = PLATFORM_NAMES[account.platform];
 	const showNickname = perks.nicknameAllowed || account.nickname !== null;
-	const styleLocked = account.styleCooldownUntil !== null && new Date(account.styleCooldownUntil).getTime() > now;
-	const nicknameLocked =
-		account.nicknameCooldownUntil !== null && new Date(account.nicknameCooldownUntil).getTime() > now;
+	const styleLocked = useLocked(account.styleCooldownUntil);
+	const nicknameLocked = useLocked(account.nicknameCooldownUntil);
+	const styleCooldownMinutes = perks.styleCooldownMinutes ?? 0;
 
 	const styleChanged =
 		(perks.glowAllowed && glow !== account.hasGlow) || (perks.fontAllowed && font !== (account.customFont ?? ""));
@@ -451,8 +451,13 @@ function ChatStyleEditor({ perks, account, onSaveStyle, onSubmitNickname, onClea
 						</Fonts>
 					</Block>
 				)}
-				{styleLocked && account.styleCooldownUntil && (
+				{styleLocked && account.styleCooldownUntil ? (
 					<Hint>You can change this style again after {timeOf(account.styleCooldownUntil)}.</Hint>
+				) : (
+					(perks.glowAllowed || perks.fontAllowed) &&
+					styleCooldownMinutes > 0 && (
+						<Hint>You can change this style once every {plural(styleCooldownMinutes, "minute")}.</Hint>
+					)
 				)}
 
 				{showNickname && (

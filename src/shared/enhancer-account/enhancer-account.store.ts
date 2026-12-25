@@ -142,9 +142,11 @@ export class EnhancerAccountStore {
 
 	private async applyBilling(request: Promise<GetEnhancerBillingResponse | null>): Promise<string | null> {
 		const result = await request;
-		if (!result) return "Request timed out.";
-		if (result.kind === "unauthenticated") return "Your session expired. Log in again.";
-		if (result.kind === "error") return result.message;
+		if (result?.kind === "unauthenticated") return "Your session expired. Log in again.";
+		if (!result || result.kind === "error") {
+			void this.loadBilling();
+			return result?.message ?? "Request timed out.";
+		}
 		this.billing.value = result.data;
 		return null;
 	}
