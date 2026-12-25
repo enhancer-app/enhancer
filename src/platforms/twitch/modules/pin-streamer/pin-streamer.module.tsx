@@ -1,5 +1,6 @@
 import { ChannelPinsHelper } from "$shared/module/helpers/channel-pins.helper.ts";
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
+import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { UsersByIdsQuery } from "$twitch/apis/twitch-queries.ts";
 import type { UsersByIdsResponse } from "$types/platforms/twitch/twitch.api.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
@@ -347,5 +348,7 @@ function PinStreamerComponent({ isPinned }: PinStreamerComponentProps) {
 }
 
 function PinStreamerTooltipComponent({ isPinned }: PinStreamerComponentProps) {
-	return <span>{isPinned.value ? "Unpin streamer" : "Pin streamer"}</span>;
+	return (
+		<span dir={textDirection()}>{isPinned.value ? t("follows.pin.unpinStreamer") : t("follows.pin.pinStreamer")}</span>
+	);
 }

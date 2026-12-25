@@ -1,3 +1,4 @@
+import { getLanguage, rich, t } from "$shared/i18n/i18n.ts";
 import { Logger } from "$shared/logger/logger.ts";
 import { fetchAllPages, importInBatches, isPlainObject } from "$shared/utils/backup.utils.ts";
 import type WorkerService from "$shared/worker/worker.service.ts";
@@ -94,7 +95,7 @@ const FileInput = styled.input`
 const StatusOverlay = styled.div<{ type: "success" | "error" }>`
 	position: fixed;
 	bottom: 20px;
-	right: 20px;
+	inset-inline-end: 20px;
 	padding: 12px 20px;
 	border-radius: 10px;
 	font-size: 13px;
@@ -191,10 +192,10 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 			a.click();
 			URL.revokeObjectURL(url);
 
-			showStatus(`Successfully exported ${platform} backup`, "success");
+			showStatus(t("panel.backup.exported", { platform }), "success");
 		} catch (error) {
 			logger.error("Export error:", error);
-			showStatus("Failed to export data", "error");
+			showStatus(t("panel.backup.exportFailed"), "error");
 		} finally {
 			setLoading(false);
 		}
@@ -211,19 +212,19 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 			try {
 				data = JSON.parse(text);
 			} catch {
-				showStatus("Invalid JSON format in backup file", "error");
+				showStatus(t("panel.backup.invalidJson"), "error");
 				return;
 			}
 
 			// Validate metadata
 			if (!data.meta) {
-				showStatus("Invalid backup file: missing metadata", "error");
+				showStatus(t("panel.backup.missingMetadata"), "error");
 				return;
 			}
 
 			if (data.meta.platform !== platform) {
 				showStatus(
-					`Platform mismatch: This backup is for ${data.meta.platform}, but you're trying to import to ${platform}`,
+					t("panel.backup.platformMismatch", { backupPlatform: String(data.meta.platform), platform }),
 					"error",
 				);
 				return;
@@ -231,7 +232,7 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 
 			// Validate structure
 			if (!data.settings && !data.globalSettings && !data.watchtime) {
-				showStatus("Invalid backup file: no data found", "error");
+				showStatus(t("panel.backup.noData"), "error");
 				return;
 			}
 
@@ -240,7 +241,7 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 			let failedWatchtime = 0;
 
 			if (data.settings !== undefined && !isPlainObject(data.settings)) {
-				showStatus("Invalid backup file: settings are malformed", "error");
+				showStatus(t("panel.backup.malformedSettings"), "error");
 				return;
 			}
 
@@ -256,7 +257,7 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 					emitter.emit("extension:settings-refresh");
 				} catch (error) {
 					logger.error("Failed to import settings:", error);
-					showStatus("Failed to import settings", "error");
+					showStatus(t("panel.backup.settingsImportFailed"), "error");
 					return;
 				}
 			}
@@ -272,7 +273,7 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 					importedSettings += Object.keys(settings).length;
 				} catch (error) {
 					logger.error("Failed to import shared settings:", error);
-					showStatus("Failed to import shared settings", "error");
+					showStatus(t("panel.backup.sharedSettingsImportFailed"), "error");
 					return;
 				}
 			}
@@ -304,21 +305,22 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 			// Show detailed status
 			const parts = [];
 			if (importedSettings > 0) {
-				parts.push(`${importedSettings} settings`);
+				parts.push(t("panel.backup.importedSettings", { count: importedSettings }));
 			}
 			if (importedWatchtime > 0) {
-				parts.push(`${importedWatchtime} watchtime records`);
+				parts.push(t("panel.backup.importedWatchtime", { count: importedWatchtime }));
 			}
 			if (failedWatchtime > 0) {
-				parts.push(`${failedWatchtime} failed`);
+				parts.push(t("panel.backup.failedWatchtime", { count: failedWatchtime }));
 			}
 
-			const message = parts.length > 0 ? `Imported ${parts.join(", ")}` : "No data imported";
+			const summary = new Intl.ListFormat(getLanguage(), { type: "unit", style: "short" }).format(parts);
+			const message = parts.length > 0 ? t("panel.backup.imported", { summary }) : t("panel.backup.nothingImported");
 			const type = failedWatchtime > 0 ? "error" : "success";
 			showStatus(message, type);
 		} catch (error) {
 			logger.error("Import error:", error);
-			showStatus("Failed to import data", "error");
+			showStatus(t("panel.backup.importFailed"), "error");
 		} finally {
 			setLoading(false);
 		}
@@ -336,15 +338,15 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 	return (
 		<Container>
 			<InfoSection>
-				<InfoTitle>Data Backup</InfoTitle>
+				<InfoTitle>{t("panel.backup.title")}</InfoTitle>
 				<InfoDescription>
-					This backup handles data for <PlatformTag>{platform}</PlatformTag> and the settings shared by Twitch and Kick.
+					{rich("panel.backup.description", { platform: <PlatformTag>{platform}</PlatformTag> })}
 				</InfoDescription>
 			</InfoSection>
 
 			<ButtonGroup>
 				<ActionButton onClick={exportData} disabled={loading}>
-					{loading ? "Processing..." : "Export"}
+					{loading ? t("panel.backup.processing") : t("panel.backup.export")}
 				</ActionButton>
 
 				<FileInput
@@ -356,7 +358,7 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 				/>
 
 				<ActionButton onClick={() => document.getElementById(`import-${platform}`)?.click()} disabled={loading}>
-					{loading ? "Processing..." : "Import"}
+					{loading ? t("panel.backup.processing") : t("panel.backup.import")}
 				</ActionButton>
 			</ButtonGroup>
 

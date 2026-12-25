@@ -10,7 +10,9 @@ import {
 	createDeveloperSettings,
 } from "$shared/module/helpers/enhancer-account-settings.tsx";
 import { ChangelogNotifier } from "$shared/changelog/changelog.notifier.ts";
+import { t } from "$shared/i18n/i18n.ts";
 import { createChangelogSettings } from "$shared/module/helpers/changelog-settings.tsx";
+import { languageSetting } from "$shared/module/helpers/language-settings.ts";
 import { createOnboardingSettings } from "$shared/module/helpers/onboarding-settings.tsx";
 import { OnboardingNotifier } from "$shared/onboarding/onboarding.notifier.ts";
 import { ExportImportComponent } from "$shared/components/export-import/export-import.component.tsx";
@@ -18,7 +20,7 @@ import { EnhancerAboutComponent } from "$shared/components/settings/about.compon
 import { WatchtimeListComponent } from "$shared/components/watchtime-list/watchtime-list.component.tsx";
 import {
 	SETTING_SECTION,
-	WATCHTIME_PERIOD_OPTIONS,
+	watchtimePeriodOptions,
 	channelSectionSetting,
 	cosmeticsSettings,
 	chatImagesSettings,
@@ -103,15 +105,15 @@ export default class SettingsModule extends KickModule {
 
 		const workerService = this.workerService();
 		this.SETTINGS_CATEGORIES = [
-			{ id: CATEGORY.GENERAL, title: "General", order: 0 },
-			{ id: CATEGORY.CHAT, title: "Chat", order: 1 },
-			{ id: CATEGORY.FOLLOWS, title: "Follows", order: 2 },
-			{ id: CATEGORY.CHANNEL, title: "Channel", order: 3 },
-			{ id: CATEGORY.PLAYER, title: "Player", order: 4 },
-			{ id: CATEGORY.LATENCY, title: "Latency", order: 5 },
-			{ id: CATEGORY.EXPERIMENTAL, title: "Experimental", order: 6 },
-			{ id: CATEGORY.DATA, title: "Data", order: 7, placement: "utility" },
-			{ id: CATEGORY.ABOUT, title: "About", order: 8, placement: "utility" },
+			{ id: CATEGORY.GENERAL, title: t("settings.category.general"), order: 0 },
+			{ id: CATEGORY.CHAT, title: t("settings.category.chat"), order: 1 },
+			{ id: CATEGORY.FOLLOWS, title: t("settings.category.follows"), order: 2 },
+			{ id: CATEGORY.CHANNEL, title: t("settings.category.channel"), order: 3 },
+			{ id: CATEGORY.PLAYER, title: t("settings.category.player"), order: 4 },
+			{ id: CATEGORY.LATENCY, title: t("settings.category.latency"), order: 5 },
+			{ id: CATEGORY.EXPERIMENTAL, title: t("settings.category.experimental"), order: 6 },
+			{ id: CATEGORY.DATA, title: t("settings.category.data"), order: 7, placement: "utility" },
+			{ id: CATEGORY.ABOUT, title: t("settings.category.about"), order: 8, placement: "utility" },
 			...createDeveloperCategories(9),
 			...createAccountCategories(10),
 		];
@@ -120,53 +122,51 @@ export default class SettingsModule extends KickModule {
 		const enhancerMark = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo-mark.svg");
 
 		this.SETTING_DEFINITIONS = [
+			languageSetting(CATEGORY.GENERAL),
 			...createAccountSettings("kick", enhancerLogo),
 			...realVideoTimeSettings(CATEGORY.GENERAL),
 			pinnedStreamersSetting(CATEGORY.GENERAL),
 			channelSectionSetting(CATEGORY.GENERAL),
 			{
 				id: "xayoWatchtimeEnabled",
-				title: "Watchtime in user popups",
-				description: "Shows watchtime from xayo.pl in Kick user popups.",
+				title: t("settings.xayoWatchtime.kickTitle"),
+				description: t("settings.xayoWatchtime.kickDescription"),
 				type: "toggle",
 				categoryId: CATEGORY.GENERAL,
-				section: SETTING_SECTION.CHANNEL,
+				section: t(SETTING_SECTION.CHANNEL),
 				tags: ["Enable Usercard Watchtime", "xayo"],
 				requiresRefreshToDisable: true,
 			},
 			{
 				id: "xayoWatchtimePeriod",
-				title: "Time range",
-				description: "The period used for user popup watchtime.",
+				title: t("settings.xayoWatchtimePeriod.title"),
+				description: t("settings.xayoWatchtimePeriod.kickDescription"),
 				type: "select",
 				categoryId: CATEGORY.GENERAL,
 				tags: ["Xayo Watchtime Period"],
 				dependsOn: { key: "xayoWatchtimeEnabled" },
-				options: WATCHTIME_PERIOD_OPTIONS,
+				options: watchtimePeriodOptions(),
 			},
 			{
 				id: "_disableExtensionOnDashboard",
-				title: "Turn off on dashboard",
-				description: "Enhancer won't load on dashboard.kick.com.",
+				title: t("settings.disableOnDashboard.title"),
+				description: t("settings.disableOnDashboard.description"),
 				type: "toggle",
 				categoryId: CATEGORY.GENERAL,
-				section: SETTING_SECTION.ADVANCED,
+				section: t(SETTING_SECTION.ADVANCED),
 				tags: ["Disable Enhancer on Dashboard"],
 				requiresRefreshToDisable: true,
 			},
-			performancePatchesSetting(
-				CATEGORY.EXPERIMENTAL,
-				"Skips rendering closed emote pickers and turns off the animated stream glow.",
-			),
+			performancePatchesSetting(CATEGORY.EXPERIMENTAL, t("settings.performancePatches.kickDescription")),
 			...chatImagesSettings(CATEGORY.CHAT),
 			chatMessageGroupingSetting(CATEGORY.CHAT),
 			{
 				id: "messageMenuEnabled",
-				title: "Message menu",
-				description: "Right-click a chat message to see more options.",
+				title: t("settings.messageMenu.title"),
+				description: t("settings.messageMenu.description"),
 				type: "toggle",
 				categoryId: CATEGORY.CHAT,
-				section: SETTING_SECTION.MESSAGES,
+				section: t(SETTING_SECTION.MESSAGES),
 				tags: ["Enable Chat Message Menu"],
 			},
 			...cosmeticsSettings(CATEGORY.CHAT),
@@ -174,24 +174,23 @@ export default class SettingsModule extends KickModule {
 			quickAccessLinksSetting(CATEGORY.CHANNEL, KICK_DEFAULT_SETTINGS.quickAccessLinks),
 			{
 				id: "forceQualityEnabled",
-				title: "Force stream quality",
-				description: "Starts streams at a fixed quality instead of Auto.",
-				hint: "Higher quality can add delay.",
+				title: t("settings.forceQuality.title"),
+				description: t("settings.forceQuality.description"),
+				hint: t("settings.forceQuality.hint"),
 				type: "toggle",
 				categoryId: CATEGORY.PLAYER,
 				requiresRefreshToDisable: true,
 			},
 			{
 				id: "forceQualityPreferred",
-				title: "Preferred quality",
-				description:
-					"The quality to pick on every stream. Falls back to the closest lower one when it's not available.",
-				hint: "Source needs a Kick login.",
+				title: t("settings.preferredQuality.title"),
+				description: t("settings.preferredQuality.description"),
+				hint: t("settings.preferredQuality.hint"),
 				type: "select",
 				categoryId: CATEGORY.PLAYER,
 				dependsOn: { key: "forceQualityEnabled" },
 				options: [
-					{ value: "highest", label: "Highest available" },
+					{ value: "highest", label: t("settings.preferredQuality.optionHighest") },
 					{ value: "1080", label: "1080p" },
 					{ value: "720", label: "720p" },
 					{ value: "480", label: "480p" },
@@ -203,8 +202,8 @@ export default class SettingsModule extends KickModule {
 			...followsSettings(CATEGORY.FOLLOWS, () => void this.workerService().send("openFollowsConsent", {})),
 			{
 				id: "watchtime-list",
-				title: "Watchtime list",
-				description: "How long you've watched each channel.",
+				title: t("settings.watchtimeList.title"),
+				description: t("settings.watchtimeList.description"),
 				type: "text",
 				categoryId: CATEGORY.DATA,
 				content: () => {
@@ -214,8 +213,8 @@ export default class SettingsModule extends KickModule {
 			},
 			{
 				id: "export-import",
-				title: "Backup",
-				description: "Export and import your settings and watchtime.",
+				title: t("settings.backup.title"),
+				description: t("settings.backup.description"),
 				type: "text",
 				categoryId: CATEGORY.DATA,
 				tags: ["Export/Import Data"],
@@ -226,8 +225,8 @@ export default class SettingsModule extends KickModule {
 			},
 			{
 				id: "about",
-				title: "About Enhancer",
-				description: "Version, links and credits.",
+				title: t("settings.about.title"),
+				description: t("settings.about.description"),
 				type: "text",
 				categoryId: CATEGORY.ABOUT,
 				content: () => {

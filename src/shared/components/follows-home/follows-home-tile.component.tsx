@@ -12,6 +12,7 @@ import {
 	PLATFORM_NAMES,
 	PLATFORM_URLS,
 } from "$shared/components/cross-platform-follows/platform.shared.tsx";
+import { t } from "$shared/i18n/i18n.ts";
 import { getFollowEntryKey } from "$shared/utils/follows-links.utils.ts";
 import { HOME_ANIMATION_KEY, HOME_LIVE_BADGE } from "$shared/utils/follows-home-animation.utils.ts";
 import { getPlaylistFetcher } from "$shared/utils/playlist-proxy.utils.ts";
@@ -96,7 +97,7 @@ export function FollowsHomeTileComponent({
 			{...{ [HOME_ANIMATION_KEY]: `live:${getFollowEntryKey(channel)}` }}
 			$accent={PLATFORM_COLORS[channel.platform]}
 			$stale={!!channel.stale}
-			title={channel.stale ? "Live status may be out of date" : undefined}
+			title={channel.stale ? t("follows.tile.statusOutdated") : undefined}
 			onContextMenu={(event: MouseEvent) => {
 				if (event.shiftKey) return;
 				event.preventDefault();
@@ -111,7 +112,10 @@ export function FollowsHomeTileComponent({
 				onMouseEnter={handleEnter}
 				onMouseLeave={handleLeave}
 				onClick={(event) => onNavigate(url, event)}
-				aria-label={`${channel.displayName} on ${PLATFORM_NAMES[channel.platform]}`}
+				aria-label={t("follows.tile.openChannel", {
+					channel: channel.displayName,
+					platform: PLATFORM_NAMES[channel.platform],
+				})}
 			>
 				{thumbnail.src && !thumbnailFailed ? (
 					<Thumbnail
@@ -137,13 +141,13 @@ export function FollowsHomeTileComponent({
 				)}
 				<Shade $visible={hovered && playing} />
 				{hovered && !playing && !previewFailed && <Loader />}
-				<LiveBadge {...{ [HOME_LIVE_BADGE]: "" }}>LIVE</LiveBadge>
+				<LiveBadge {...{ [HOME_LIVE_BADGE]: "" }}>{t("follows.tile.liveBadge")}</LiveBadge>
 				{onTogglePin && (
 					<PinButton
 						type="button"
 						$pinned={channel.pinned}
-						aria-label={channel.pinned ? "Unpin channel" : "Pin channel"}
-						title={channel.pinned ? "Unpin channel" : "Pin channel"}
+						aria-label={channel.pinned ? t("follows.pin.unpinChannel") : t("follows.pin.pinChannel")}
+						title={channel.pinned ? t("follows.pin.unpinChannel") : t("follows.pin.pinChannel")}
 						onClick={(event) => {
 							event.preventDefault();
 							event.stopPropagation();
@@ -153,8 +157,10 @@ export function FollowsHomeTileComponent({
 						<PinIcon filled={channel.pinned} size={14} />
 					</PinButton>
 				)}
-				<Stat $side="left">{formatViewers(channel.viewers)} viewers</Stat>
-				{channel.startedAt && <Stat $side="right">{formatUptime(channel.startedAt, now)}</Stat>}
+				<Stat $side="start">
+					{t("follows.status.viewers", { count: channel.viewers, viewers: formatViewers(channel.viewers) })}
+				</Stat>
+				{channel.startedAt && <Stat $side="end">{formatUptime(channel.startedAt, now)}</Stat>}
 			</Media>
 			<Info>
 				<AvatarWrap>
@@ -166,17 +172,17 @@ export function FollowsHomeTileComponent({
 						$linked={!!channel.linked}
 						$size={14}
 						$border="var(--page-background)"
-						title={channel.linked ? "Linked Twitch and Kick channels" : PLATFORM_NAMES[channel.platform]}
+						title={channel.linked ? t("follows.link.linkedBadge") : PLATFORM_NAMES[channel.platform]}
 					>
 						{channel.linked && <LinkedPlatformIcon />}
 					</AvatarPlatformDot>
 				</AvatarWrap>
 				<Text>
 					<Title>
-						<MarqueeTextComponent text={channel.title || "Untitled stream"} active={pointerInside} />
+						<MarqueeTextComponent text={channel.title || t("follows.tile.untitledStream")} active={pointerInside} />
 					</Title>
 					<Name href={url} target="_top" onClick={(event) => onNavigate(url, event)}>
-						<span>{channel.displayName}</span>
+						<span dir="auto">{channel.displayName}</span>
 					</Name>
 					{channel.category && (
 						<Category>
@@ -290,7 +296,7 @@ const Loader = styled.div`
 const LiveBadge = styled.span`
 	position: absolute;
 	top: 8px;
-	left: 8px;
+	inset-inline-start: 8px;
 	padding: 1px 6px;
 	border-radius: 4px;
 	background: #eb0400;
@@ -300,10 +306,10 @@ const LiveBadge = styled.span`
 	letter-spacing: 0.02em;
 `;
 
-const Stat = styled.span<{ $side: "left" | "right" }>`
+const Stat = styled.span<{ $side: "start" | "end" }>`
 	position: absolute;
 	bottom: 8px;
-	${(props) => props.$side}: 8px;
+	inset-inline-${(props) => props.$side}: 8px;
 	padding: 1px 6px;
 	border-radius: 4px;
 	background: rgba(0, 0, 0, 0.65);
@@ -388,7 +394,7 @@ const Category = styled.div`
 const PinButton = styled.button<{ $pinned: boolean }>`
 	position: absolute;
 	top: 8px;
-	right: 8px;
+	inset-inline-end: 8px;
 	display: flex;
 	align-items: center;
 	justify-content: center;

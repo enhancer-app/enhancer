@@ -1,10 +1,12 @@
 import "./tw-latency.css";
 
+import { t } from "$shared/i18n/i18n.ts";
 import { getLatencyReading, LatencyReadout } from "$shared/components/latency/latency-readout.component.tsx";
-import { locale, ui } from "./locale";
+import { useState } from "react";
+import { localizedFixtures } from "./fixtures";
 import { Stage, useLoop, useTimeline } from "./scene";
 
-import type { SceneLocale } from "./locale";
+import type { LocalizedFixtures } from "$types/welcome/welcome.types.ts";
 import type { SceneProps } from "./scene";
 
 interface Message {
@@ -38,7 +40,7 @@ const playbackRate = (latency: number) => {
 
 const COLORS = ["#9acd32", "#1e90ff", "#ff7f50", "#ff69b4", "#daa520", "#00d27a", "#b464ff"];
 
-const CHAT: Record<SceneLocale, [string, string][]> = {
+const CHAT: LocalizedFixtures<[string, string][]> = {
 	en: [
 		["Ludvig", "that clutch was insane"],
 		["Tarek", "LETS GO"],
@@ -88,14 +90,18 @@ const CHAT: Record<SceneLocale, [string, string][]> = {
 	],
 };
 
-const users = [...new Set(CHAT[locale].map(([user]) => user))];
-const messages: Message[] = CHAT[locale].map(([user, text]) => ({
-	user,
-	text,
-	color: COLORS[users.indexOf(user) % COLORS.length] ?? "#9acd32",
-}));
+function createMessages(): Message[] {
+	const chat = localizedFixtures(CHAT);
+	const users = [...new Set(chat.map(([user]) => user))];
+	return chat.map(([user, text]) => ({
+		user,
+		text,
+		color: COLORS[users.indexOf(user) % COLORS.length] ?? "#9acd32",
+	}));
+}
 
 export function TwLatencyScene({ playing, fit }: SceneProps) {
+	const [messages] = useState(createMessages);
 	const step = useTimeline(latencyDurations, playing, 5);
 	const { tick } = useLoop(messageDurations, playing, 0);
 	const latency = latencies[step] ?? 1.4;
@@ -104,15 +110,10 @@ export function TwLatencyScene({ playing, fit }: SceneProps) {
 	const lines = Array.from({ length: VISIBLE }, (_, offset) => last - VISIBLE + offset + 1);
 
 	return (
-		<Stage
-			width={WIDTH}
-			height={HEIGHT}
-			fit={fit}
-			label="Live chat with Enhancer: the header shows the stream latency. While the delay is high, Enhancer speeds playback up slightly until the stream is close to live again."
-		>
+		<Stage width={WIDTH} height={HEIGHT} fit={fit} label={t("welcome.scene.latencyAlt")}>
 			<div className="twl">
 				<div className="twl-head">
-					<div className="twl-latency" title={ui.latency}>
+					<div className="twl-latency" title={t("welcome.scene.latencyTooltip")}>
 						<LatencyReadout
 							reading={getLatencyReading(latency, rate)}
 							latency={latency}
@@ -136,10 +137,10 @@ export function TwLatencyScene({ playing, fit }: SceneProps) {
 					})}
 				</div>
 				<div className="twl-input">
-					<span className="twl-placeholder">{ui.input}</span>
+					<span className="twl-placeholder">{t("welcome.scene.chatInput")}</span>
 				</div>
 				<div className="twl-actions">
-					<span className="twl-chat">Chat</span>
+					<span className="twl-chat">{t("welcome.scene.chatSendButton")}</span>
 				</div>
 			</div>
 		</Stage>

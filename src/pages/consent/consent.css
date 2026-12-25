@@ -71,6 +71,10 @@ p {
 	letter-spacing: -0.02em;
 }
 
+[dir="rtl"] .consent h1 {
+	letter-spacing: 0;
+}
+
 .consent-body {
 	flex: 1;
 	min-height: 0;

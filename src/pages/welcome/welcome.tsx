@@ -1,10 +1,11 @@
 import "./welcome.css";
 import "./scenes/scenes.css";
 
+import { rich, t, textDirection } from "$shared/i18n/i18n.ts";
+import { loadPageLanguage } from "$shared/i18n/page-language.ts";
 import { applyAccentVariables } from "$shared/theme/accent.ts";
 import type { GlobalSettings } from "$types/shared/settings/global-settings.types.ts";
 import type {
-	Accent,
 	WelcomeConfirmation,
 	WelcomeFeature,
 	WelcomeFeatureId,
@@ -14,7 +15,6 @@ import type {
 import { Fragment, render } from "preact";
 import type { ComponentType } from "react";
 import { useEffect, useRef, useState } from "react";
-import { locale } from "./scenes/locale.ts";
 import type { SceneProps } from "./scenes/scene.tsx";
 import { TwAttachmentsScene } from "./scenes/tw-attachments.tsx";
 import { TwEmoteBarScene } from "./scenes/tw-emotebar.tsx";
@@ -22,7 +22,7 @@ import { TwGroupingScene } from "./scenes/tw-grouping.tsx";
 import { TwHomeScene } from "./scenes/tw-home.tsx";
 import { TwLatencyScene } from "./scenes/tw-latency.tsx";
 import { TwitchFollowsScene } from "./scenes/twitch-follows.tsx";
-import { copy, features, followsSyncConfirmation, links } from "./welcome.content.ts";
+import { features, followsSyncConfirmation, links } from "./welcome.content.ts";
 import { markTourSeen, readFeatureState, writeFeature, writeGlobalSettings } from "./welcome.settings.ts";
 
 applyAccentVariables();
@@ -43,10 +43,10 @@ const scenes: Record<WelcomeFeatureId, SceneComponent> = {
 };
 
 const slideTitle = (index: number) => {
-	if (index === 0) return copy.intro.title.join("");
-	if (index === TOTAL - 1) return copy.done.label;
+	if (index === 0) return rich("welcome.intro.title", { em: (text) => text }).join("");
+	if (index === TOTAL - 1) return t("welcome.done.stepName");
 	const feature = features[index - 1];
-	return feature ? copy.features[feature.id].title : "";
+	return feature ? t(feature.titleKey) : "";
 };
 
 function SceneSlot({ scene: Scene }: { scene: SceneComponent }) {
@@ -68,18 +68,11 @@ function SceneSlot({ scene: Scene }: { scene: SceneComponent }) {
 	);
 }
 
-function Accented({ text }: { text: Accent }) {
-	return (
-		<>
-			{text[0]}
-			<em>{text[1]}</em>
-		</>
-	);
-}
+const accent = (text: string) => <em>{text}</em>;
 
 function PlatformTags({ platforms }: { platforms: WelcomePlatform[] }) {
 	return (
-		<ul className="platforms" aria-label={copy.feature.available}>
+		<ul className="platforms" aria-label={t("welcome.feature.availableOn")}>
 			{platforms.map((platform) => (
 				<li key={platform} data-platform={platform.toLowerCase()}>
 					{platform}
@@ -118,15 +111,15 @@ function ExitActions() {
 		<div className="ob-exit-actions">
 			<a className="ob-exit-button" href={links.twitch} onClick={() => void markTourSeen()}>
 				<span className="pf-dot pf-dot-twitch" aria-hidden="true" />
-				{copy.intro.openTwitch}
+				{t("welcome.exit.openTwitch")}
 			</a>
 			<a className="ob-exit-button" href={links.kick} onClick={() => void markTourSeen()}>
 				<span className="pf-dot pf-dot-kick" aria-hidden="true" />
-				{copy.intro.openKick}
+				{t("welcome.exit.openKick")}
 			</a>
 			<button type="button" className="ob-exit-button" onClick={closePage}>
 				<CloseIcon />
-				{copy.intro.close}
+				{t("welcome.exit.closePage")}
 			</button>
 		</div>
 	);
@@ -143,18 +136,18 @@ function IntroSlide({ onStart }: { onStart: () => void }) {
 	return (
 		<>
 			<div className="ob-copy">
-				<h1>
-					<Accented text={copy.intro.title} />
-				</h1>
-				<p className="section-lede">{copy.intro.lede}</p>
+				<h1>{rich("welcome.intro.title", { em: accent })}</h1>
+				<p className="section-lede">{t("welcome.intro.lede")}</p>
 			</div>
 			<div className="ob-cta">
 				<button type="button" className="button" onClick={onStart}>
-					{copy.intro.start} →
+					<span>
+						{t("welcome.intro.start")} <span className="ob-start-arrow">→</span>
+					</span>
 				</button>
 			</div>
 			<div className="ob-exit">
-				<p>{copy.intro.notInterested}</p>
+				<p>{t("welcome.intro.notInterested")}</p>
 				<ExitActions />
 			</div>
 		</>
@@ -168,7 +161,6 @@ type FeatureSlideProps = {
 };
 
 function FeatureSlide({ feature, state, onToggle }: FeatureSlideProps) {
-	const text = copy.features[feature.id];
 	const [saving, setSaving] = useState(false);
 	const [failed, setFailed] = useState(false);
 	const enabled = state[feature.id] === true;
@@ -184,30 +176,30 @@ function FeatureSlide({ feature, state, onToggle }: FeatureSlideProps) {
 	return (
 		<>
 			<div className="ob-copy">
-				<h2>{text.title}</h2>
-				<p className="section-lede">{text.description}</p>
+				<h2>{t(feature.titleKey)}</h2>
+				<p className="section-lede">{t(feature.descriptionKey)}</p>
 				<PlatformTags platforms={feature.platforms} />
-				{text.note && <p className={`ob-note${text.warning ? " ob-note-warn" : ""}`}>{text.note}</p>}
+				{feature.noteKey && <p className={`ob-note${feature.warning ? " ob-note-warn" : ""}`}>{t(feature.noteKey)}</p>}
 				<div className="ob-cta">
 					{enabled ? (
 						<>
 							<span className="ob-enabled">
 								<Check />
-								{copy.feature.on}
+								{t("welcome.feature.statusOn")}
 							</span>
 							<button type="button" className="ob-link" disabled={saving} onClick={() => toggle(false)}>
-								{copy.feature.turnOff}
+								{t("welcome.feature.turnOff")}
 							</button>
 						</>
 					) : (
 						<button type="button" className="button" disabled={saving} onClick={() => toggle(true)}>
-							{copy.feature.turnOn}
+							{t("welcome.feature.turnOn")}
 						</button>
 					)}
 				</div>
 				{failed && (
 					<p className="ob-error" role="alert">
-						{copy.feature.error}
+						{t("welcome.feature.saveFailed")}
 					</p>
 				)}
 			</div>
@@ -237,7 +229,7 @@ function ConfirmDialog({ confirmation, saving, failed, onCancel, onConfirm }: Co
 				type="button"
 				className="ob-modal-scrim"
 				tabIndex={-1}
-				aria-label={copy.feature.cancel}
+				aria-label={t("common.cancel")}
 				onClick={onCancel}
 			/>
 			<div className="ob-modal" role="alertdialog" aria-modal="true" aria-labelledby="ob-modal-title">
@@ -258,15 +250,15 @@ function ConfirmDialog({ confirmation, saving, failed, onCancel, onConfirm }: Co
 				</div>
 				{failed && (
 					<p className="ob-error" role="alert">
-						{copy.feature.error}
+						{t("welcome.feature.saveFailed")}
 					</p>
 				)}
 				<div className="ob-modal-actions">
 					<button type="button" className="button button-ghost" onClick={onCancel}>
-						{copy.feature.cancel}
+						{t("common.cancel")}
 					</button>
 					<button type="button" className="button" ref={confirmRef} disabled={saving} onClick={onConfirm}>
-						{confirmation.confirmText ?? copy.feature.turnOn}
+						{confirmation.confirmText ?? t("welcome.feature.turnOn")}
 					</button>
 				</div>
 			</div>
@@ -278,10 +270,8 @@ function DoneSlide({ state, onGoTo }: { state: WelcomeFeatureState; onGoTo: (ind
 	return (
 		<>
 			<div className="ob-copy">
-				<h1>
-					<Accented text={copy.done.title} />
-				</h1>
-				<p className="section-lede">{copy.done.lede}</p>
+				<h1>{rich("welcome.done.title", { em: accent })}</h1>
+				<p className="section-lede">{t("welcome.done.lede")}</p>
 			</div>
 			<ul className="ob-summary">
 				{features.map((feature, index) => {
@@ -289,10 +279,12 @@ function DoneSlide({ state, onGoTo }: { state: WelcomeFeatureState; onGoTo: (ind
 					return (
 						<li key={feature.id} className={on ? "is-on" : undefined}>
 							<span className="ob-summary-dot" aria-hidden="true" />
-							<span>{copy.features[feature.id].title}</span>
-							<span className="ob-summary-state">{on ? copy.done.on : copy.done.off}</span>
+							<span>{t(feature.titleKey)}</span>
+							<span className="ob-summary-state">
+								{on ? t("welcome.done.featureOn") : t("welcome.done.featureOff")}
+							</span>
 							<button type="button" className="ob-link" onClick={() => onGoTo(index + 1)}>
-								{copy.done.change}
+								{t("welcome.done.changeFeature")}
 							</button>
 						</li>
 					);
@@ -347,8 +339,9 @@ function App() {
 				return;
 			}
 			if (event.target instanceof HTMLElement && event.target.closest("input, textarea")) return;
-			if (event.key === "ArrowRight") goBy(1);
-			if (event.key === "ArrowLeft") goBy(-1);
+			const forward = textDirection() === "rtl" ? -1 : 1;
+			if (event.key === "ArrowRight") goBy(forward);
+			if (event.key === "ArrowLeft") goBy(-forward);
 		};
 		document.addEventListener("keydown", onKey);
 		return () => document.removeEventListener("keydown", onKey);
@@ -412,6 +405,7 @@ function App() {
 
 	const feature = features[current - 1];
 	const isDone = current === TOTAL - 1;
+	const confirmation = pending ? followsSyncConfirmation() : undefined;
 	const centered = current === 0 || isDone;
 
 	return (
@@ -422,12 +416,12 @@ function App() {
 					<img className="logo" src={LOGO} width={28} height={28} alt="" />
 					<span>Enhancer</span>
 				</span>
-				<span className="ob-step" aria-live="polite">
-					{copy.step(current + 1, TOTAL)}
+				<span className="ob-step" dir="ltr" aria-live="polite">
+					{`${current + 1} / ${TOTAL}`}
 				</span>
 				{!isDone && (
 					<button type="button" className="ob-skip" onClick={() => goTo(TOTAL - 1)}>
-						{copy.skip}
+						{t("welcome.skip")}
 					</button>
 				)}
 			</header>
@@ -444,11 +438,11 @@ function App() {
 				</section>
 			</main>
 
-			<nav className="ob-foot" aria-label="Onboarding">
+			<nav className="ob-foot" aria-label={t("welcome.navigation.label")}>
 				<button
 					type="button"
 					className="ob-arrow"
-					aria-label={copy.previous}
+					aria-label={t("common.previous")}
 					disabled={current === 0}
 					onClick={() => goBy(-1)}
 				>
@@ -465,7 +459,7 @@ function App() {
 								<button
 									type="button"
 									className={classes || undefined}
-									aria-label={copy.goTo(slideTitle(index))}
+									aria-label={t("welcome.navigation.goToStep", { title: slideTitle(index) })}
 									aria-current={index === current ? "step" : undefined}
 									onClick={() => goTo(index)}
 								/>
@@ -476,7 +470,7 @@ function App() {
 				<button
 					type="button"
 					className="ob-arrow ob-arrow-next"
-					aria-label={copy.next}
+					aria-label={t("common.next")}
 					disabled={isDone}
 					onClick={() => goBy(1)}
 				>
@@ -484,9 +478,9 @@ function App() {
 				</button>
 			</nav>
 
-			{pending && followsSyncConfirmation && (
+			{confirmation && (
 				<ConfirmDialog
-					confirmation={followsSyncConfirmation}
+					confirmation={confirmation}
 					saving={pendingSaving}
 					failed={pendingFailed}
 					onCancel={() => setPending(null)}
@@ -497,6 +491,7 @@ function App() {
 	);
 }
 
-document.documentElement.lang = locale;
-document.title = copy.title;
-render(<App />, document.getElementById("app")!);
+void loadPageLanguage().then(() => {
+	document.title = t("welcome.pageTitle");
+	render(<App />, document.getElementById("app")!);
+});

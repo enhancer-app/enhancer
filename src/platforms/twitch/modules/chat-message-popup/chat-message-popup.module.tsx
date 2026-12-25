@@ -1,4 +1,5 @@
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
+import { t, textDirection } from "$shared/i18n/i18n.ts";
 import TwitchModule from "$twitch/twitch.module.ts";
 import type { EnhancerMessageEvent } from "$types/apis/enhancer.apis.ts";
 import type { ChatMessagePopupEvent } from "$types/platforms/twitch/twitch.events.types.ts";
@@ -106,7 +107,7 @@ const Header = styled.div`
 const HeaderProgress = styled.div<{ width: string }>`
 	position: absolute;
 	bottom: -1px;
-	left: 0;
+	inset-inline-start: 0;
 	height: 1px;
 	background-color: var(--main-color);
 	width: ${(props) => props.width};
@@ -141,7 +142,7 @@ const CloseButton = styled.button`
 	justify-content: center;
 	width: 24px;
 	height: 24px;
-	margin-left: 8px;
+	margin-inline-start: 8px;
 
 	&:hover {
 		color: white;
@@ -205,18 +206,18 @@ export function MessagePopup({ title, content, autoclose, onClose }: ChatMessage
 	};
 
 	return (
-		<PopupWrapper>
+		<PopupWrapper dir={textDirection()}>
 			<Header>
 				<TitleArea>
 					<Title>{title}</Title>
-					{autoclose && <AutocloseTimer>({timeLeft}s)</AutocloseTimer>}
+					{autoclose && <AutocloseTimer>{t("stream.popup.secondsLeft", { seconds: timeLeft })}</AutocloseTimer>}
 				</TitleArea>
 				<CloseButton type="button" onClick={handleClose}>
 					✕
 				</CloseButton>
 				{autoclose && <HeaderProgress width={progressWidth} />}
 			</Header>
-			<ContentArea>{content}</ContentArea>
+			<ContentArea dir={typeof content === "string" ? "auto" : undefined}>{content}</ContentArea>
 		</PopupWrapper>
 	);
 }

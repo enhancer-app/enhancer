@@ -1,6 +1,7 @@
 import EmotesApi from "$shared/apis/emotes.api.ts";
 import EnhancerApi from "$shared/apis/enhancer.api.ts";
 import { EventEmitterFactory } from "$shared/event/event-emitter.factory.ts";
+import { loadLanguage } from "$shared/i18n/i18n.ts";
 import { Logger } from "$shared/logger/logger.ts";
 import EventModuleApplier from "$shared/module/applier/event-module-applier.ts";
 import type ModuleApplier from "$shared/module/applier/module-applier.ts";
@@ -50,6 +51,7 @@ export default abstract class Platform<
 	async start() {
 		await this.workerApi.start();
 		await this.settingsCache.initialize();
+		await loadLanguage(this.settingsCache.getGlobal().language);
 		void this.initializeEnhancerApi();
 		await this.initialize();
 		await this.loadModules();

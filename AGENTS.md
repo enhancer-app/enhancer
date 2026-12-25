@@ -227,6 +227,15 @@ await this.updateSetting("key", value);     // Update a single key
 
 Settings modules use `SettingsHelper` which centralizes the Preact settings overlay, signal management, and keyboard shortcuts. Platform settings modules define `SETTING_DEFINITIONS` (typed union of toggle/number/input/select/radio/array/file/text) and `SETTINGS_CATEGORIES`.
 
+## Translations
+
+- Every visible or screen-reader text goes through `t()` or `rich()` from `$shared/i18n/i18n.ts`, with a key in
+  `src/shared/i18n/locales/en.json` and in every other locale file. `bun test` enforces it.
+- Never call `t()` at module level and never import `i18n.ts` from the background worker or the bridge.
+- `language` is a global setting: `auto` (browser language, the default) or a fixed language. It applies after a reload.
+- Use logical CSS properties and `dir={textDirection()}` on standalone UI blocks, because Arabic is right to left.
+- Rules and examples: `docs/development.md` → Translations.
+
 ## Event System
 
 Uses `nanoevents` (v9). The `Platform` creates a single typed `Emitter<TEvents>` shared across all modules.

@@ -4,6 +4,8 @@ import {
 	SETTINGS_FONT,
 	SETTINGS_LIGHT_THEME,
 } from "$shared/components/settings/settings-theme.ts";
+import { t } from "$shared/i18n/i18n.ts";
+import { loadPageLanguage } from "$shared/i18n/page-language.ts";
 import { RuntimeWorkerClient } from "$shared/worker/runtime-worker.client.ts";
 import type { PlatformType } from "$types/shared/platform.types.ts";
 import { render } from "preact";
@@ -67,14 +69,17 @@ const GlobalStyle = createGlobalStyle<{ $light: boolean }>`
 	}
 `;
 
-render(
-	<>
-		<GlobalStyle $light={light} />
-		<EnhancerAccountComponent
-			workerService={new RuntimeWorkerClient()}
-			platform={platform}
-			logoUrl={chrome.runtime.getURL("assets/enhancer/logo.svg")}
-		/>
-	</>,
-	document.getElementById("app")!,
-);
+void loadPageLanguage().then(() => {
+	document.title = t("account.name");
+	render(
+		<>
+			<GlobalStyle $light={light} />
+			<EnhancerAccountComponent
+				workerService={new RuntimeWorkerClient()}
+				platform={platform}
+				logoUrl={chrome.runtime.getURL("assets/enhancer/logo.svg")}
+			/>
+		</>,
+		document.getElementById("app")!,
+	);
+});

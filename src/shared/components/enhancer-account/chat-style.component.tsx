@@ -1,4 +1,5 @@
 import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
+import { formatLocale, rich, t } from "$shared/i18n/i18n.ts";
 import { AdditionalFontsHelper } from "$shared/module/helpers/additional-fonts.helper.ts";
 import { useLocked } from "$shared/utils/cooldown.utils.ts";
 import { fontFamilyWithFallback } from "$shared/utils/font-family.utils.ts";
@@ -106,13 +107,17 @@ const Switch = styled.button<{ $on: boolean }>`
 		content: "";
 		position: absolute;
 		top: 2.5px;
-		left: 2.5px;
+		inset-inline-start: 2.5px;
 		width: 16px;
 		height: 16px;
 		border-radius: 50%;
 		background: #ffffff;
 		transform: translateX(${({ $on }) => ($on ? "15px" : "0")});
 		transition: transform 0.2s ease;
+	}
+
+	[dir="rtl"] &::after {
+		transform: translateX(${({ $on }) => ($on ? "-15px" : "0")});
 	}
 
 	&:disabled {
@@ -248,16 +253,12 @@ const LinkButton = styled.a`
 	}
 `;
 
-function plural(count: number, word: string): string {
-	return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
-
 function timeOf(value: string): string {
-	return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+	return new Date(value).toLocaleTimeString(formatLocale(), { hour: "2-digit", minute: "2-digit" });
 }
 
 function dateOf(value: string): string {
-	return new Date(value).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" });
+	return new Date(value).toLocaleDateString(formatLocale(), { day: "numeric", month: "long", year: "numeric" });
 }
 
 function fontFamily(font: string): string {
@@ -291,13 +292,11 @@ export function ChatStyleCard(props: ChatStyleCardProps) {
 			<Card>
 				<Header>
 					<div>
-						<Title>Chat style</Title>
-						<Description>
-							A glowing name, your own font and a custom nickname in every chat come with a subscription.
-						</Description>
+						<Title>{t("account.chatStyle.title")}</Title>
+						<Description>{t("account.chatStyle.subscriptionOffer")}</Description>
 					</div>
 					<LinkButton href={SUBSCRIPTIONS_URL} target="_blank" rel="noopener noreferrer">
-						See subscriptions
+						{t("account.chatStyle.seeSubscriptions")}
 					</LinkButton>
 				</Header>
 			</Card>
@@ -368,7 +367,10 @@ function ChatStyleEditor({ perks, account, onSaveStyle, onSubmitNickname, onClea
 				return;
 			}
 		}
-		setNotice({ tone: "success", text: nicknameChanged ? "Saved. Your nickname is in review." : "Saved." });
+		setNotice({
+			tone: "success",
+			text: nicknameChanged ? t("account.chatStyle.notice.savedNicknameInReview") : t("account.chatStyle.notice.saved"),
+		});
 		setBusy(false);
 	};
 
@@ -376,54 +378,65 @@ function ChatStyleEditor({ perks, account, onSaveStyle, onSubmitNickname, onClea
 		setBusy(true);
 		setNotice(null);
 		const error = await onClearNickname(account.accountId);
-		setNotice(error ? { tone: "error", text: error } : { tone: "success", text: "Nickname removed." });
+		setNotice(
+			error ? { tone: "error", text: error } : { tone: "success", text: t("account.chatStyle.notice.nicknameRemoved") },
+		);
 		setBusy(false);
 	};
 
 	const nicknameStatus = account.nicknamePending ? (
-		<Status $tone="warning">In review: {account.nicknamePending}</Status>
+		<Status $tone="warning">
+			<span>{rich("account.chatStyle.nickname.inReview", { nickname: <bdi>{account.nicknamePending}</bdi> })}</span>
+		</Status>
 	) : account.nicknameRejected ? (
 		<Status $tone="danger">
-			Not approved
-			{account.nicknameRejected.reason ? `: ${account.nicknameRejected.reason}` : ""}
+			<span>
+				{account.nicknameRejected.reason
+					? rich("account.chatStyle.nickname.rejectedWithReason", {
+							reason: <bdi>{account.nicknameRejected.reason}</bdi>,
+						})
+					: t("account.chatStyle.nickname.rejected")}
+			</span>
 		</Status>
 	) : account.nickname ? (
-		<Status $tone="success">Approved</Status>
+		<Status $tone="success">{t("account.chatStyle.nickname.approved")}</Status>
 	) : null;
 
 	return (
 		<Card>
 			<Header>
 				<div>
-					<Title>Chat style</Title>
+					<Title>{t("account.chatStyle.title")}</Title>
 					<Description>
-						How @{account.login} looks in {platform} chats with the extension. It switches off while your plan is
-						paused.
+						{rich("account.chatStyle.description", { name: <bdi dir="ltr">@{account.login}</bdi>, platform })}
 					</Description>
 				</div>
 			</Header>
 			<Body>
-				<Preview aria-label="Preview">
+				<Preview dir="ltr" aria-label={t("account.chatStyle.preview.label")}>
 					<PreviewName
+						dir="auto"
 						$glow={glow && perks.glowAllowed}
 						style={previewFont ? { fontFamily: fontFamily(previewFont) } : undefined}
 					>
 						{previewName}
 					</PreviewName>
-					<PreviewMessage>: hey chat, how is everyone doing? 👋</PreviewMessage>
+					<PreviewMessage>
+						: <bdi>{t("account.chatStyle.preview.message")}</bdi>
+					</PreviewMessage>
 				</Preview>
 
 				{perks.glowAllowed && (
 					<FieldRow>
 						<div>
-							<Label>Glow</Label>
-							<Hint>Your name glows in {platform} chats.</Hint>
+							<Label>{t("account.chatStyle.glow.title")}</Label>
+							<Hint>{t("account.chatStyle.glow.description", { platform })}</Hint>
 						</div>
 						<Switch
 							type="button"
 							role="switch"
 							aria-checked={glow}
-							aria-label="Glowing name"
+							aria-label={t("account.chatStyle.glow.toggleLabel")}
 							$on={glow}
 							disabled={styleLocked || busy}
 							onClick={() => setGlow(!glow)}
@@ -433,7 +446,7 @@ function ChatStyleEditor({ perks, account, onSaveStyle, onSubmitNickname, onClea
 
 				{perks.fontAllowed && (
 					<Block>
-						<Label>Font</Label>
+						<Label>{t("account.chatStyle.font.title")}</Label>
 						<Fonts>
 							{["", ...perks.fonts].map((name) => (
 								<FontButton
@@ -445,28 +458,29 @@ function ChatStyleEditor({ perks, account, onSaveStyle, onSubmitNickname, onClea
 									style={name ? { fontFamily: fontFamily(name) } : undefined}
 									onClick={() => setFont(name)}
 								>
-									{name || "Default"}
+									{name || t("account.chatStyle.font.default")}
 								</FontButton>
 							))}
 						</Fonts>
 					</Block>
 				)}
 				{styleLocked && account.styleCooldownUntil ? (
-					<Hint>You can change this style again after {timeOf(account.styleCooldownUntil)}.</Hint>
+					<Hint>{t("account.chatStyle.styleCooldown", { time: timeOf(account.styleCooldownUntil) })}</Hint>
 				) : (
 					(perks.glowAllowed || perks.fontAllowed) &&
 					styleCooldownMinutes > 0 && (
-						<Hint>You can change this style once every {plural(styleCooldownMinutes, "minute")}.</Hint>
+						<Hint>{t("account.chatStyle.styleCooldownInfo", { count: styleCooldownMinutes })}</Hint>
 					)
 				)}
 
 				{showNickname && (
 					<Block>
-						<Label>Nickname</Label>
+						<Label>{t("account.chatStyle.nickname.title")}</Label>
 						<NicknameRow>
 							<NicknameInput
 								type="text"
-								aria-label="Nickname"
+								aria-label={t("account.chatStyle.nickname.title")}
+								dir={nickname ? "auto" : undefined}
 								aria-invalid={Boolean(nicknameError)}
 								$invalid={Boolean(nicknameError)}
 								placeholder={account.displayName}
@@ -476,7 +490,7 @@ function ChatStyleEditor({ perks, account, onSaveStyle, onSubmitNickname, onClea
 							/>
 							{account.nickname && (
 								<Button type="button" disabled={busy} onClick={() => void removeNickname()}>
-									Remove
+									{t("common.remove")}
 								</Button>
 							)}
 						</NicknameRow>
@@ -484,26 +498,33 @@ function ChatStyleEditor({ perks, account, onSaveStyle, onSubmitNickname, onClea
 						{nicknameStatus}
 						<Hint>
 							{!perks.nicknameAllowed
-								? "Hidden until your plan includes a nickname again."
+								? t("account.chatStyle.nickname.hiddenByPlan")
 								: nicknameLocked && account.nicknameCooldownUntil
-									? `You can change it again on ${dateOf(account.nicknameCooldownUntil)}.`
-									: `Shown instead of your name on ${platform}. Reviewed before it goes live${
-											perks.nicknameCooldownDays > 0
-												? `; changeable every ${plural(perks.nicknameCooldownDays, "day")}`
-												: ""
-										}.`}
+									? t("account.chatStyle.nickname.cooldown", { date: dateOf(account.nicknameCooldownUntil) })
+									: perks.nicknameCooldownDays > 0
+										? t("account.chatStyle.nickname.descriptionWithCooldown", {
+												platform,
+												count: perks.nicknameCooldownDays,
+											})
+										: t("account.chatStyle.nickname.description", { platform })}
 						</Hint>
 					</Block>
 				)}
 
 				<Footer>
-					{notice ? <Notice $tone={notice.tone}>{notice.text}</Notice> : <Notice $tone="success" />}
+					{notice ? (
+						<Notice $tone={notice.tone}>
+							<bdi>{notice.text}</bdi>
+						</Notice>
+					) : (
+						<Notice $tone="success" />
+					)}
 					<Button
 						type="button"
 						disabled={busy || (!styleChanged && nickname === (account.nickname ?? ""))}
 						onClick={reset}
 					>
-						Reset
+						{t("account.chatStyle.reset")}
 					</Button>
 					<Button
 						type="button"
@@ -511,7 +532,7 @@ function ChatStyleEditor({ perks, account, onSaveStyle, onSubmitNickname, onClea
 						disabled={busy || (!styleChanged && !nicknameChanged) || Boolean(nicknameError)}
 						onClick={() => void save()}
 					>
-						{busy ? "Saving…" : "Save changes"}
+						{busy ? t("account.saving") : t("account.chatStyle.saveChanges")}
 					</Button>
 				</Footer>
 			</Body>

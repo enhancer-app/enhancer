@@ -1,4 +1,6 @@
+import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
 import { ACCENT } from "$shared/theme/accent.ts";
+import { textDirection } from "$shared/i18n/i18n.ts";
 import type { SortMenuComponentProps, SortMenuTheme } from "$types/shared/components/sort-menu.component.types.ts";
 import { createPortal } from "preact/compat";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -48,7 +50,8 @@ export function SortMenuComponent<T extends string>({
 		if (!open || !button || !menu) return;
 		const anchor = button.getBoundingClientRect();
 		const width = menu.offsetWidth;
-		const preferred = align === "end" ? anchor.right - width : anchor.left;
+		const alignRight = (align === "end") !== (textDirection() === "rtl");
+		const preferred = alignRight ? anchor.right - width : anchor.left;
 		const left = Math.min(Math.max(VIEWPORT_MARGIN, preferred), window.innerWidth - width - VIEWPORT_MARGIN);
 		menu.style.left = `${left}px`;
 		menu.style.top = `${anchor.bottom + MENU_GAP}px`;
@@ -111,7 +114,7 @@ export function SortMenuComponent<T extends string>({
 			</TriggerButton>
 			{open &&
 				createPortal(
-					<Menu ref={menuRef} role="menu" aria-label={label} $theme={theme} onKeyDown={moveFocus}>
+					<Menu ref={menuRef} dir={textDirection()} role="menu" aria-label={label} $theme={theme} onKeyDown={moveFocus}>
 						{options.map((option) => (
 							<MenuItem
 								key={option}
@@ -170,7 +173,7 @@ const Menu = styled.div<{ $theme: SortMenuTheme }>`
 	border-radius: 8px;
 	background: ${({ $theme }) => THEMES[$theme].background};
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-	font-family: Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-family: ${SETTINGS_FONT};
 	animation: ${menuIn} 0.12s ease-out;
 `;
 
@@ -188,7 +191,7 @@ const MenuItem = styled.button<{ $theme: SortMenuTheme }>`
 	font: inherit;
 	font-size: 13px;
 	font-weight: ${({ "aria-checked": checked }) => (checked ? 600 : 500)};
-	text-align: left;
+	text-align: start;
 	white-space: nowrap;
 	cursor: pointer;
 	outline: none;

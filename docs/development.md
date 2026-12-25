@@ -201,6 +201,35 @@ The project uses [Oxlint](https://oxc.rs/docs/guide/usage/linter) for linting an
 
 Pre-commit hooks (via Husky) automatically run linting on staged files.
 
+## Translations
+
+Every text a user can see or hear from a screen reader has a key in `src/shared/i18n/locales/en.json`, the source of
+truth. `pl.json` and `ar.json` hold the same keys. A key missing at runtime shows the English text.
+
+```tsx
+import { rich, t } from "$shared/i18n/i18n.ts";
+
+t("follows.home.nobodyLive");
+t("follows.home.refreshFailed", { platform: "Kick" });
+t("account.page.badgesCollected", { count: 3 });
+rich("welcome.intro.title", { em: (text) => <em>{text}</em> });
+```
+
+- Add the English text first, then the same key in every other file. Name keys after the place and role:
+  `<area>.<place>.<role>`.
+- Write whole sentences with `{placeholders}`. Never join translated pieces: word order and cases differ.
+- Plurals use `_one`, `_few`, `_many`, `_other` and so on, picked from `count` by `Intl.PluralRules`.
+- Call `t()` while rendering or in `initialize()`, never in a module-level constant: the language loads later.
+- Do not import `i18n.ts` from the background worker. Setting `tags` stay in English, only search uses them.
+- Arabic is written right to left: use logical CSS (`margin-inline-start`, `text-align: start`) and put
+  `dir={textDirection()}` on the root of a new overlay, menu or popup.
+
+To add a language, extend `Language` in `src/types/shared/i18n/i18n.types.ts`, `LANGUAGE_NAMES` in `languages.ts` and
+`LOADERS` in `i18n.ts`, then add the JSON file and list it in `src/test/i18n.test.ts`.
+
+`bun test` fails on texts without a key, unused keys, missing translations and lost placeholders. To list problems for
+some files only, run `bun src/test/helpers/i18n-source.ts <part of the path>`.
+
 ## Troubleshooting
 
 ### Extension not loading changes

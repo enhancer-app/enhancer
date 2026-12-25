@@ -1,16 +1,18 @@
 import "./tw-grouping.css";
 
-import { locale, ui } from "./locale";
+import { t } from "$shared/i18n/i18n.ts";
+import { useState } from "react";
+import { localizedFixtures } from "./fixtures";
 import { Stage, useTimeline } from "./scene";
 
-import type { SceneLocale } from "./locale";
+import type { LocalizedFixtures } from "$types/welcome/welcome.types.ts";
 import type { SceneProps } from "./scene";
 
 const WIDTH = 340;
 const HEIGHT = 480;
 const COLORS = ["#9acd32", "#1e90ff", "#ff7f50", "#ff69b4", "#daa520", "#00d27a", "#b464ff"];
 
-const CHAT: Record<SceneLocale, [string, string][]> = {
+const CHAT: LocalizedFixtures<[string, string][]> = {
 	en: [
 		["Ludvig", "that clutch was insane"],
 		["Ludvig", "no way he hit that"],
@@ -43,32 +45,28 @@ const CHAT: Record<SceneLocale, [string, string][]> = {
 	],
 };
 
-const LABEL: Record<SceneLocale, string> = { en: "Group messages", pl: "Grupuj wiadomości" };
-
-const chat = CHAT[locale];
-const users = [...new Set(chat.map(([user]) => user))];
-const lines = chat.map(([user, text], index) => ({
-	user,
-	text,
-	color: COLORS[users.indexOf(user) % COLORS.length] ?? "#9acd32",
-	continued: index > 0 && chat[index - 1]?.[0] === user,
-}));
+function createLines() {
+	const chat = localizedFixtures(CHAT);
+	const users = [...new Set(chat.map(([user]) => user))];
+	return chat.map(([user, text], index) => ({
+		user,
+		text,
+		color: COLORS[users.indexOf(user) % COLORS.length] ?? "#9acd32",
+		continued: index > 0 && chat[index - 1]?.[0] === user,
+	}));
+}
 
 const durations = [3000, 3400];
 
 export function TwGroupingScene({ playing, fit }: SceneProps) {
+	const [lines] = useState(createLines);
 	const grouped = useTimeline(durations, playing, 1) === 1;
 
 	return (
-		<Stage
-			width={WIDTH}
-			height={HEIGHT}
-			fit={fit}
-			label="Live chat with Enhancer's message grouping: when one person sends several messages in a row, their name is shown once, above the first one."
-		>
+		<Stage width={WIDTH} height={HEIGHT} fit={fit} label={t("welcome.scene.groupingAlt")}>
 			<div className={`twg${grouped ? " is-grouped" : ""}`}>
 				<div className="twg-head">
-					<span>{LABEL[locale]}</span>
+					<span>{t("welcome.scene.groupMessages")}</span>
 					<span className="twg-switch" />
 				</div>
 				<div className="twg-log">
@@ -83,7 +81,7 @@ export function TwGroupingScene({ playing, fit }: SceneProps) {
 					))}
 				</div>
 				<div className="twg-input">
-					<span>{ui.input}</span>
+					<span>{t("welcome.scene.chatInput")}</span>
 				</div>
 			</div>
 		</Stage>
