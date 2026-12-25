@@ -2,8 +2,14 @@ import { useEffect, useState } from "preact/hooks";
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
-export function unlockDelay(end: number, now: number): number {
-	return Math.min(Math.max(end - now, 0), MAX_TIMEOUT_MS);
+export function scheduleUnlock(end: number, onUnlock: () => void): () => void {
+	const arm = () => setTimeout(check, Math.min(Math.max(end - Date.now(), 0), MAX_TIMEOUT_MS));
+	const check = () => {
+		if (Date.now() >= end) onUnlock();
+		else timer = arm();
+	};
+	let timer = arm();
+	return () => clearTimeout(timer);
 }
 
 export function useLocked(until: string | null): boolean {
@@ -12,13 +18,7 @@ export function useLocked(until: string | null): boolean {
 	const locked = end > now;
 	useEffect(() => {
 		if (!locked) return;
-		const arm = () => window.setTimeout(check, unlockDelay(end, Date.now()));
-		const check = () => {
-			if (Date.now() >= end) setNow(Date.now());
-			else timer = arm();
-		};
-		let timer = arm();
-		return () => window.clearTimeout(timer);
+		return scheduleUnlock(end, () => setNow(Date.now()));
 	}, [locked, end]);
 	return locked;
 }
