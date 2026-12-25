@@ -5,7 +5,9 @@
 	overflow: hidden;
 	background: #0e0e10;
 	color: #fff;
-	font-family: Inter, "Noto Sans Arabic", Roobert, "Enhancer Arabic", "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-family:
+		"Inter Variable", Inter, "Noto Sans Arabic", Roobert, "Enhancer Arabic", "Helvetica Neue", Helvetica, Arial,
+		sans-serif;
 	line-height: normal;
 }
 

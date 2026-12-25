@@ -79,6 +79,7 @@ html {
 body {
 	margin: 0;
 	min-width: 320px;
+	font-family: inherit;
 	overflow-x: clip;
 	background: var(--bg);
 	line-height: 1.6;

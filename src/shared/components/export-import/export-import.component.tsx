@@ -1,3 +1,4 @@
+import { PLATFORM_NAMES } from "$shared/components/cross-platform-follows/platform.shared.tsx";
 import { getLanguage, rich, t } from "$shared/i18n/i18n.ts";
 import { Logger } from "$shared/logger/logger.ts";
 import { fetchAllPages, importInBatches, isPlainObject } from "$shared/utils/backup.utils.ts";
@@ -48,7 +49,6 @@ const InfoDescription = styled.span`
 const PlatformTag = styled.span`
 	color: var(--settings-accent-text);
 	font-weight: 600;
-	text-transform: capitalize;
 `;
 
 const ButtonGroup = styled.div`
@@ -192,7 +192,7 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 			a.click();
 			URL.revokeObjectURL(url);
 
-			showStatus(t("panel.backup.exported", { platform }), "success");
+			showStatus(t("panel.backup.exported", { platform: PLATFORM_NAMES[platform] }), "success");
 		} catch (error) {
 			logger.error("Export error:", error);
 			showStatus(t("panel.backup.exportFailed"), "error");
@@ -224,7 +224,10 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 
 			if (data.meta.platform !== platform) {
 				showStatus(
-					t("panel.backup.platformMismatch", { backupPlatform: String(data.meta.platform), platform }),
+					t("panel.backup.platformMismatch", {
+						backupPlatform: PLATFORM_NAMES[data.meta.platform] ?? String(data.meta.platform),
+						platform: PLATFORM_NAMES[platform],
+					}),
 					"error",
 				);
 				return;
@@ -310,12 +313,17 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 			if (importedWatchtime > 0) {
 				parts.push(t("panel.backup.importedWatchtime", { count: importedWatchtime }));
 			}
+
+			const messages = [];
+			if (parts.length > 0) {
+				const summary = new Intl.ListFormat(getLanguage(), { type: "unit", style: "short" }).format(parts);
+				messages.push(t("panel.backup.imported", { summary }));
+			}
 			if (failedWatchtime > 0) {
-				parts.push(t("panel.backup.failedWatchtime", { count: failedWatchtime }));
+				messages.push(t("panel.backup.failedWatchtime", { count: failedWatchtime }));
 			}
 
-			const summary = new Intl.ListFormat(getLanguage(), { type: "unit", style: "short" }).format(parts);
-			const message = parts.length > 0 ? t("panel.backup.imported", { summary }) : t("panel.backup.nothingImported");
+			const message = messages.join(". ") || t("panel.backup.nothingImported");
 			const type = failedWatchtime > 0 ? "error" : "success";
 			showStatus(message, type);
 		} catch (error) {
@@ -340,7 +348,7 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 			<InfoSection>
 				<InfoTitle>{t("panel.backup.title")}</InfoTitle>
 				<InfoDescription>
-					{rich("panel.backup.description", { platform: <PlatformTag>{platform}</PlatformTag> })}
+					{rich("panel.backup.description", { platform: <PlatformTag>{PLATFORM_NAMES[platform]}</PlatformTag> })}
 				</InfoDescription>
 			</InfoSection>
 
