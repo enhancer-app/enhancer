@@ -41,7 +41,7 @@
     "bun.lock": "^0.0.0",
     "graphql-tag": "^2.12.6",
     "hls.js": "^1.7.3",
-    "nanoevents": "^9.1.0",
+    "nanoevents": "^10.0.0",
     "preact": "^10.28.3",
     "preact-hooks": "^0.0.0-0.0.0",
     "styled-components": "^6.3.8"
