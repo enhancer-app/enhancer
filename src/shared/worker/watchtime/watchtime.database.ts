@@ -76,6 +76,11 @@ export class WatchtimeDatabase extends Database {
 		return results;
 	}
 
+	async countWatchtime(platform: PlatformType): Promise<number> {
+		const range = IDBKeyRange.bound([platform, 0], [platform, Number.POSITIVE_INFINITY]);
+		return this.request<number>(this.storeName, "readonly", (store) => store.index("by_platform_time").count(range));
+	}
+
 	async getPlatformWatchtime(platform: PlatformType): Promise<WatchtimeRecord[]> {
 		const range = IDBKeyRange.bound([platform, 0], [platform, Number.POSITIVE_INFINITY]);
 		return this.request<WatchtimeRecord[]>(this.storeName, "readonly", (store) =>

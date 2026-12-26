@@ -261,7 +261,7 @@
 	"panel.watchtimeList.usernameColumn": "Username",
 	"panel.watchtimeList.watchTimeColumn": "Watchtime",
 	"panel.watchtimeList.duration": "{hours}h {minutes}m {seconds}s",
-	"panel.watchtimeList.page": "Page {page}",
+	"panel.watchtimeList.pageOfTotal": "Page {page} of {total}",
 	"panel.backup.title": "Data backup",
 	"panel.backup.description": "This backup includes {platform} data and the settings shared by Twitch and Kick.",
 	"panel.backup.export": "Export",
