@@ -1,3 +1,4 @@
+import { t } from "$shared/i18n/i18n.ts";
 import type {
 	CatchUpState,
 	LatencyReading,
@@ -7,12 +8,12 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import styled from "styled-components";
 
 export function getLatencyReading(latency: number, rate: number, live = true): LatencyReading {
-	if (!live) return { delay: "Offline", speed: "", quality: "Stream offline" };
+	if (!live) return { delay: t("stream.latency.offlineReadout"), speed: "", quality: "Stream offline" };
 	if (!Number.isFinite(latency) || latency < 0) return { delay: "—", speed: "", quality: "Unavailable" };
 
 	const seconds = latency.toFixed(1);
 	return {
-		delay: `${seconds}s`,
+		delay: t("stream.latency.seconds", { seconds }),
 		speed: `×${(Number.isFinite(rate) && rate > 0 ? rate : 1).toFixed(2)}`,
 		quality: Number(seconds) <= 3 ? "Low" : Number(seconds) < 6 ? "Moderate" : "High",
 	};

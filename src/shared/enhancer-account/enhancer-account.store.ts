@@ -1,4 +1,6 @@
+import { accountErrorText } from "$shared/enhancer-account/account-error.ts";
 import { buildSlotRequest } from "$shared/enhancer-account/badge-slots.ts";
+import { t } from "$shared/i18n/i18n.ts";
 import type {
 	EnhancerViewerBadges,
 	EnhancerViewerBilling,
@@ -44,7 +46,7 @@ export class EnhancerAccountStore {
 		});
 		this.workerService.onBroadcast("enhancer-account-updated", (payload: EnhancerAccountBroadcastPayload) => {
 			this.setAccount(payload.account);
-			if (payload.error) this.error.value = payload.error;
+			if (payload.error) this.error.value = accountErrorText(payload.error);
 		});
 	}
 
@@ -57,7 +59,7 @@ export class EnhancerAccountStore {
 		const result = await this.workerService.send("getEnhancerBadges");
 		this.badgesFailed.value = result?.kind !== "ok";
 		if (result?.kind === "ok") this.badges.value = result.data;
-		else if (result?.kind === "error") this.error.value = result.message;
+		else if (result?.kind === "error") this.error.value = accountErrorText(result.message);
 	}
 
 	async loadBilling(): Promise<void> {
@@ -80,9 +82,9 @@ export class EnhancerAccountStore {
 
 	async acceptLegal(): Promise<string | null> {
 		const result = await this.workerService.send("acceptEnhancerLegal", { documents: this.legalPending.value });
-		if (!result) return "Request timed out.";
-		if (result.kind === "unauthenticated") return "Your session expired. Log in again.";
-		if (result.kind === "error") return result.message;
+		if (!result) return t("account.error.timeout");
+		if (result.kind === "unauthenticated") return t("account.error.sessionExpired");
+		if (result.kind === "error") return accountErrorText(result.message);
 		await this.refresh();
 		return null;
 	}
@@ -94,7 +96,7 @@ export class EnhancerAccountStore {
 			const response = await this.workerService.send("loginEnhancerAccount");
 			if (!response) return;
 			if (response.success) this.setAccount(response.account);
-			else if (response.reason === "failed") this.error.value = response.message;
+			else if (response.reason === "failed") this.error.value = accountErrorText(response.message);
 		} finally {
 			this.busy.value = false;
 		}
@@ -116,9 +118,9 @@ export class EnhancerAccountStore {
 			"saveEnhancerBadgeSlot",
 			buildSlotRequest(group, visibleAssignmentIds),
 		);
-		if (!result) return "Request timed out.";
-		if (result.kind === "unauthenticated") return "Your session expired. Log in again.";
-		if (result.kind === "error") return result.message;
+		if (!result) return t("account.error.timeout");
+		if (result.kind === "unauthenticated") return t("account.error.sessionExpired");
+		if (result.kind === "error") return accountErrorText(result.message);
 		await this.loadBadges();
 		return null;
 	}
@@ -142,10 +144,10 @@ export class EnhancerAccountStore {
 
 	private async applyBilling(request: Promise<GetEnhancerBillingResponse | null>): Promise<string | null> {
 		const result = await request;
-		if (result?.kind === "unauthenticated") return "Your session expired. Log in again.";
+		if (result?.kind === "unauthenticated") return t("account.error.sessionExpired");
 		if (!result || result.kind === "error") {
 			void this.loadBilling();
-			return result?.message ?? "Request timed out.";
+			return result ? accountErrorText(result.message) : t("account.error.timeout");
 		}
 		this.billing.value = result.data;
 		return null;
@@ -154,7 +156,7 @@ export class EnhancerAccountStore {
 	private async loadProfile(): Promise<void> {
 		const result = await this.workerService.send("getEnhancerProfile");
 		if (result?.kind === "ok") this.profile.value = result.data;
-		else if (result?.kind === "error") this.error.value = result.message;
+		else if (result?.kind === "error") this.error.value = accountErrorText(result.message);
 	}
 }
 

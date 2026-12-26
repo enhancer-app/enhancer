@@ -1,3 +1,4 @@
+import { t } from "$shared/i18n/i18n.ts";
 import { accentAlpha } from "$shared/theme/accent.ts";
 import type { EnhancerAccountIdentityProps } from "$types/shared/components/enhancer-account.component.types.ts";
 import type { EnhancerAccountCard } from "$types/shared/worker/enhancer-account-worker.types.ts";
@@ -16,7 +17,7 @@ const IdentityButton = styled.button<{ $active: boolean }>`
 	background: ${({ $active }) => ($active ? "var(--settings-surface)" : "transparent")};
 	color: var(--settings-text-primary);
 	font: inherit;
-	text-align: left;
+	text-align: start;
 	cursor: pointer;
 	transition: background 0.12s ease;
 
@@ -52,7 +53,7 @@ const AvatarWrap = styled.span<{ $accent: boolean }>`
 
 const Pip = styled.img`
 	position: absolute;
-	right: -3px;
+	inset-inline-end: -3px;
 	bottom: -3px;
 	width: 16px;
 	height: 16px;
@@ -99,6 +100,10 @@ const SkeletonLine = styled.span<{ $width: number }>`
 const Chevron = styled.svg`
 	flex-shrink: 0;
 	color: var(--settings-text-faint);
+
+	[dir="rtl"] & {
+		transform: scaleX(-1);
+	}
 `;
 
 const PersonIcon = (
@@ -139,7 +144,7 @@ export function EnhancerAccountIdentity({
 		return (
 			<IdentityButton type="button" $active={active} aria-current={active ? "page" : undefined} onClick={onSelect}>
 				<AvatarWrap $accent={false} />
-				<Who aria-label="Enhancer Account">
+				<Who aria-label={t("account.name")}>
 					<SkeletonLine $width={110} />
 					<SkeletonLine $width={70} />
 				</Who>
@@ -152,8 +157,8 @@ export function EnhancerAccountIdentity({
 			<IdentityButton type="button" $active={active} aria-current={active ? "page" : undefined} onClick={onSelect}>
 				<AvatarWrap $accent={false}>{PersonIcon}</AvatarWrap>
 				<Who>
-					<Name>Enhancer Account</Name>
-					<Meta $cta>Log in</Meta>
+					<Name>{t("account.name")}</Name>
+					<Meta $cta>{t("account.logIn")}</Meta>
 				</Who>
 				<Chevron width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 					<path d="m9 18 6-6-6-6" />
@@ -164,7 +169,7 @@ export function EnhancerAccountIdentity({
 
 	const displayName = card.displayName;
 	const badgeImage = card.badgeImageUrl;
-	const meta = card.badgesLoaded ? (card.badgeName ?? "No badge shown") : "Enhancer Account";
+	const meta = card.badgesLoaded ? (card.badgeName ?? t("account.identity.noBadge")) : t("account.name");
 
 	return (
 		<IdentityButton type="button" $active={active} aria-current={active ? "page" : undefined} onClick={onSelect}>
@@ -173,8 +178,16 @@ export function EnhancerAccountIdentity({
 				{badgeImage && <Pip src={badgeImage} alt="" />}
 			</AvatarWrap>
 			<Who>
-				{displayName ? <Name>{displayName}</Name> : <SkeletonLine $width={110} />}
-				<Meta $cta={false}>{meta}</Meta>
+				{displayName ? (
+					<Name>
+						<bdi>{displayName}</bdi>
+					</Name>
+				) : (
+					<SkeletonLine $width={110} />
+				)}
+				<Meta $cta={false}>
+					<bdi>{meta}</bdi>
+				</Meta>
 			</Who>
 			<Chevron width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 				<path d="m9 18 6-6-6-6" />

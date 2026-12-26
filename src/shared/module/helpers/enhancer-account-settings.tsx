@@ -1,6 +1,8 @@
 import { EnhancerAccountFrame } from "$shared/components/enhancer-account/enhancer-account-frame.component.tsx";
 import { EnhancerAccountIdentity } from "$shared/components/enhancer-account/enhancer-account-identity.component.tsx";
 import { canUseDeveloperSettings } from "$shared/enhancer-environment.ts";
+import { t } from "$shared/i18n/i18n.ts";
+import { SETTING_SECTION } from "$shared/module/helpers/common-setting-definitions.ts";
 import type WorkerService from "$shared/worker/worker.service.ts";
 import type {
 	SettingCategory,
@@ -14,7 +16,7 @@ export const ACCOUNT_CATEGORY_ID = "account";
 export const DEVELOPER_CATEGORY_ID = "developer";
 
 export function createAccountCategories(order: number): SettingCategory[] {
-	return [{ id: ACCOUNT_CATEGORY_ID, title: "Account", order, hiddenInNav: true, bare: true }];
+	return [{ id: ACCOUNT_CATEGORY_ID, title: t("settings.category.account"), order, hiddenInNav: true, bare: true }];
 }
 
 export function createAccountIdentity(
@@ -28,8 +30,8 @@ export function createAccountSettings<T>(platform: PlatformType, logoUrl: string
 	return [
 		{
 			id: "enhancer-account",
-			title: "Enhancer Account",
-			description: "Log in to your Enhancer Account to pick your badges and chat style.",
+			title: t("settings.account.title"),
+			description: t("settings.account.description"),
 			type: "text",
 			categoryId: ACCOUNT_CATEGORY_ID,
 			content: () => <EnhancerAccountFrame platform={platform} logoUrl={logoUrl} />,
@@ -42,12 +44,12 @@ export function createCosmeticsLink<T>(categoryId: string): SettingDefinition<T>
 	return [
 		{
 			id: "cosmeticsAccountLink",
-			title: "Your chat style",
-			description: "Change your nickname, font, glow and badges in your Enhancer Account.",
+			title: t("settings.chatStyleLink.title"),
+			description: t("settings.chatStyleLink.description"),
 			type: "action",
 			categoryId,
 			tags: ["nickname", "font", "glow", "badge", "cosmetics"],
-			actionLabel: "Open Account",
+			actionLabel: t("settings.chatStyleLink.openButton"),
 			targetCategoryId: ACCOUNT_CATEGORY_ID,
 		},
 	];
@@ -58,7 +60,7 @@ export function createDeveloperCategories(order: number): SettingCategory<Partia
 	return [
 		{
 			id: DEVELOPER_CATEGORY_ID,
-			title: "Developer",
+			title: t("settings.category.developer"),
 			order,
 			placement: "utility",
 			isVisible: (settings) => settings.developerSettingsEnabled === true,
@@ -70,32 +72,31 @@ export function createDeveloperSettings<T>(aboutCategoryId: string): SettingDefi
 	if (!canUseDeveloperSettings()) return [];
 	const toggle = (categoryId: string, section?: string): SettingDefinition<T> => ({
 		id: "developerSettingsEnabled",
-		title: "Developer settings",
-		description: "For testing Enhancer. Leave them off if you're not sure.",
+		title: t("settings.developer.title"),
+		description: t("settings.developer.description"),
 		type: "toggle",
 		categoryId,
 		section,
 		confirmOnEnable: true,
-		confirmationTitle: "Turn on developer settings?",
-		confirmationMessage:
-			"These settings are for Enhancer developers and testers. Only turn them on if you know what you're doing.\n\nWrong values can break badges, nicknames and your Enhancer Account. Turning developer settings off switches Enhancer back to the production API.",
-		confirmText: "I know what I'm doing",
+		confirmationTitle: t("settings.developer.confirmTitle"),
+		confirmationMessage: t("settings.developer.confirmMessage"),
+		confirmText: t("settings.developer.confirmButton"),
 		confirmTone: "danger",
 	});
 	return [
-		toggle(aboutCategoryId, "Advanced"),
+		toggle(aboutCategoryId, t(SETTING_SECTION.ADVANCED)),
 		toggle(DEVELOPER_CATEGORY_ID),
 		{
 			id: "apiEnvironment",
-			title: "Enhancer API",
-			description: "Which API badges, nicknames and the account use.",
-			hint: "Switching reloads your Twitch and Kick tabs.",
+			title: t("settings.apiEnvironment.title"),
+			description: t("settings.apiEnvironment.description"),
+			hint: t("settings.apiEnvironment.hint"),
 			type: "select",
 			categoryId: DEVELOPER_CATEGORY_ID,
 			dependsOn: { key: "developerSettingsEnabled" },
 			options: [
-				{ value: "production", label: "Production (api.enhancer.at)" },
-				{ value: "test", label: "Test (test-api.enhancer.at)" },
+				{ value: "production", label: t("settings.apiEnvironment.optionProduction") },
+				{ value: "test", label: t("settings.apiEnvironment.optionTest") },
 			],
 		},
 	];

@@ -4,6 +4,7 @@ import {
 	WatchTimePopupMessage,
 	WatchTimeUserCard,
 } from "$shared/components/watchtime/watchtime-card.tsx";
+import { t } from "$shared/i18n/i18n.ts";
 import type { EnhancerStreamerWatchTimeData, XayoWatchtimePeriod } from "$types/apis/enhancer.apis.ts";
 import type { UserCardComponent } from "$types/platforms/twitch/twitch.utils.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
@@ -132,8 +133,8 @@ export default class WatchTimeModule extends TwitchModule {
 		if (!(await this.isModuleEnabled())) return;
 		this.twitchUtils().addCommandToChat({
 			name: "watchtime",
-			description: "See user's watchtime from xayo.pl service",
-			helpText: "Missing username",
+			description: t("stream.watchtime.command.description"),
+			helpText: t("stream.watchtime.command.missingUsername"),
 			permissionLevel: 0,
 			handler: async (username) => {
 				const name = username.replace(/^@/, "");
@@ -162,7 +163,7 @@ export default class WatchTimeModule extends TwitchModule {
 	private renderLoading(username: string) {
 		this.isLoadingPopupVisible = true;
 		this.emitter.emit("twitch:chatPopupMessage", {
-			title: `Fetching data for ${username}`,
+			title: t("stream.watchtime.popup.loadingTitle", { username }),
 			autoclose: 60,
 			content: <WatchTimePopupLoadingMessage />,
 			onClose: () => this.handleLoadingPopupClose(),
@@ -175,7 +176,7 @@ export default class WatchTimeModule extends TwitchModule {
 		}
 		this.isLoadingPopupVisible = false;
 		this.emitter.emit("twitch:chatPopupMessage", {
-			title: `Watchtime for ${username}`,
+			title: t("stream.watchtime.popup.title", { username }),
 			autoclose: 10,
 			content: <WatchTimePopupMessage username={username} watchTime={data} />,
 		});
@@ -187,7 +188,7 @@ export default class WatchTimeModule extends TwitchModule {
 		}
 		this.isLoadingPopupVisible = false;
 		this.emitter.emit("twitch:chatPopupMessage", {
-			title: `Failed to fetch watchtime for ${username}`,
+			title: t("stream.watchtime.popup.errorTitle", { username }),
 			autoclose: 5,
 			content: <WatchTimePopupErrorMessage />,
 		});

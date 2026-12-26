@@ -1,8 +1,18 @@
 import { getLatencyReading, LatencyReadout } from "$shared/components/latency/latency-readout.component.tsx";
 import { SETTINGS_FONT, SETTINGS_THEME } from "$shared/components/settings/settings-theme.ts";
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
-import type { LatencyComponentProps } from "$types/shared/components/latency.component.types.ts";
+import { t } from "$shared/i18n/i18n.ts";
+import type { LatencyComponentProps, LatencyReading } from "$types/shared/components/latency.component.types.ts";
+import type { TranslationKey } from "$types/shared/i18n/i18n.types.ts";
 import styled from "styled-components";
+
+const QUALITY_HINTS: Record<LatencyReading["quality"], TranslationKey> = {
+	Low: "stream.latency.low",
+	Moderate: "stream.latency.moderate",
+	High: "stream.latency.high",
+	Unavailable: "stream.latency.unavailable",
+	"Stream offline": "stream.latency.streamOffline",
+};
 
 const LatencyButton = styled.button`
 	${SETTINGS_THEME}
@@ -45,8 +55,9 @@ export function LatencyComponent({
 }: LatencyComponentProps) {
 	const reading = getLatencyReading(latencyCounter.value, playbackRate.value, isLive.value);
 	const { delay, speed, quality } = reading;
-	const hint = `Latency: ${quality}` + (speed ? `\nPlayback speed: ${speed}\nClick to jump to live.` : "");
-	const label = speed ? `Latency: ${delay}, playback speed: ${speed}. Jump to live` : hint;
+	const status = t(QUALITY_HINTS[quality]);
+	const hint = speed ? `${status}\n${t("stream.latency.speed", { speed })}\n${t("stream.latency.clickHint")}` : status;
+	const label = speed ? t("stream.latency.jumpToLiveLabel", { delay, speed }) : hint;
 
 	return (
 		<TooltipComponent content={hint} position="bottom">

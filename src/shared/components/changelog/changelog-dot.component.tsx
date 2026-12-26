@@ -1,4 +1,5 @@
 import { ACCENT } from "$shared/theme/accent.ts";
+import { t } from "$shared/i18n/i18n.ts";
 import type { ChangelogNotifier } from "$shared/changelog/changelog.notifier.ts";
 import styled, { keyframes } from "styled-components";
 
@@ -49,5 +50,5 @@ export function ChangelogDot({ notifier }: { notifier: ChangelogNotifier }) {
 
 export function changelogButtonLabel(notifier: ChangelogNotifier, label: string): string {
 	const entry = notifier.notice.value;
-	return entry ? `${label} (what's new in ${entry.version})` : label;
+	return entry ? t("panel.changelog.buttonLabel", { label, version: entry.version }) : label;
 }
