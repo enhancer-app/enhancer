@@ -148,7 +148,7 @@ export function LinkChannelDialog({ channel, channels, host, onLink, onClose }: 
 	const [query, setQuery] = useState(channel.login);
 	const [selected, setSelected] = useState<SidebarChannel | null>(null);
 	const [primary, setPrimary] = useState<PlatformType>(host);
-	const dialogRef = useRef<HTMLFormElement>(null);
+	const dialogRef = useRef<HTMLDivElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 	useDismiss(dialogRef, onClose);
 
@@ -168,83 +168,83 @@ export function LinkChannelDialog({ channel, channels, host, onLink, onClose }: 
 
 	return createPortal(
 		<Overlay>
-			<Dialog
+			<div
 				ref={dialogRef}
 				dir={textDirection()}
 				role="dialog"
 				aria-modal="true"
 				aria-labelledby="enhancer-link-channel-title"
-				$theme={host}
-				onSubmit={submit}
 			>
-				<DialogTitle id="enhancer-link-channel-title">
-					{rich("follows.link.dialogTitle", {
-						channel: <strong dir="auto">{channel.displayName}</strong>,
-						platform: PLATFORM_NAMES[target],
-					})}
-				</DialogTitle>
-				<SearchInput
-					ref={inputRef}
-					value={query}
-					placeholder={t("follows.link.searchPlaceholder", { platform: PLATFORM_NAMES[target] })}
-					aria-label={t("follows.link.searchPlaceholder", { platform: PLATFORM_NAMES[target] })}
-					onInput={(event) => setQuery((event.target as HTMLInputElement).value)}
-					$theme={host}
-				/>
-				<Results role="listbox" aria-label={t("follows.link.resultsLabel", { platform: PLATFORM_NAMES[target] })}>
-					{results.map((item) => (
-						<Result
-							key={item.login}
-							type="button"
-							role="option"
-							aria-selected={item === chosen}
-							$theme={host}
-							onClick={() => setSelected(item)}
-						>
-							<ResultAvatar $platform={target}>
-								{item.avatarUrl ? <img src={item.avatarUrl} alt="" /> : <span />}
-							</ResultAvatar>
-							<ResultName>
-								<strong dir="auto">{item.displayName}</strong>
-								<span dir="auto">{item.login}</span>
-							</ResultName>
-							{item.live ? (
-								<ResultLive>{formatViewers(item.viewers)}</ResultLive>
-							) : (
-								<ResultOffline>{t("follows.status.offline")}</ResultOffline>
-							)}
-						</Result>
-					))}
-					{results.length === 0 && <Empty>{t("follows.link.noResults", { platform: PLATFORM_NAMES[target] })}</Empty>}
-				</Results>
-				<Field>
-					<span>{t("follows.link.preferredPlatform")}</span>
-					<Segmented role="radiogroup" aria-label={t("follows.link.preferredPlatform")}>
-						{PLATFORMS.map((platform) => (
-							<Segment
-								key={platform}
+				<DialogForm $theme={host} onSubmit={submit}>
+					<DialogTitle id="enhancer-link-channel-title">
+						{rich("follows.link.dialogTitle", {
+							channel: <strong dir="auto">{channel.displayName}</strong>,
+							platform: PLATFORM_NAMES[target],
+						})}
+					</DialogTitle>
+					<SearchInput
+						ref={inputRef}
+						value={query}
+						placeholder={t("follows.link.searchPlaceholder", { platform: PLATFORM_NAMES[target] })}
+						aria-label={t("follows.link.searchPlaceholder", { platform: PLATFORM_NAMES[target] })}
+						onInput={(event) => setQuery((event.target as HTMLInputElement).value)}
+						$theme={host}
+					/>
+					<Results role="listbox" aria-label={t("follows.link.resultsLabel", { platform: PLATFORM_NAMES[target] })}>
+						{results.map((item) => (
+							<Result
+								key={item.login}
 								type="button"
-								role="radio"
-								aria-checked={primary === platform}
-								$platform={platform}
-								onClick={() => setPrimary(platform)}
+								role="option"
+								aria-selected={item === chosen}
+								$theme={host}
+								onClick={() => setSelected(item)}
 							>
-								<PlatformIcon platform={platform} size={12} />
-								{PLATFORM_NAMES[platform]}
-							</Segment>
+								<ResultAvatar $platform={target}>
+									{item.avatarUrl ? <img src={item.avatarUrl} alt="" /> : <span />}
+								</ResultAvatar>
+								<ResultName>
+									<strong dir="auto">{item.displayName}</strong>
+									<span dir="auto">{item.login}</span>
+								</ResultName>
+								{item.live ? (
+									<ResultLive>{formatViewers(item.viewers)}</ResultLive>
+								) : (
+									<ResultOffline>{t("follows.status.offline")}</ResultOffline>
+								)}
+							</Result>
 						))}
-					</Segmented>
-				</Field>
-				<Hint>{t("follows.link.preferredPlatformHint")}</Hint>
-				<Actions>
-					<Button type="button" onClick={onClose}>
-						{t("common.cancel")}
-					</Button>
-					<Button type="submit" $primary $theme={host} disabled={!chosen && results.length !== 1}>
-						{t("follows.link.submit")}
-					</Button>
-				</Actions>
-			</Dialog>
+						{results.length === 0 && <Empty>{t("follows.link.noResults", { platform: PLATFORM_NAMES[target] })}</Empty>}
+					</Results>
+					<Field>
+						<span>{t("follows.link.preferredPlatform")}</span>
+						<Segmented role="radiogroup" aria-label={t("follows.link.preferredPlatform")}>
+							{PLATFORMS.map((platform) => (
+								<Segment
+									key={platform}
+									type="button"
+									role="radio"
+									aria-checked={primary === platform}
+									$platform={platform}
+									onClick={() => setPrimary(platform)}
+								>
+									<PlatformIcon platform={platform} size={12} />
+									{PLATFORM_NAMES[platform]}
+								</Segment>
+							))}
+						</Segmented>
+					</Field>
+					<Hint>{t("follows.link.preferredPlatformHint")}</Hint>
+					<Actions>
+						<Button type="button" onClick={onClose}>
+							{t("common.cancel")}
+						</Button>
+						<Button type="submit" $primary $theme={host} disabled={!chosen && results.length !== 1}>
+							{t("follows.link.submit")}
+						</Button>
+					</Actions>
+				</DialogForm>
+			</div>
 		</Overlay>,
 		document.body,
 	);
@@ -350,7 +350,7 @@ const Overlay = styled.div`
 	font-family: ${FONT};
 `;
 
-const Dialog = styled.form<ThemeProps>`
+const DialogForm = styled.form<ThemeProps>`
 	display: flex;
 	flex-direction: column;
 	gap: 10px;

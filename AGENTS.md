@@ -242,7 +242,7 @@ Settings modules use `SettingsHelper` which centralizes the Preact settings over
 
 ## Event System
 
-Uses `nanoevents` (v9). The `Platform` creates a single typed `Emitter<TEvents>` shared across all modules.
+Uses `nanoevents` (v10). The `Platform` creates a single typed `Emitter<TEvents>` shared across all modules.
 
 ### Common events (all platforms)
 

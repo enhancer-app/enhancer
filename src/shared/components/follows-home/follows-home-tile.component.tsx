@@ -29,7 +29,11 @@ async function resolvePreviewUrl(platform: PlatformType, login: string): Promise
 	return typeof response?.url === "string" ? response.url : null;
 }
 
-function useRefreshedThumbnail(src: string | null, version: number | null, imageRef: RefObject<HTMLImageElement>) {
+function useRefreshedThumbnail(
+	src: string | null,
+	version: number | null,
+	imageRef: RefObject<HTMLImageElement | null>,
+) {
 	const [frame, setFrame] = useState({ src, version });
 
 	useEffect(() => {
@@ -63,7 +67,7 @@ export function FollowsHomeTileComponent({
 	const [playing, setPlaying] = useState(false);
 	const [previewFailed, setPreviewFailed] = useState(false);
 	const [thumbnailFailed, setThumbnailFailed] = useState(false);
-	const timer = useRef<number | null>(null);
+	const timerRef = useRef<number | null>(null);
 	const thumbnailRef = useRef<HTMLImageElement>(null);
 	const url = PLATFORM_URLS[channel.platform](channel.login);
 	const thumbnail = useRefreshedThumbnail(
@@ -76,13 +80,13 @@ export function FollowsHomeTileComponent({
 	useEffect(() => setThumbnailFailed(false), [thumbnail]);
 
 	function clearHoverTimer() {
-		if (timer.current !== null) window.clearTimeout(timer.current);
-		timer.current = null;
+		if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+		timerRef.current = null;
 	}
 
 	const handleEnter = () => {
 		clearHoverTimer();
-		timer.current = window.setTimeout(() => setHovered(true), HOVER_DELAY_MS);
+		timerRef.current = window.setTimeout(() => setHovered(true), HOVER_DELAY_MS);
 	};
 
 	const handleLeave = () => {
