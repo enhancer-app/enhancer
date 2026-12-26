@@ -3,6 +3,7 @@ import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import { rich, t, textDirection } from "$shared/i18n/i18n.ts";
 import { Logger } from "$shared/logger/logger.ts";
 import { accentAlpha } from "$shared/theme/accent.ts";
+import { groupSettings, isSettingDisabled } from "$shared/utils/setting-dependencies.utils.ts";
 import type {
 	ArraySettingDefinition,
 	PairSettingDefinition,
@@ -1613,10 +1614,6 @@ function ListControl({ setting, items, onChange, onRemove, onReset }: ListContro
 	);
 }
 
-type SettingNode<T> = { setting: SettingDefinition<T>; children: SettingDefinition<T>[] };
-
-type RenderGroup<T> = { kind: "card"; items: SettingNode<T>[] } | { kind: "panel"; item: SettingDefinition<T> };
-
 function splitSections<T>(settings: SettingDefinition<T>[]): { title?: string; settings: SettingDefinition<T>[] }[] {
 	const parts: { title?: string; settings: SettingDefinition<T>[] }[] = [];
 	for (const setting of settings) {
@@ -1628,31 +1625,6 @@ function splitSections<T>(settings: SettingDefinition<T>[]): { title?: string; s
 		}
 	}
 	return parts;
-}
-
-function groupSettings<T>(settings: SettingDefinition<T>[], nest: boolean): RenderGroup<T>[] {
-	const groups: RenderGroup<T>[] = [];
-	for (const setting of settings) {
-		if (setting.hideInfo) {
-			groups.push({ kind: "panel", item: setting });
-			continue;
-		}
-		let last = groups[groups.length - 1];
-		if (last?.kind !== "card") {
-			last = { kind: "card", items: [] };
-			groups.push(last);
-		}
-		const dependency = setting.dependsOn;
-		const parent =
-			nest && dependency && (dependency.value ?? true) === true
-				? last.items.find((node) =>
-						[node.setting, ...node.children].some((item) => item.id === dependency.key && item.type === "toggle"),
-					)
-				: undefined;
-		if (parent) parent.children.push(setting);
-		else last.items.push({ setting, children: [] });
-	}
-	return groups;
 }
 
 const Settings = <T,>({
@@ -1946,14 +1918,6 @@ const Settings = <T,>({
 		setPendingArrayRemove(null);
 	};
 
-	const isDisabled = (setting: SettingDefinition<T>): boolean => {
-		const dependency = setting.dependsOn;
-		if (!dependency) return false;
-		if (settings[dependency.key as keyof T] !== (dependency.value ?? true)) return true;
-		const parent = settingDefinitions.find((definition) => definition.id === dependency.key);
-		return parent ? isDisabled(parent) : false;
-	};
-
 	const selectCategory = (categoryId: string) => {
 		setSearchQuery("");
 		setActiveCategoryId(categoryId);
@@ -2200,7 +2164,7 @@ const Settings = <T,>({
 	};
 
 	const renderRow = (setting: SettingDefinition<T>, child: boolean) => {
-		const disabled = isDisabled(setting);
+		const disabled = isSettingDisabled(setting, settingDefinitions, settings);
 		const stack = setting.type === "array";
 		return (
 			<Row key={`setting-${setting.id as string}`} $disabled={disabled} $child={child} $stack={stack}>
