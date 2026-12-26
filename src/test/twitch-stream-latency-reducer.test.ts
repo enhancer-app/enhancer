@@ -65,6 +65,7 @@ async function openPlayer(url: string) {
 	const elements = modView
 		? [
 				new FakeElement([".modview-player-widget"], fiber()),
+				new FakeElement(["[data-a-player-state]"], fiber()),
 				new FakeElement([defaultPlayer, `.modview-player-widget ${defaultPlayer}`], live),
 			]
 		: [new FakeElement([".persistent-player", "[data-a-player-state]"], live), new FakeElement([defaultPlayer], live)];
