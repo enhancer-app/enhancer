@@ -3,6 +3,7 @@ import { createNanoEvents } from "nanoevents";
 import * as preact from "preact";
 import EventModuleApplier from "$shared/module/applier/event-module-applier.ts";
 import SelectorModuleApplier from "$shared/module/applier/selector-module-applier.ts";
+import ReactUtils from "$shared/utils/react.utils.ts";
 
 (globalThis as { __channel__?: string }).__channel__ = "canary";
 const { default: KickFollows } = await import("$kick/modules/cross-platform-follows/cross-platform-follows.module.tsx");
@@ -60,8 +61,10 @@ for (const [platform, Follows, Hover] of [
 	["Kick", KickFollows, KickHover],
 	["Twitch", TwitchFollows, TwitchHover],
 ] as const) {
-	async function setup() {
+	async function setup({ hydrated = true } = {}) {
 		const sidebar = new SidebarElement();
+		const hydrate = () => Object.assign(sidebar, { __reactFiber$test: {} });
+		if (hydrated) hydrate();
 		const following = new SidebarElement();
 		const toggle = new SidebarElement();
 		sidebar.append(following);
@@ -121,10 +124,11 @@ for (const [platform, Follows, Hover] of [
 		};
 		const unused = {} as never;
 		const cache = { getGlobal: () => settings } as never;
+		const utils = { reactUtils: new ReactUtils() } as never;
 		const selectors = new SelectorModuleApplier(console as never);
 		const events = new EventModuleApplier(console as never, emitter);
 		for (const Module of [Follows, Hover]) {
-			const module = new Module(emitter as never, unused, cache, unused, unused, unused, unused, unused, unused);
+			const module = new Module(emitter as never, unused, cache, utils, unused, unused, unused, unused, unused);
 			await selectors.apply(module as never);
 			await events.apply(module as never);
 		}
@@ -156,6 +160,7 @@ for (const [platform, Follows, Hover] of [
 			scan,
 			body,
 			describeRow,
+			hydrate,
 		};
 	}
 
@@ -209,6 +214,17 @@ for (const [platform, Follows, Hover] of [
 	});
 
 	if (platform !== "Kick") continue;
+
+	test("Kick leaves the server-rendered sidebar alone until React takes it over", async () => {
+		const { mounted, following, scan, hydrate } = await setup({ hydrated: false });
+		scan();
+		expect(mounted("enhancer-cross-platform-follows")).toHaveLength(0);
+		expect(following.hasAttribute("data-enhancer-merged-follows")).toBe(false);
+		hydrate();
+		scan();
+		expect(mounted("enhancer-cross-platform-follows")).toHaveLength(1);
+		expect(following.hasAttribute("data-enhancer-merged-follows")).toBe(true);
+	});
 
 	test("Kick hides its native card only while a covered sidebar row shows one", async () => {
 		const { body, describeRow, setDisplay } = await setup();
