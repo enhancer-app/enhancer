@@ -1,0 +1,4 @@
+[submodule "i18n"]
+	path = i18n
+	url = https://github.com/enhancer-app/i18n.git
+	branch = main

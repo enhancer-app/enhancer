@@ -1,5 +1,6 @@
 import { SETTINGS_CARD, SETTINGS_FONT, SETTINGS_THEME } from "$shared/components/settings/settings-theme.ts";
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
+import { rich, t, textDirection } from "$shared/i18n/i18n.ts";
 import { Logger } from "$shared/logger/logger.ts";
 import { accentAlpha } from "$shared/theme/accent.ts";
 import type {
@@ -18,6 +19,7 @@ const logger = new Logger({ context: "settings-ui" });
 const FONT = SETTINGS_FONT;
 const MONO = `ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace`;
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+const LINK_PREFIX = "https://";
 
 const SettingsContainer = styled.div`
 	${SETTINGS_THEME}
@@ -41,6 +43,10 @@ const SettingsContainer = styled.div`
 	* {
 		box-sizing: border-box;
 	}
+
+	&[dir="rtl"] * {
+		letter-spacing: normal;
+	}
 `;
 
 const Rail = styled.nav`
@@ -49,7 +55,7 @@ const Rail = styled.nav`
 	min-height: 0;
 	gap: 4px;
 	padding: 12px;
-	border-right: 1px solid var(--settings-divider);
+	border-inline-end: 1px solid var(--settings-divider);
 	background: linear-gradient(180deg, ${accentAlpha(0.07)}, transparent 220px), var(--settings-rail);
 `;
 
@@ -59,7 +65,8 @@ const SearchContainer = styled.label`
 	gap: 8px;
 	height: 34px;
 	margin: 6px 0 10px;
-	padding: 0 8px 0 10px;
+	padding-block: 0;
+	padding-inline: 10px 8px;
 	flex-shrink: 0;
 	border-radius: 9px;
 	background: linear-gradient(180deg, var(--settings-sheen), transparent), var(--settings-surface);
@@ -153,7 +160,7 @@ const NavItem = styled.button<{ $active: boolean; $dimmed: boolean }>`
 	border: none;
 	border-radius: 8px;
 	cursor: pointer;
-	text-align: left;
+	text-align: start;
 	font-family: ${FONT};
 	font-size: 14px;
 	font-weight: ${(props) => (props.$active ? 500 : 450)};
@@ -174,6 +181,11 @@ const NavItem = styled.button<{ $active: boolean; $dimmed: boolean }>`
 		flex-shrink: 0;
 		color: ${(props) =>
 			props.$active ? "var(--settings-accent-text)" : props.$dimmed ? "currentColor" : "var(--settings-text-faint)"};
+	}
+
+	[dir="rtl"] & {
+		${(props) =>
+			props.$active ? `background: linear-gradient(270deg, ${accentAlpha(0.2)}, ${accentAlpha(0.04)});` : ""}
 	}
 
 	&:hover {
@@ -215,7 +227,7 @@ const FooterLogo = styled.img`
 	flex-shrink: 0;
 	width: 20px;
 	height: 20px;
-	margin-left: 2px;
+	margin-inline-start: 2px;
 `;
 
 const FooterText = styled.div`
@@ -276,7 +288,7 @@ const MainGlow = styled.div`
 const CloseButton = styled(IconButton)`
 	position: absolute;
 	top: 16px;
-	right: 16px;
+	inset-inline-end: 16px;
 	z-index: 5;
 	width: 32px;
 	height: 32px;
@@ -333,7 +345,7 @@ const BarePage = styled.div`
 
 const PageTitle = styled.h1`
 	margin: 0 0 28px;
-	padding-right: 32px;
+	padding-inline-end: 32px;
 	font-size: 24px;
 	line-height: 1.15;
 	font-weight: 600;
@@ -516,7 +528,7 @@ const ToggleInput = styled.input`
 const ToggleKnob = styled.span<{ $checked: boolean }>`
 	position: absolute;
 	top: 2.5px;
-	left: 2.5px;
+	inset-inline-start: 2.5px;
 	width: 16px;
 	height: 16px;
 	border-radius: 50%;
@@ -527,6 +539,10 @@ const ToggleKnob = styled.span<{ $checked: boolean }>`
 	transition:
 		transform 0.22s ${EASE},
 		background 0.2s ${EASE};
+
+	[dir="rtl"] & {
+		transform: translateX(${(props) => (props.$checked ? "-15px" : "0")});
+	}
 `;
 
 const controlStyles = `
@@ -573,7 +589,7 @@ const NumberField = styled.div`
 const NumberInput = styled(TextInput)`
 	width: 84px;
 	min-width: 84px;
-	text-align: right;
+	text-align: end;
 	font-family: ${MONO};
 	font-size: 12.5px;
 	font-variant-numeric: tabular-nums;
@@ -627,7 +643,7 @@ const Slider = styled.input`
 
 const SliderValue = styled.span`
 	min-width: 40px;
-	text-align: right;
+	text-align: end;
 	font-family: ${MONO};
 	font-size: 12.5px;
 	color: var(--settings-text-secondary);
@@ -674,7 +690,7 @@ const FileStatus = styled.div`
 	flex: 1;
 	min-width: 0;
 	gap: 8px;
-	padding-left: 9px;
+	padding-inline-start: 9px;
 	color: var(--settings-text);
 	font-size: 13px;
 
@@ -700,7 +716,7 @@ const RemoveFileButton = styled.button`
 	justify-content: center;
 	width: 30px;
 	height: 30px;
-	margin-left: auto;
+	margin-inline-start: auto;
 	border: none;
 	border-radius: 6px;
 	background: transparent;
@@ -723,12 +739,16 @@ const FileUploadError = styled.div`
 const Select = styled.select`
 	${controlStyles}
 	min-width: 160px;
-	padding-right: 30px;
+	padding-inline-end: 30px;
 	appearance: none;
 	cursor: pointer;
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2385858e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 	background-repeat: no-repeat;
 	background-position: right 10px center;
+
+	[dir="rtl"] & {
+		background-position: left 10px center;
+	}
 
 	option {
 		background: var(--settings-surface-raised);
@@ -867,6 +887,14 @@ const QuietButton = styled(Button)`
 	}
 `;
 
+const ForwardIcon = styled.span`
+	display: inline-flex;
+
+	[dir="rtl"] & {
+		transform: scaleX(-1);
+	}
+`;
+
 const PreviewButton = styled.button`
 	display: grid;
 	place-items: center;
@@ -910,7 +938,7 @@ const FieldError = styled.div`
 	max-width: 320px;
 	font-size: 12.5px;
 	line-height: 1.4;
-	text-align: right;
+	text-align: end;
 	color: var(--settings-danger);
 `;
 
@@ -959,7 +987,7 @@ const ListInput = styled(TextInput)<{ $narrow: boolean }>`
 `;
 
 const ListItemError = styled.div`
-	padding-left: 64px;
+	padding-inline-start: 64px;
 	font-size: 12.5px;
 	color: var(--settings-danger);
 `;
@@ -1058,7 +1086,8 @@ const RefreshToast = styled.div`
 	gap: 12px;
 	width: max-content;
 	max-width: calc(100% - 32px);
-	padding: 8px 8px 8px 16px;
+	padding-block: 8px;
+	padding-inline: 16px 8px;
 	border-radius: 12px;
 	background: var(--settings-surface-raised);
 	box-shadow:
@@ -1324,7 +1353,8 @@ function normalize(text: string): string {
 	return text
 		.toLowerCase()
 		.normalize("NFD")
-		.replace(/\p{Diacritic}/gu, "");
+		.replace(/\p{Diacritic}/gu, "")
+		.replaceAll("ł", "l");
 }
 
 function matchesQuery(text: string, query: string): boolean {
@@ -1351,6 +1381,10 @@ function asRecord(item: unknown): Record<string, unknown> {
 	return typeof item === "object" && item !== null ? (item as Record<string, unknown>) : {};
 }
 
+function inputDirection(value: unknown): "auto" | undefined {
+	return value ? "auto" : undefined;
+}
+
 function formatNumber(value: number): string {
 	return Number.isFinite(value) ? String(value) : "";
 }
@@ -1374,7 +1408,7 @@ function PairControl({ setting, values, onCommit }: PairControlProps) {
 		setDrafts(next);
 		const numbers = next.map(Number) as [number, number];
 		if (next.some((draft) => draft.trim() === "") || numbers.some((number) => !Number.isFinite(number))) {
-			setError("Enter a number in both fields.");
+			setError(t("panel.pair.numbersRequired"));
 			return;
 		}
 		const outOfRange = numbers.some(
@@ -1384,13 +1418,13 @@ function PairControl({ setting, values, onCommit }: PairControlProps) {
 		if (outOfRange) {
 			setError(
 				setting.max !== undefined
-					? `Use values from ${setting.min ?? 0} to ${setting.max}.`
-					: `Use values of ${setting.min ?? 0} or more.`,
+					? t("panel.pair.outsideRange", { min: setting.min ?? 0, max: setting.max })
+					: t("panel.pair.belowMinimum", { min: setting.min ?? 0 }),
 			);
 			return;
 		}
 		if (numbers[0] > numbers[1]) {
-			setError(setting.orderError ?? "The first value can't be higher than the second one.");
+			setError(setting.orderError ?? t("panel.pair.wrongOrder"));
 			return;
 		}
 		setError(null);
@@ -1405,7 +1439,12 @@ function PairControl({ setting, values, onCommit }: PairControlProps) {
 						{index === 1 ? <PairSeparator>–</PairSeparator> : null}
 						<NumberInput
 							type="number"
-							aria-label={`${setting.title} ${index === 0 ? "from" : "to"}`}
+							dir="ltr"
+							aria-label={
+								index === 0
+									? t("panel.pair.fromLabel", { title: setting.title })
+									: t("panel.pair.toLabel", { title: setting.title })
+							}
 							aria-invalid={error !== null}
 							value={drafts[index]}
 							min={setting.min}
@@ -1437,7 +1476,7 @@ type ListControlProps = {
 function ListControl({ setting, items, onChange, onRemove, onReset }: ListControlProps) {
 	const fields = setting.arrayItemFields;
 	const focused = useRef<{ index: number; field: string; input: HTMLInputElement } | null>(null);
-	const itemLabel = setting.itemLabel ?? "item";
+	const removeLabel = setting.removeLabel ?? t("panel.list.removeItem");
 
 	const setField = (index: number, field: string, value: string) => {
 		onChange(items.map((item, i) => (i === index ? { ...asRecord(item), [field]: value } : item)));
@@ -1472,7 +1511,7 @@ function ListControl({ setting, items, onChange, onRemove, onReset }: ListContro
 
 	return (
 		<ListContainer>
-			{items.length === 0 ? <ArrayEmpty>No {itemLabel}s yet.</ArrayEmpty> : null}
+			{items.length === 0 ? <ArrayEmpty>{setting.emptyLabel ?? t("panel.list.empty")}</ArrayEmpty> : null}
 			{items.map((item, index) => {
 				const record = asRecord(item);
 				const invalidFields = fields.filter(
@@ -1488,8 +1527,8 @@ function ListControl({ setting, items, onChange, onRemove, onReset }: ListContro
 								<MoveButtons>
 									<MoveButton
 										type="button"
-										title="Move up"
-										aria-label="Move up"
+										title={t("panel.list.moveUp")}
+										aria-label={t("panel.list.moveUp")}
 										disabled={index === 0}
 										onClick={() => move(index, -1)}
 									>
@@ -1497,8 +1536,8 @@ function ListControl({ setting, items, onChange, onRemove, onReset }: ListContro
 									</MoveButton>
 									<MoveButton
 										type="button"
-										title="Move down"
-										aria-label="Move down"
+										title={t("panel.list.moveDown")}
+										aria-label={t("panel.list.moveDown")}
 										disabled={index === items.length - 1}
 										onClick={() => move(index, 1)}
 									>
@@ -1510,6 +1549,7 @@ function ListControl({ setting, items, onChange, onRemove, onReset }: ListContro
 								<ListInput
 									key={`${setting.id as string}-${index}-${field.name}`}
 									$narrow={field.width === "narrow"}
+									dir={field.validate === "url" ? "ltr" : inputDirection(record[field.name])}
 									aria-label={field.placeholder}
 									aria-invalid={invalidFields.includes(field)}
 									value={String(record[field.name] ?? (typeof item === "object" ? "" : String(item)))}
@@ -1522,16 +1562,16 @@ function ListControl({ setting, items, onChange, onRemove, onReset }: ListContro
 							))}
 							<RemoveButton
 								type="button"
-								title={`Remove ${itemLabel}`}
-								aria-label={`Remove ${itemLabel}`}
+								title={removeLabel}
+								aria-label={removeLabel}
 								onClick={() => onRemove(index, item)}
 							>
 								{CloseIcon(14)}
 							</RemoveButton>
 						</ListItemRow>
 						{invalidFields.length > 0 ? (
-							<ListItemError style={setting.reorderable ? undefined : { paddingLeft: 0 }}>
-								Enter a full link that starts with https://
+							<ListItemError style={setting.reorderable ? undefined : { paddingInlineStart: 0 }}>
+								{rich("panel.list.invalidLink", { prefix: <bdi dir="ltr">{LINK_PREFIX}</bdi> })}
 							</ListItemError>
 						) : null}
 					</ListItem>
@@ -1543,15 +1583,16 @@ function ListControl({ setting, items, onChange, onRemove, onReset }: ListContro
 					onClick={() => onChange([...items, Object.fromEntries(fields.map((field) => [field.name, ""]))])}
 				>
 					{PlusIcon}
-					{setting.addLabel ?? "Add item"}
+					{setting.addLabel ?? t("panel.list.addItem")}
 				</SecondaryButton>
 				{setting.variables && setting.variables.length > 0 ? (
 					<VariableHint>
-						Insert into the focused field:
+						{t("panel.list.insertVariable")}
 						{setting.variables.map((variable) => (
 							<VariableChip
 								key={variable}
 								type="button"
+								dir="ltr"
 								onMouseDown={(event) => event.preventDefault()}
 								onClick={() => insertVariable(variable)}
 							>
@@ -1564,7 +1605,7 @@ function ListControl({ setting, items, onChange, onRemove, onReset }: ListContro
 				{onReset ? (
 					<QuietButton type="button" onClick={onReset}>
 						{ResetIcon}
-						Reset to defaults
+						{t("panel.list.resetToDefaults")}
 					</QuietButton>
 				) : null}
 			</ListFooter>
@@ -1641,10 +1682,8 @@ const Settings = <T,>({
 	const [pendingArrayRemove, setPendingArrayRemove] = useState<{
 		key: keyof T;
 		index: number;
-		itemTitle?: string;
-		itemLabel?: string;
-		listTitle?: string;
-		confirmationMessage?: string;
+		title: string;
+		message: string;
 	} | null>(null);
 	const [pendingReset, setPendingReset] = useState<{
 		key: keyof T;
@@ -1767,6 +1806,10 @@ const Settings = <T,>({
 		onSettingsChange({ ...settings, ...patch }, keys[0], keys.slice(1));
 	};
 
+	const requestRefresh = (id: string) => {
+		setRefreshPending((current) => (current.includes(id) ? current : [...current, id]));
+	};
+
 	const updateArraySetting = (key: keyof T, index: number, value: unknown, action: "update" | "add" | "remove") => {
 		const currentArray = (settings[key] as unknown[]) || [];
 		let newArray: unknown[];
@@ -1798,7 +1841,7 @@ const Settings = <T,>({
 
 		if (setting.type === "file" && setting.validTypes && setting.validTypes.length > 0) {
 			if (!setting.validTypes.includes(file.type)) {
-				setFileUploadError("Invalid file type.");
+				setFileUploadError(t("panel.file.invalidType"));
 				target.value = "";
 				return;
 			}
@@ -1808,7 +1851,7 @@ const Settings = <T,>({
 			if (file.size > setting.maxSizeBytes) {
 				const maxSizeMB = (setting.maxSizeBytes / 1024 / 1024).toFixed(2);
 				const fileSizeMB = (file.size / 1024 / 1024).toFixed(2);
-				setFileUploadError(`File size (${fileSizeMB}MB) exceeds maximum allowed size of ${maxSizeMB}MB.`);
+				setFileUploadError(t("panel.file.tooLarge", { size: fileSizeMB, max: maxSizeMB }));
 				target.value = "";
 				return;
 			}
@@ -1824,7 +1867,7 @@ const Settings = <T,>({
 			}
 		};
 		reader.onerror = () => {
-			setFileUploadError("Failed to read the selected file. Please try again.");
+			setFileUploadError(t("panel.file.readFailed"));
 		};
 		reader.readAsDataURL(file);
 		target.value = "";
@@ -1852,7 +1895,7 @@ const Settings = <T,>({
 				key: setting.id as keyof T,
 				value: checked,
 				confirmationTitle: setting.confirmationTitle,
-				confirmationMessage: setting.confirmationMessage ?? "Are you sure you want to enable this setting?",
+				confirmationMessage: setting.confirmationMessage ?? t("panel.confirmEnable.message"),
 				confirmText: setting.confirmText,
 				confirmTone: setting.confirmTone,
 				confirmationFacts: setting.confirmationFacts,
@@ -1865,9 +1908,7 @@ const Settings = <T,>({
 		updateSetting(setting.id as keyof T, checked);
 
 		if (setting.requiresRefreshToDisable && wasEnabled && !checked) {
-			setRefreshPending((current) =>
-				current.includes(setting.id as string) ? current : [...current, setting.id as string],
-			);
+			requestRefresh(setting.id as string);
 		} else if (checked) {
 			setRefreshPending((current) => current.filter((id) => id !== setting.id));
 		}
@@ -1888,10 +1929,11 @@ const Settings = <T,>({
 			setPendingArrayRemove({
 				key: setting.id as keyof T,
 				index,
-				itemTitle,
-				itemLabel: setting.itemLabel,
-				listTitle: setting.title,
-				confirmationMessage: setting.confirmationMessage,
+				title: setting.removeTitle ?? t("panel.confirmRemove.title"),
+				message:
+					(itemTitle && setting.removeMessage?.(itemTitle)) ||
+					setting.confirmationMessage ||
+					t("panel.confirmRemove.message"),
 			});
 			return;
 		}
@@ -1940,6 +1982,7 @@ const Settings = <T,>({
 				return (
 					<TextInput
 						value={(value as string) || ""}
+						dir={inputDirection(value)}
 						placeholder={setting.placeholder}
 						aria-label={setting.title}
 						onChange={(e) => updateSetting(setting.id as keyof T, (e.target as HTMLInputElement).value)}
@@ -1966,8 +2009,8 @@ const Settings = <T,>({
 							{setting.onPreview ? (
 								<PreviewButton
 									type="button"
-									title={setting.previewLabel ?? "Preview"}
-									aria-label={setting.previewLabel ?? "Preview"}
+									title={setting.previewLabel ?? t("panel.control.preview")}
+									aria-label={setting.previewLabel ?? t("panel.control.preview")}
 									onClick={() => setting.onPreview?.(settings)}
 								>
 									{PlayIcon}
@@ -1980,6 +2023,7 @@ const Settings = <T,>({
 					<NumberField>
 						<NumberInput
 							type="number"
+							dir="ltr"
 							aria-label={setting.title}
 							value={(value as number) ?? 0}
 							min={setting.min}
@@ -1996,7 +2040,10 @@ const Settings = <T,>({
 					<Select
 						value={value as string}
 						aria-label={setting.title}
-						onChange={(e) => updateSetting(setting.id as keyof T, (e.target as HTMLSelectElement).value)}
+						onChange={(e) => {
+							updateSetting(setting.id as keyof T, (e.target as HTMLSelectElement).value);
+							if (setting.requiresRefresh) requestRefresh(setting.id as string);
+						}}
 					>
 						{setting.options?.map((option) => (
 							<option key={option.value} value={option.value}>
@@ -2036,7 +2083,12 @@ const Settings = <T,>({
 						onRemove={(index, item) => handleArrayRemove(setting, index, item)}
 						onReset={
 							defaults
-								? () => setPendingReset({ key: setting.id as keyof T, title: setting.title, value: defaults })
+								? () =>
+										setPendingReset({
+											key: setting.id as keyof T,
+											title: setting.resetTitle ?? t("panel.confirmReset.title"),
+											value: defaults,
+										})
 								: undefined
 						}
 					/>
@@ -2056,7 +2108,7 @@ const Settings = <T,>({
 				return (
 					<SecondaryButton type="button" onClick={() => selectCategory(setting.targetCategoryId)}>
 						{setting.actionLabel}
-						{ArrowRightIcon}
+						<ForwardIcon>{ArrowRightIcon}</ForwardIcon>
 					</SecondaryButton>
 				);
 			}
@@ -2068,7 +2120,7 @@ const Settings = <T,>({
 					<RadioContainer role="radiogroup" aria-label={setting.title}>
 						{setting.options.map((option, index) => (
 							<ChoiceButton
-								key={option.label}
+								key={`${setting.id as string}-${index}`}
 								type="button"
 								role="radio"
 								aria-checked={index === selected}
@@ -2104,13 +2156,17 @@ const Settings = <T,>({
 											<path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />,
 											14,
 										)}
-										<FileName>
+										<FileName dir="auto">
 											{(setting.fileNameKey ? String(settings[setting.fileNameKey as keyof T] ?? "") : "") ||
 												setting.uploadedLabel ||
-												"File uploaded"}
+												t("panel.file.uploaded")}
 										</FileName>
 									</FileStatus>
-									<RemoveFileButton onClick={() => clearFile(setting)} title="Remove file" aria-label="Remove file">
+									<RemoveFileButton
+										onClick={() => clearFile(setting)}
+										title={t("panel.file.remove")}
+										aria-label={t("panel.file.remove")}
+									>
 										{CloseIcon(14)}
 									</RemoveFileButton>
 								</>
@@ -2124,7 +2180,7 @@ const Settings = <T,>({
 										</>,
 										14,
 									)}
-									Upload file
+									{t("panel.file.upload")}
 									<HiddenFileInput
 										id={`file-${setting.id as string}`}
 										type="file"
@@ -2152,10 +2208,7 @@ const Settings = <T,>({
 					<RowTitle>
 						{setting.title}
 						{setting.requiresRefreshToDisable ? (
-							<RefreshMark
-								title="Turning this off takes effect after you reload the page."
-								aria-label="Turning this off takes effect after you reload the page."
-							>
+							<RefreshMark title={t("panel.reload.markTooltip")} aria-label={t("panel.reload.markTooltip")}>
 								{ReloadMarkIcon}
 							</RefreshMark>
 						) : null}
@@ -2232,7 +2285,7 @@ const Settings = <T,>({
 						</>,
 						28,
 					)}
-					No settings found matching "{searchQuery}"
+					{t("panel.search.noResults", { query: searchQuery })}
 				</NoResults>
 			);
 		}
@@ -2272,21 +2325,31 @@ const Settings = <T,>({
 		<>
 			<SettingsOverlayBackground onClick={onClose} />
 			{/* native <dialog> renders in the top layer and breaks styling inside the injected overlay */}
-			<SettingsContainer role="dialog" aria-modal="true" aria-label={`${EXTENSION_NAME} settings`}>
-				<Rail aria-label="Settings categories">
+			<SettingsContainer
+				role="dialog"
+				aria-modal="true"
+				aria-label={t("panel.dialogLabel", { extension: EXTENSION_NAME })}
+				dir={textDirection()}
+			>
+				<Rail aria-label={t("panel.categoriesLabel")}>
 					{identityElement}
 					<SearchContainer>
 						{SearchIcon}
 						<SearchInput
 							ref={searchRef}
 							type="text"
-							placeholder="Search settings..."
-							aria-label="Search settings"
+							placeholder={t("panel.search.placeholder")}
+							aria-label={t("panel.search.label")}
+							dir={inputDirection(searchQuery)}
 							value={searchQuery}
 							onInput={(e) => setSearchQuery((e.target as HTMLInputElement).value)}
 						/>
 						{searchQuery ? (
-							<IconButton onClick={() => setSearchQuery("")} title="Clear search" aria-label="Clear search">
+							<IconButton
+								onClick={() => setSearchQuery("")}
+								title={t("panel.search.clear")}
+								aria-label={t("panel.search.clear")}
+							>
 								{CloseIcon(14)}
 							</IconButton>
 						) : (
@@ -2308,7 +2371,7 @@ const Settings = <T,>({
 				</Rail>
 				<Main>
 					{showBare ? null : <MainGlow />}
-					<CloseButton onClick={onClose} title="Close" aria-label="Close settings">
+					<CloseButton onClick={onClose} title={t("common.close")} aria-label={t("panel.closeLabel")}>
 						{CloseIcon(18)}
 					</CloseButton>
 					{notice}
@@ -2322,9 +2385,9 @@ const Settings = <T,>({
 					{refreshPending.length > 0 && (
 						<RefreshToast role="status">
 							{RefreshIcon}
-							<span>Some changes take effect after you reload the page.</span>
-							<QuietButton onClick={() => setRefreshPending([])}>Dismiss</QuietButton>
-							<PrimaryButton onClick={() => window.location.reload()}>Reload page</PrimaryButton>
+							<span>{t("panel.reload.message")}</span>
+							<QuietButton onClick={() => setRefreshPending([])}>{t("common.dismiss")}</QuietButton>
+							<PrimaryButton onClick={() => window.location.reload()}>{t("panel.reload.button")}</PrimaryButton>
 						</RefreshToast>
 					)}
 				</Main>
@@ -2336,11 +2399,9 @@ const Settings = <T,>({
 							$wide={Boolean(pendingToggle.confirmationFacts?.length)}
 							onClick={(e) => e.stopPropagation()}
 						>
-							<ModalHeader>{pendingToggle.confirmationTitle ?? "Confirm action"}</ModalHeader>
+							<ModalHeader>{pendingToggle.confirmationTitle ?? t("panel.confirmEnable.title")}</ModalHeader>
 							<ModalBody>
-								<ModalMessage>
-									{pendingToggle.confirmationMessage || "Are you sure you want to enable this setting?"}
-								</ModalMessage>
+								<ModalMessage>{pendingToggle.confirmationMessage || t("panel.confirmEnable.message")}</ModalMessage>
 								{pendingToggle.confirmationFacts?.length ? (
 									<Facts>
 										{pendingToggle.confirmationFacts.map((fact) => (
@@ -2354,11 +2415,13 @@ const Settings = <T,>({
 								{pendingToggle.confirmationNote ? <ModalNote>{pendingToggle.confirmationNote}</ModalNote> : null}
 							</ModalBody>
 							<ModalButtonContainer>
-								<SecondaryButton onClick={() => setPendingToggle(null)}>Cancel</SecondaryButton>
+								<SecondaryButton onClick={() => setPendingToggle(null)}>{t("common.cancel")}</SecondaryButton>
 								{pendingToggle.confirmTone === "danger" ? (
-									<DangerButton onClick={confirmToggle}>{pendingToggle.confirmText ?? "Confirm"}</DangerButton>
+									<DangerButton onClick={confirmToggle}>
+										{pendingToggle.confirmText ?? t("common.confirm")}
+									</DangerButton>
 								) : (
-									<BrandButton onClick={confirmToggle}>{pendingToggle.confirmText ?? "Confirm"}</BrandButton>
+									<BrandButton onClick={confirmToggle}>{pendingToggle.confirmText ?? t("common.confirm")}</BrandButton>
 								)}
 							</ModalButtonContainer>
 						</ModalContent>
@@ -2367,17 +2430,17 @@ const Settings = <T,>({
 				{pendingReset && (
 					<ModalOverlay onClick={() => setPendingReset(null)}>
 						<ModalContent role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-							<ModalHeader>Reset {pendingReset.title.toLowerCase()}?</ModalHeader>
-							<ModalMessage>Your current list will be replaced with the default one.</ModalMessage>
+							<ModalHeader>{pendingReset.title}</ModalHeader>
+							<ModalMessage>{t("panel.confirmReset.message")}</ModalMessage>
 							<ModalButtonContainer>
-								<SecondaryButton onClick={() => setPendingReset(null)}>Cancel</SecondaryButton>
+								<SecondaryButton onClick={() => setPendingReset(null)}>{t("common.cancel")}</SecondaryButton>
 								<DangerButton
 									onClick={() => {
 										updateSetting(pendingReset.key, pendingReset.value);
 										setPendingReset(null);
 									}}
 								>
-									Reset
+									{t("panel.confirmReset.button")}
 								</DangerButton>
 							</ModalButtonContainer>
 						</ModalContent>
@@ -2386,17 +2449,11 @@ const Settings = <T,>({
 				{pendingArrayRemove && (
 					<ModalOverlay onClick={() => setPendingArrayRemove(null)}>
 						<ModalContent role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-							<ModalHeader>
-								{pendingArrayRemove.itemLabel ? `Remove ${pendingArrayRemove.itemLabel}?` : "Confirm removal"}
-							</ModalHeader>
-							<ModalMessage>
-								{pendingArrayRemove.itemTitle && pendingArrayRemove.listTitle
-									? `“${pendingArrayRemove.itemTitle}” will be removed from ${pendingArrayRemove.listTitle.toLowerCase()}.`
-									: pendingArrayRemove.confirmationMessage || "Are you sure you want to remove this item?"}
-							</ModalMessage>
+							<ModalHeader>{pendingArrayRemove.title}</ModalHeader>
+							<ModalMessage>{pendingArrayRemove.message}</ModalMessage>
 							<ModalButtonContainer>
-								<SecondaryButton onClick={() => setPendingArrayRemove(null)}>Cancel</SecondaryButton>
-								<DangerButton onClick={confirmArrayRemove}>Remove</DangerButton>
+								<SecondaryButton onClick={() => setPendingArrayRemove(null)}>{t("common.cancel")}</SecondaryButton>
+								<DangerButton onClick={confirmArrayRemove}>{t("common.remove")}</DangerButton>
 							</ModalButtonContainer>
 						</ModalContent>
 					</ModalOverlay>

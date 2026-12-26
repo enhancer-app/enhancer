@@ -1,5 +1,6 @@
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import { DiagnosticLogsComponent } from "$shared/components/diagnostic-logs/diagnostic-logs.component.tsx";
+import { t } from "$shared/i18n/i18n.ts";
 import type { EnhancerAboutComponentProps } from "$types/shared/components/about.component.types.ts";
 import styled from "styled-components";
 
@@ -296,7 +297,9 @@ function CreditRow({ title, names }: { title: string; names: string[] }) {
 			<RowTitle>{title}</RowTitle>
 			<Names>
 				{names.map((name) => (
-					<NameChip key={name}>{name}</NameChip>
+					<NameChip key={name} dir="ltr">
+						{name}
+					</NameChip>
 				))}
 			</Names>
 		</Row>
@@ -317,7 +320,7 @@ export function EnhancerAboutComponent({ platform, workerService, logoUrl }: Enh
 				<Links>
 					<LinkButton href={LINKS.website} target="_blank" rel="noopener noreferrer">
 						{WebsiteIcon}
-						Website
+						{t("panel.about.website")}
 					</LinkButton>
 					<LinkButton href={LINKS.discord} target="_blank" rel="noopener noreferrer">
 						{DiscordIcon}
@@ -334,12 +337,12 @@ export function EnhancerAboutComponent({ platform, workerService, logoUrl }: Enh
 			</Hero>
 
 			<section>
-				<SectionTitle>Help</SectionTitle>
+				<SectionTitle>{t("panel.about.help")}</SectionTitle>
 				<Card>
 					<Row>
 						<RowInfo>
-							<RowTitle>Report a problem</RowTitle>
-							<RowDescription>Tell us on Discord or GitHub.</RowDescription>
+							<RowTitle>{t("panel.about.reportProblem")}</RowTitle>
+							<RowDescription>{t("panel.about.reportProblemDescription")}</RowDescription>
 						</RowInfo>
 						<RowActions>
 							<External href={LINKS.discord}>Discord</External>
@@ -348,8 +351,8 @@ export function EnhancerAboutComponent({ platform, workerService, logoUrl }: Enh
 					</Row>
 					<Row>
 						<RowInfo>
-							<RowTitle>Diagnostic logs</RowTitle>
-							<RowDescription>Attach the downloaded file to your report.</RowDescription>
+							<RowTitle>{t("panel.about.diagnosticLogs")}</RowTitle>
+							<RowDescription>{t("panel.about.diagnosticLogsDescription")}</RowDescription>
 						</RowInfo>
 						<DiagnosticLogsComponent platform={platform} workerService={workerService} />
 					</Row>
@@ -357,38 +360,38 @@ export function EnhancerAboutComponent({ platform, workerService, logoUrl }: Enh
 			</section>
 
 			<section>
-				<SectionTitle>Privacy</SectionTitle>
+				<SectionTitle>{t("panel.about.privacy")}</SectionTitle>
 				<Card>
 					<Row>
 						<RowInfo>
-							<RowTitle>Privacy policy</RowTitle>
-							<RowDescription>What data Enhancer uses and why.</RowDescription>
+							<RowTitle>{t("panel.about.privacyPolicy")}</RowTitle>
+							<RowDescription>{t("panel.about.privacyPolicyDescription")}</RowDescription>
 						</RowInfo>
-						<External href={LINKS.privacy}>Open</External>
+						<External href={LINKS.privacy}>{t("panel.about.openLink")}</External>
 					</Row>
 					<Row>
 						<RowInfo>
-							<RowTitle>Third-party services</RowTitle>
-							<RowDescription>Services Enhancer connects to for some features.</RowDescription>
+							<RowTitle>{t("panel.about.thirdParties")}</RowTitle>
+							<RowDescription>{t("panel.about.thirdPartiesDescription")}</RowDescription>
 						</RowInfo>
-						<External href={LINKS.thirdParties}>Open</External>
+						<External href={LINKS.thirdParties}>{t("panel.about.openLink")}</External>
 					</Row>
 					<Row>
 						<RowInfo>
-							<RowTitle>Contact</RowTitle>
+							<RowTitle>{t("panel.about.contact")}</RowTitle>
 							<RowDescription>contact@enhancer.at</RowDescription>
 						</RowInfo>
-						<ActionLink href={LINKS.email}>Email us</ActionLink>
+						<ActionLink href={LINKS.email}>{t("panel.about.emailUs")}</ActionLink>
 					</Row>
 				</Card>
 			</section>
 
 			<section>
-				<SectionTitle>Credits</SectionTitle>
+				<SectionTitle>{t("panel.about.credits")}</SectionTitle>
 				<Card>
-					<CreditRow title="Contributors" names={CONTRIBUTORS} />
-					<CreditRow title="Testers" names={TESTERS} />
-					<CreditRow title="Special thanks" names={SPECIAL_THANKS} />
+					<CreditRow title={t("panel.about.contributors")} names={CONTRIBUTORS} />
+					<CreditRow title={t("panel.about.testers")} names={TESTERS} />
+					<CreditRow title={t("panel.about.specialThanks")} names={SPECIAL_THANKS} />
 				</Card>
 			</section>
 		</Container>

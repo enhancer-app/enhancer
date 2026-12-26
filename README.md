@@ -26,6 +26,7 @@
 
 - [Development guide](docs/development.md): build, run and release Enhancer.
 - [Architecture](docs/architecture.md): how the codebase fits together.
+- [Testing](docs/testing.md): browser setups, screenshots and performance checks.
 - Found a bug? [Open an issue](https://github.com/enhancer-app/enhancer/issues).
 
 ## License

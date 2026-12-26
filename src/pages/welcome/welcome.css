@@ -54,7 +54,7 @@
 	--live: #eb0400;
 	--kick: #53fc18;
 	--radius: 16px;
-	--sans: "Inter Variable", Inter, system-ui, sans-serif;
+	--sans: "Inter Variable", Inter, "Noto Sans Arabic", "Enhancer Arabic", system-ui, sans-serif;
 	--serif: "Instrument Serif", Georgia, serif;
 	--mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 	font-family: var(--sans);
@@ -79,6 +79,7 @@ html {
 body {
 	margin: 0;
 	min-width: 320px;
+	font-family: inherit;
 	overflow-x: clip;
 	background: var(--bg);
 	line-height: 1.6;
@@ -115,7 +116,7 @@ em {
 	-webkit-background-clip: text;
 	background-clip: text;
 	color: transparent;
-	padding-right: 0.06em;
+	padding-inline-end: 0.06em;
 }
 
 h2 {
@@ -147,7 +148,7 @@ h2 em {
 
 .skip {
 	position: absolute;
-	left: 16px;
+	inset-inline-start: 16px;
 	top: -60px;
 	z-index: 60;
 	padding: 10px 14px;
@@ -319,7 +320,7 @@ body {
 }
 
 .ob-step {
-	margin-left: auto;
+	margin-inline-start: auto;
 	color: var(--quiet);
 	font-family: var(--mono);
 	font-size: 0.8rem;
@@ -366,6 +367,14 @@ body {
 
 .ob-slide.is-back {
 	animation-name: ob-in-back;
+}
+
+[dir="rtl"] .ob-slide {
+	animation-name: ob-in-back;
+}
+
+[dir="rtl"] .ob-slide.is-back {
+	animation-name: ob-in-next;
 }
 
 @keyframes ob-in-next {
@@ -457,6 +466,14 @@ body {
 	box-shadow: none;
 }
 
+.ob-start-arrow {
+	display: inline-block;
+}
+
+[dir="rtl"] .ob-start-arrow {
+	transform: scaleX(-1);
+}
+
 .ob-enabled {
 	display: inline-flex;
 	align-items: center;
@@ -504,7 +521,7 @@ body {
 
 .ob-stage {
 	position: relative;
-	text-align: left;
+	text-align: start;
 	height: min(62vh, 560px);
 	min-height: 0;
 }
@@ -589,7 +606,7 @@ body {
 	margin: 0;
 	padding: 0;
 	list-style: none;
-	text-align: left;
+	text-align: start;
 }
 
 .ob-summary li {
@@ -621,7 +638,7 @@ body {
 }
 
 .ob-summary-state {
-	margin-left: auto;
+	margin-inline-start: auto;
 	font-size: 0.82rem;
 }
 
@@ -685,6 +702,10 @@ body {
 	stroke-width: 2;
 	stroke-linecap: round;
 	stroke-linejoin: round;
+}
+
+[dir="rtl"] .ob-arrow svg {
+	transform: scaleX(-1);
 }
 
 .ob-dots {
@@ -832,6 +853,17 @@ body {
 .ob-modal-actions .button:disabled {
 	opacity: 0.5;
 	cursor: default;
+}
+
+[dir="rtl"] .ob :is(h1, h2, h3, em) {
+	letter-spacing: 0;
+	line-height: 1.3;
+}
+
+[dir="rtl"] .ob em {
+	font-family: inherit;
+	font-style: normal;
+	font-weight: inherit;
 }
 
 @media (max-width: 900px) {

@@ -1,3 +1,4 @@
+import { t } from "$shared/i18n/i18n.ts";
 import type { ChatJoinLeaveProps } from "$types/platforms/twitch/twitch.chat-join-leave.types.ts";
 import { useState } from "preact/hooks";
 import styled from "styled-components";
@@ -14,10 +15,11 @@ function isInline({ joined, left }: ChatJoinLeaveProps) {
 
 export function formatChatJoinLeave(props: ChatJoinLeaveProps) {
 	if (isInline(props)) return formatNames(props);
-	const counts = [];
-	if (props.joined.length) counts.push(`${props.joined.length} joined`);
-	if (props.left.length) counts.push(`${props.left.length} left`);
-	return counts.join(", ");
+	const joined = t("stream.joinLeave.joined", { count: props.joined.length });
+	const left = t("stream.joinLeave.left", { count: props.left.length });
+	if (!props.left.length) return joined;
+	if (!props.joined.length) return left;
+	return t("stream.joinLeave.joinedAndLeft", { joined, left });
 }
 
 export function ChatJoinLeaveComponent(props: ChatJoinLeaveProps) {
@@ -27,7 +29,9 @@ export function ChatJoinLeaveComponent(props: ChatJoinLeaveProps) {
 	return (
 		<span>
 			{expanded ? formatNames(props) : formatChatJoinLeave(props)}{" "}
-			<Toggle onClick={() => setExpanded(!expanded)}>{expanded ? "hide" : "show who"}</Toggle>
+			<Toggle onClick={() => setExpanded(!expanded)}>
+				{expanded ? t("stream.joinLeave.hideNames") : t("stream.joinLeave.showNames")}
+			</Toggle>
 		</span>
 	);
 }

@@ -1,41 +1,46 @@
+import { t } from "$shared/i18n/i18n.ts";
 import type {
 	PairSettingDefinition,
 	QuickAccessLink,
 	SettingDefinition,
 } from "$types/shared/components/settings.component.types.ts";
+import type { TranslationKey } from "$types/shared/i18n/i18n.types.ts";
 
 export const SETTING_SECTION = {
-	STREAM: "Stream & VODs",
-	SIDEBAR: "Sidebar",
-	CHANNEL: "Channel & usercards",
-	ADVANCED: "Advanced",
-	MESSAGES: "Messages",
-	COSMETICS: "Cosmetics",
-	NOTIFICATIONS: "Notifications",
-} as const;
+	STREAM: "settings.section.stream",
+	SIDEBAR: "settings.section.sidebar",
+	CHANNEL: "settings.section.channel",
+	ADVANCED: "settings.section.advanced",
+	MESSAGES: "settings.section.messages",
+	COSMETICS: "settings.section.cosmetics",
+	NOTIFICATIONS: "settings.section.notifications",
+	UPDATES: "settings.section.updates",
+} as const satisfies Record<string, TranslationKey>;
 
-export const WATCHTIME_PERIOD_OPTIONS = [
-	{ value: "30d", label: "Last 30 days" },
-	{ value: "365d", label: "Last year" },
-	{ value: "all", label: "All time" },
-];
+export function watchtimePeriodOptions() {
+	return [
+		{ value: "30d", label: t("settings.watchtimePeriod.last30Days") },
+		{ value: "365d", label: t("settings.watchtimePeriod.lastYear") },
+		{ value: "all", label: t("settings.watchtimePeriod.allTime") },
+	];
+}
 
 export function realVideoTimeSettings<T>(categoryId: string): SettingDefinition<T>[] {
 	return [
 		{
 			id: "realVideoTimeEnabled",
-			title: "Real video time",
-			description: "Shows the real-world time while you watch a VOD.",
+			title: t("settings.realVideoTime.title"),
+			description: t("settings.realVideoTime.description"),
 			type: "toggle",
 			categoryId,
-			section: SETTING_SECTION.STREAM,
+			section: t(SETTING_SECTION.STREAM),
 			tags: ["Enable Real Video Time"],
 			requiresRefreshToDisable: true,
 		},
 		{
 			id: "realVideoTimeFormat12h",
-			title: "12-hour clock",
-			description: "Shows the time as AM/PM instead of 24-hour.",
+			title: t("settings.realVideoTimeClock.title"),
+			description: t("settings.realVideoTimeClock.description"),
 			type: "toggle",
 			categoryId,
 			tags: ["12-Hour Time Format"],
@@ -43,16 +48,16 @@ export function realVideoTimeSettings<T>(categoryId: string): SettingDefinition<
 		},
 		{
 			id: "realVideoTimeDateMode",
-			title: "Show date",
-			description: "When to show the date next to the time.",
+			title: t("settings.realVideoTimeDate.title"),
+			description: t("settings.realVideoTimeDate.description"),
 			type: "select",
 			categoryId,
 			tags: ["Real Video Time Date Display"],
 			dependsOn: { key: "realVideoTimeEnabled" },
 			options: [
-				{ value: "hover", label: "On hover" },
-				{ value: "always", label: "Always" },
-				{ value: "never", label: "Never" },
+				{ value: "hover", label: t("settings.realVideoTimeDate.optionOnHover") },
+				{ value: "always", label: t("settings.realVideoTimeDate.optionAlways") },
+				{ value: "never", label: t("settings.realVideoTimeDate.optionNever") },
 			],
 		},
 	];
@@ -61,9 +66,9 @@ export function realVideoTimeSettings<T>(categoryId: string): SettingDefinition<
 export function performancePatchesSetting<T>(categoryId: string, description: string): SettingDefinition<T> {
 	return {
 		id: "performancePatchesEnabled",
-		title: "Performance patches",
+		title: t("settings.performancePatches.title"),
 		description,
-		hint: "Each patch runs only when the page layout matches.",
+		hint: t("settings.performancePatches.hint"),
 		type: "toggle",
 		categoryId,
 		tags: ["optimization", "performance"],
@@ -73,12 +78,12 @@ export function performancePatchesSetting<T>(categoryId: string, description: st
 export function pinnedStreamersSetting<T>(categoryId: string): SettingDefinition<T> {
 	return {
 		id: "pinnedStreamersEnabled",
-		title: "Pin streamers",
-		description: "Pin favorites with ★ to keep them at the top of your follow list.",
-		hint: "Pins are shared between Twitch and Kick.",
+		title: t("settings.pinStreamers.title"),
+		description: t("settings.pinStreamers.description"),
+		hint: t("settings.pinStreamers.hint"),
 		type: "toggle",
 		categoryId,
-		section: SETTING_SECTION.SIDEBAR,
+		section: t(SETTING_SECTION.SIDEBAR),
 		tags: ["Enable Pinning Streamers"],
 	};
 }
@@ -86,11 +91,11 @@ export function pinnedStreamersSetting<T>(categoryId: string): SettingDefinition
 export function channelSectionSetting<T>(categoryId: string): SettingDefinition<T> {
 	return {
 		id: "channelSection",
-		title: "Channel section",
-		description: "Shows a section with your watch time and quick access links.",
+		title: t("settings.channelSection.title"),
+		description: t("settings.channelSection.description"),
 		type: "toggle",
 		categoryId,
-		section: SETTING_SECTION.CHANNEL,
+		section: t(SETTING_SECTION.CHANNEL),
 		requiresRefreshToDisable: true,
 	};
 }
@@ -99,22 +104,21 @@ export function chatImagesSettings<T>(categoryId: string): SettingDefinition<T>[
 	return [
 		{
 			id: "chatImagesEnabled",
-			title: "Images in chat",
-			description: "Shows images that people send in chat.",
+			title: t("settings.chatImages.title"),
+			description: t("settings.chatImages.description"),
 			type: "toggle",
 			categoryId,
-			section: SETTING_SECTION.MESSAGES,
+			section: t(SETTING_SECTION.MESSAGES),
 			tags: ["Enable Chat Images"],
 			confirmOnEnable: true,
-			confirmationTitle: "Show images in chat?",
-			confirmationMessage:
-				"Enhancer does not moderate images that people send in chat. We only display them, so some of them may be unpleasant.",
-			confirmText: "Show images",
+			confirmationTitle: t("settings.chatImages.confirmTitle"),
+			confirmationMessage: t("settings.chatImages.confirmMessage"),
+			confirmText: t("settings.chatImages.confirmButton"),
 		},
 		{
 			id: "chatImagesOnHover",
-			title: "Show on hover only",
-			description: "Images stay hidden until you hover over them.",
+			title: t("settings.chatImagesOnHover.title"),
+			description: t("settings.chatImagesOnHover.description"),
 			type: "toggle",
 			categoryId,
 			tags: ["Show Images on Hover"],
@@ -122,8 +126,8 @@ export function chatImagesSettings<T>(categoryId: string): SettingDefinition<T>[
 		},
 		{
 			id: "chatImagesSize",
-			title: "Maximum image size",
-			description: "Images larger than this are not shown.",
+			title: t("settings.chatImagesSize.title"),
+			description: t("settings.chatImagesSize.description"),
 			type: "number",
 			categoryId,
 			tags: ["Chat Image Size"],
@@ -138,11 +142,11 @@ export function chatImagesSettings<T>(categoryId: string): SettingDefinition<T>[
 export function chatMessageGroupingSetting<T>(categoryId: string): SettingDefinition<T> {
 	return {
 		id: "chatMessageGroupingEnabled",
-		title: "Group messages",
-		description: "Shows the name above the message and only once for messages sent in a row by the same person.",
+		title: t("settings.messageGrouping.title"),
+		description: t("settings.messageGrouping.description"),
 		type: "toggle",
 		categoryId,
-		section: SETTING_SECTION.MESSAGES,
+		section: t(SETTING_SECTION.MESSAGES),
 		tags: ["Group Consecutive Messages", "Compact chat"],
 	};
 }
@@ -151,26 +155,26 @@ export function cosmeticsSettings<T>(categoryId: string): SettingDefinition<T>[]
 	return [
 		{
 			id: "chatBadgesEnabled",
-			title: "Enhancer badges",
-			description: "Shows Enhancer badges next to names in chat.",
+			title: t("settings.chatBadges.title"),
+			description: t("settings.chatBadges.description"),
 			type: "toggle",
 			categoryId,
-			section: SETTING_SECTION.COSMETICS,
+			section: t(SETTING_SECTION.COSMETICS),
 			tags: ["Enable Chat Badges"],
 		},
 		{
 			id: "chatNicknameCustomizationEnabled",
-			title: "Custom nicknames",
-			description: "Shows the names, glow and fonts that people set in Enhancer.",
+			title: t("settings.customNicknames.title"),
+			description: t("settings.customNicknames.description"),
 			type: "toggle",
 			categoryId,
-			section: SETTING_SECTION.COSMETICS,
+			section: t(SETTING_SECTION.COSMETICS),
 			tags: ["Enable Nickname Customization"],
 		},
 		{
 			id: "loadAdditionalFonts",
-			title: "Nickname fonts",
-			description: "Loads the fonts people chose for their nicknames.",
+			title: t("settings.nicknameFonts.title"),
+			description: t("settings.nicknameFonts.description"),
 			type: "toggle",
 			categoryId,
 			tags: ["Additional fonts", "Enable Loading Additional Fonts"],
@@ -183,21 +187,25 @@ export function cosmeticsSettings<T>(categoryId: string): SettingDefinition<T>[]
 export function quickAccessLinksSetting<T>(categoryId: string, defaultValue: QuickAccessLink[]): SettingDefinition<T> {
 	return {
 		id: "quickAccessLinks",
-		title: "Quick access links",
-		description: "Links shown in the channel section.",
-		hint: "Use %username% in a link to insert the streamer's name.",
+		title: t("settings.quickAccessLinks.title"),
+		description: t("settings.quickAccessLinks.description"),
+		hint: t("settings.quickAccessLinks.hint"),
 		type: "array",
 		categoryId,
 		arrayItemFields: [
-			{ name: "title", placeholder: "Name", width: "narrow" },
+			{ name: "title", placeholder: t("settings.quickAccessLinks.namePlaceholder"), width: "narrow" },
 			{ name: "url", placeholder: "https://example.com/%username%", validate: "url" },
 		],
 		confirmOnRemove: true,
 		reorderable: true,
 		defaultValue,
 		variables: ["%username%"],
-		addLabel: "Add link",
-		itemLabel: "link",
+		addLabel: t("settings.quickAccessLinks.addButton"),
+		emptyLabel: t("settings.quickAccessLinks.empty"),
+		removeLabel: t("settings.quickAccessLinks.removeButton"),
+		removeTitle: t("settings.quickAccessLinks.removeTitle"),
+		removeMessage: (itemTitle) => t("settings.quickAccessLinks.removeMessage", { title: itemTitle }),
+		resetTitle: t("settings.quickAccessLinks.resetTitle"),
 	};
 }
 
@@ -208,8 +216,8 @@ export function latencySettings<T>(
 	return [
 		{
 			id: "streamLatencyEnabled",
-			title: "Show stream delay",
-			description: "Shows the current stream delay above chat.",
+			title: t("settings.streamDelay.title"),
+			description: t("settings.streamDelay.description"),
 			type: "toggle",
 			categoryId,
 			tags: ["Enable Stream Latency"],
@@ -217,8 +225,8 @@ export function latencySettings<T>(
 		},
 		{
 			id: "streamLatencyReducerEnabled",
-			title: "Latency reducer",
-			description: "Speeds up playback a little to catch up with the live stream.",
+			title: t("settings.latencyReducer.title"),
+			description: t("settings.latencyReducer.description"),
 			hint: options.reducerHint,
 			type: "toggle",
 			categoryId,
@@ -227,8 +235,8 @@ export function latencySettings<T>(
 		},
 		{
 			id: "streamLatencyReducerRate",
-			title: "Playback speed",
-			description: "How fast the stream plays while it catches up.",
+			title: t("settings.latencyReducerSpeed.title"),
+			description: t("settings.latencyReducerSpeed.description"),
 			type: "pair",
 			keys: ["streamLatencyReducerMinRate", "streamLatencyReducerMaxRate"] as PairSettingDefinition<T>["keys"],
 			categoryId,
@@ -238,12 +246,12 @@ export function latencySettings<T>(
 			max: 2,
 			step: 0.01,
 			unit: "×",
-			orderError: "The first speed can't be higher than the second one.",
+			orderError: t("settings.latencyReducerSpeed.orderError"),
 		},
 		{
 			id: "streamLatencyReducerThreshold",
-			title: "Delay threshold",
-			description: "Speed-up starts at the lower delay and reaches full speed at the higher one.",
+			title: t("settings.latencyReducerThreshold.title"),
+			description: t("settings.latencyReducerThreshold.description"),
 			type: "pair",
 			keys: [
 				"streamLatencyReducerMinThreshold",
@@ -254,8 +262,8 @@ export function latencySettings<T>(
 			dependsOn: { key: "streamLatencyReducerEnabled" },
 			min: 0,
 			step: options.thresholdStep,
-			unit: "s",
-			orderError: "The lower delay can't be higher than the higher one.",
+			unit: t("settings.latencyReducerThreshold.secondsUnit"),
+			orderError: t("settings.latencyReducerThreshold.orderError"),
 		},
 	];
 }
@@ -264,69 +272,64 @@ export function followsSettings<T>(categoryId: string, openConfirmation?: () => 
 	return [
 		{
 			id: "crossPlatformFollowsSyncEnabled",
-			title: "Share follows between Twitch and Kick",
-			description: "Combines the channels you follow on both sites.",
-			hint: "Then open twitch.tv and kick.com once while logged in.",
+			title: t("settings.followsSync.title"),
+			description: t("settings.followsSync.description"),
+			hint: t("settings.followsSync.hint"),
 			type: "toggle",
 			categoryId,
 			confirmOnEnable: true,
 			openConfirmation,
-			confirmationTitle: "Share follows between Twitch and Kick?",
-			confirmationMessage: "Enhancer will show the channels you follow on Twitch and Kick together in one list.",
+			confirmationTitle: t("settings.followsSync.confirmTitle"),
+			confirmationMessage: t("settings.followsSync.confirmMessage"),
 			confirmationFacts: [
 				{
-					term: "What it uses",
-					detail:
-						"Your Twitch follows are read on twitch.tv while you browse it. For Kick, Enhancer uses your Kick login to load the channels you follow and check which of them are live.",
+					term: t("settings.followsSync.usesTerm"),
+					detail: t("settings.followsSync.usesDetail"),
 				},
 				{
-					term: "Only for this",
-					detail:
-						"Your Kick login is used only to load your follows and check who is live. Enhancer will always ask before any other feature uses it.",
+					term: t("settings.followsSync.purposeTerm"),
+					detail: t("settings.followsSync.purposeDetail"),
 				},
 				{
-					term: "Where it's kept",
-					detail:
-						"Your follow lists and Kick login stay on this computer. The login is encrypted and kept where websites and other extensions can't access it. Your Twitch login is never saved.",
+					term: t("settings.followsSync.storageTerm"),
+					detail: t("settings.followsSync.storageDetail"),
 				},
-				{ term: "Where it's sent", detail: "Only to Twitch and Kick. Nothing is sent to Enhancer's servers." },
+				{ term: t("settings.followsSync.sharingTerm"), detail: t("settings.followsSync.sharingDetail") },
 				{
-					term: "When it's removed",
-					detail:
-						"Turning this off deletes your saved follow lists right away. Your Kick login is deleted as soon as no feature you've turned on needs it. Logging out of Kick also removes it.",
+					term: t("settings.followsSync.removalTerm"),
+					detail: t("settings.followsSync.removalDetail"),
 				},
 			],
-			confirmationNote:
-				"This is optional and applies to both Twitch and Kick. If you're not comfortable with it, leave it off. The rest of Enhancer works the same without it.",
-			confirmText: "Turn on",
+			confirmationNote: t("settings.followsSync.confirmNote"),
+			confirmText: t("settings.followsSync.confirmButton"),
 		},
 		{
 			id: "crossPlatformFollowsDisplayEnabled",
-			title: "Merged follow list",
-			description: "Shows one list of your Twitch and Kick follows in the sidebar.",
-			hint: "Pin channels to keep them on top.",
+			title: t("settings.mergedFollows.title"),
+			description: t("settings.mergedFollows.description"),
+			hint: t("settings.mergedFollows.pinHint"),
 			type: "toggle",
 			categoryId,
 			dependsOn: { key: "crossPlatformFollowsSyncEnabled" },
 		},
 		{
 			id: "followsDisplayPlatform",
-			title: "Show merged follow list on",
-			description: "Pick one site to keep the original follow list on the other.",
+			title: t("settings.mergedFollowsSite.title"),
+			description: t("settings.mergedFollowsSite.description"),
 			type: "select",
 			categoryId,
 			dependsOn: { key: "crossPlatformFollowsDisplayEnabled" },
 			options: [
-				{ value: "both", label: "Twitch and Kick" },
+				{ value: "both", label: t("settings.mergedFollowsSite.optionBoth") },
 				{ value: "twitch", label: "Twitch" },
 				{ value: "kick", label: "Kick" },
 			],
 		},
 		{
 			id: "followsHomeEnabled",
-			title: "Followed streams home page",
-			description: "Replaces the Twitch and Kick home pages with the live streams you follow.",
-			hint: "Hover a stream to watch a muted preview.",
+			title: t("settings.followsHome.title"),
+			description: t("settings.followsHome.description"),
+			hint: t("settings.followsHome.hint"),
 			type: "toggle",
 			categoryId,
 			dependsOn: { key: "crossPlatformFollowsSyncEnabled" },

@@ -29,6 +29,7 @@ export type CommonSettingDefinition<T = any> = {
 	section?: string;
 	hideInfo?: boolean;
 	requiresRefreshToDisable?: boolean;
+	requiresRefresh?: boolean;
 	dependsOn?: SettingDependency;
 };
 
@@ -100,7 +101,11 @@ export type ArraySettingDefinition<T = any> = {
 	defaultValue?: unknown[];
 	variables?: string[];
 	addLabel?: string;
-	itemLabel?: string;
+	emptyLabel?: string;
+	removeLabel?: string;
+	removeTitle?: string;
+	removeMessage?: (itemTitle: string) => string;
+	resetTitle?: string;
 } & CommonSettingDefinition<T>;
 
 export type TextSettingDefinition<T = any> = {

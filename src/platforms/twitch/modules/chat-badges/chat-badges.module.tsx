@@ -65,7 +65,9 @@ export default class ChatBadgesModule extends TwitchModule {
 									style={{ display: "block", margin: "0 auto" }}
 								/>
 							)}
-							<p style={{ margin: "8px 0 0", overflowWrap: "anywhere" }}>{badge.name}</p>
+							<p dir="auto" style={{ margin: "8px 0 0", overflowWrap: "anywhere" }}>
+								{badge.name}
+							</p>
 						</div>
 					}
 					position="right"

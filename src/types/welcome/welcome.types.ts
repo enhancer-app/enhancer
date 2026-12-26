@@ -1,4 +1,5 @@
 import type { ToggleSettingDefinition } from "$types/shared/components/settings.component.types.ts";
+import type { Language, TranslationKey } from "$types/shared/i18n/i18n.types.ts";
 import type { GlobalSettings } from "$types/shared/settings/global-settings.types.ts";
 import type { PlatformType } from "$types/shared/platform.types.ts";
 
@@ -24,6 +25,10 @@ export type WelcomeFeature = {
 	platforms: WelcomePlatform[];
 	setting: WelcomeSetting;
 	needsFollowsSync?: boolean;
+	titleKey: TranslationKey;
+	descriptionKey: TranslationKey;
+	noteKey?: TranslationKey;
+	warning?: boolean;
 };
 
 export type WelcomeFeatureState = Partial<Record<WelcomeFeatureId, boolean>>;
@@ -33,46 +38,6 @@ export type WelcomeSettingsSnapshot = {
 	followsSync: boolean;
 };
 
-export type Accent = [string, string];
+export type LocalizedFixtures<T> = Partial<Record<Language, T>> & { en: T };
 
-export type WelcomeFeatureCopy = {
-	title: string;
-	description: string;
-	note?: string;
-	warning?: boolean;
-};
-
-export type WelcomeCopy = {
-	title: string;
-	skip: string;
-	step: (current: number, total: number) => string;
-	previous: string;
-	next: string;
-	goTo: (title: string) => string;
-	intro: {
-		title: Accent;
-		lede: string;
-		start: string;
-		notInterested: string;
-		openTwitch: string;
-		openKick: string;
-		close: string;
-	};
-	feature: {
-		turnOn: string;
-		on: string;
-		turnOff: string;
-		cancel: string;
-		error: string;
-		available: string;
-	};
-	features: Record<WelcomeFeatureId, WelcomeFeatureCopy>;
-	done: {
-		label: string;
-		title: Accent;
-		lede: string;
-		on: string;
-		off: string;
-		change: string;
-	};
-};
+export type WelcomeSceneFilter = "all" | PlatformType;
