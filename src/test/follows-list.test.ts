@@ -1,56 +1,59 @@
 import { expect, test } from "bun:test";
+import { compareFollowedChannels } from "$shared/components/cross-platform-follows/platform.shared.tsx";
 import { GLOBAL_DEFAULT_SETTINGS, sanitizeGlobalSettings } from "$shared/settings/global-settings.constants.ts";
 import { getFollowsListView } from "$shared/utils/follows-list.utils.ts";
+import type { CrossPlatformChannel } from "$types/shared/worker/cross-platform-follows-worker.types.ts";
 
 const START = GLOBAL_DEFAULT_SETTINGS.followsListSize;
 
-function channels(...groups: [count: number, pinned: boolean][]) {
-	return groups.flatMap(([count, pinned]) => Array.from({ length: count }, () => ({ pinned })));
+function channels(...groups: [count: number, state: { live: boolean; pinned: boolean }][]) {
+	return groups
+		.flatMap(([count, state]) => Array.from({ length: count }, () => state))
+		.map((state, index) => ({ ...state, displayName: `${index}`, viewers: 0 }) as CrossPlatformChannel)
+		.sort(compareFollowedChannels);
 }
 
-function view(list: { pinned: boolean }[], size: number) {
-	const { visible, ...rest } = getFollowsListView(list, size);
-	return { ...rest, shown: visible.map((channel) => list.indexOf(channel)) };
-}
-
-const range = (from: number, to: number) => Array.from({ length: to - from }, (_, index) => from + index);
+const live = { live: true, pinned: false };
+const livePinned = { live: true, pinned: true };
+const offlinePinned = { live: false, pinned: true };
 
 test("starts with 5 channels and collapses back to them after expanding", () => {
-	const list = channels([34, false]);
-	const start = view(list, START);
-	expect(start).toMatchObject({ shown: range(0, 5), canExpand: true, canCollapse: false });
-	const expanded = view(list, start.expandedSize);
-	expect(expanded).toMatchObject({ shown: range(0, 10), canExpand: true, canCollapse: true });
-	expect(view(list, expanded.collapsedSize)).toEqual(start);
+	const list = channels([34, live]);
+	const start = getFollowsListView(list, START);
+	expect(start).toMatchObject({ visible: list.slice(0, 5), canExpand: true, canCollapse: false });
+	const expanded = getFollowsListView(list, start.expandedSize);
+	expect(expanded).toMatchObject({ visible: list.slice(0, 10), canExpand: true, canCollapse: true });
+	expect(getFollowsListView(list, expanded.collapsedSize)).toEqual(start);
 });
 
 test("offers no buttons when every channel already fits", () => {
-	expect(view(channels([5, false]), START)).toMatchObject({ canExpand: false, canCollapse: false });
-	expect(view([], START)).toMatchObject({ shown: [], canExpand: false, canCollapse: false });
+	expect(getFollowsListView(channels([5, live]), START)).toMatchObject({ canExpand: false, canCollapse: false });
+	expect(getFollowsListView(channels([5, live]), 20)).toMatchObject({ canExpand: false, canCollapse: false });
+	expect(getFollowsListView([], START)).toMatchObject({ visible: [], canExpand: false, canCollapse: false });
 });
 
 test("only offers to collapse once the whole list is shown", () => {
-	expect(view(channels([8, false]), 20)).toMatchObject({ shown: range(0, 8), canExpand: false, canCollapse: true });
+	const list = channels([8, live]);
+	expect(getFollowsListView(list, 20)).toMatchObject({ visible: list, canExpand: false, canCollapse: true });
 });
 
-test("keeps pinned channels visible when they are offline and sorted below live ones", () => {
-	const list = channels([20, false], [5, true], [10, false]);
-	const start = view(list, START);
-	expect(start).toMatchObject({ shown: [...range(0, 5), ...range(20, 25)], canExpand: true, canCollapse: false });
-	expect(view(list, start.expandedSize).shown).toEqual([...range(0, 10), ...range(20, 25)]);
-});
-
-test("reveals 5 more channels on every click when many are pinned, and never offers to hide pinned ones", () => {
-	const list = channels([22, true], [12, false]);
-	const start = view(list, START);
-	expect(start).toMatchObject({ shown: range(0, 22), canExpand: true, canCollapse: false });
-	const expanded = view(list, start.expandedSize);
-	expect(expanded).toMatchObject({ shown: range(0, 27), canExpand: true, canCollapse: true });
-	const more = view(list, expanded.expandedSize);
-	expect(more.shown).toEqual(range(0, 32));
-	expect(view(list, more.expandedSize)).toMatchObject({ shown: range(0, 34), canExpand: false });
-	expect(view(channels([22, true]), 40)).toMatchObject({ canExpand: false, canCollapse: false });
-});
+for (const [name, list] of [
+	["offline pinned channels below live ones", channels([12, live], [3, offlinePinned])],
+	["more pinned channels than fit", channels([22, livePinned], [12, live])],
+] as const) {
+	test(`counts pinned channels in the limit and adds new ones at the end: ${name}`, () => {
+		let view = getFollowsListView(list, START);
+		expect(view.visible).toHaveLength(5);
+		while (view.canExpand) {
+			const next = getFollowsListView(list, view.expandedSize);
+			expect(next.visible).toHaveLength(Math.min(view.visible.length + 5, list.length));
+			expect(next.visible.slice(0, view.visible.length)).toEqual(view.visible);
+			view = next;
+		}
+		expect(view.visible).toEqual(list);
+		expect(getFollowsListView(list, view.collapsedSize).visible).toHaveLength(5);
+	});
+}
 
 test("accepts only whole list sizes of at least 5 from saved or imported settings", () => {
 	expect(sanitizeGlobalSettings({ followsListSize: 15 })).toEqual({ followsListSize: 15 });
