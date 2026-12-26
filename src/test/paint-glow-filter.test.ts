@@ -86,3 +86,13 @@ test("ignores background transitions on elements without the paint glow", () => 
 
 	expect(element.dataset).toEqual({});
 });
+
+test("ignores transitions of other properties on a glowing element", () => {
+	const element = new FakeElement("drop-shadow(red 0px 0px 1px)");
+	detect(element);
+
+	element.paintFilter = "drop-shadow(blue 0px 0px 2px)";
+	change(element, "color");
+
+	expect(element.filter).toBe('drop-shadow(red 0px 0px 1px) url("#enhancer-paint-glow")');
+});
