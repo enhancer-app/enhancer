@@ -12,7 +12,7 @@ export default class StreamLatencyReducerModule extends TwitchModule {
 			{
 				type: "selector",
 				key: "stream-latency-reducer",
-				selectors: ["[data-a-player-state]"],
+				selectors: ["[data-a-player-state]", ".modview-player-widget"],
 				callback: this.run.bind(this),
 				once: true,
 			},
