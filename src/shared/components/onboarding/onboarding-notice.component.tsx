@@ -8,6 +8,7 @@ import {
 	NoticeWrapper,
 	noticeButtonStyles,
 } from "$shared/components/changelog/changelog-notice.component.tsx";
+import { rich, t } from "$shared/i18n/i18n.ts";
 import type { OnboardingNotifier } from "$shared/onboarding/onboarding.notifier.ts";
 import styled from "styled-components";
 
@@ -52,19 +53,29 @@ const CompassIcon = (
 	</svg>
 );
 
+const renderTitle = (text: string) => <Title>{text}</Title>;
+
+const renderDetail = (text: string) => <Detail>{text}</Detail>;
+
 export function OnboardingNotice({ notifier }: { notifier: OnboardingNotifier }) {
 	if (!notifier.notice.value) return null;
 	return (
 		<NoticeWrapper data-settings-notice="">
-			<NoticeCard aria-label="Welcome tour">
+			<NoticeCard aria-label={t("panel.onboarding.label")}>
 				<NoticeIcon>{CompassIcon}</NoticeIcon>
-				<Text title="Take the welcome tour: a minute to turn on the features that are off by default.">
-					<Title>Take the welcome tour</Title>
-					<Detail> to turn on features that are off by default.</Detail>
+				<Text title={t("panel.onboarding.tooltip")}>
+					{rich("panel.onboarding.summary", {
+						b: renderTitle,
+						detail: renderDetail,
+					})}
 				</Text>
 				<NoticeActions>
-					<PrimaryButton onClick={() => void notifier.openTour()}>Start the tour</PrimaryButton>
-					<NoticeDismissButton onClick={() => void notifier.dismiss()} title="Dismiss" aria-label="Dismiss">
+					<PrimaryButton onClick={() => void notifier.openTour()}>{t("panel.onboarding.start")}</PrimaryButton>
+					<NoticeDismissButton
+						onClick={() => void notifier.dismiss()}
+						title={t("common.dismiss")}
+						aria-label={t("common.dismiss")}
+					>
 						{NoticeCloseIcon}
 					</NoticeDismissButton>
 				</NoticeActions>
@@ -74,5 +85,7 @@ export function OnboardingNotice({ notifier }: { notifier: OnboardingNotifier })
 }
 
 export function OnboardingOpenButton({ notifier }: { notifier: OnboardingNotifier }) {
-	return <NoticeOutlineButton onClick={() => void notifier.openTour()}>Open the tour</NoticeOutlineButton>;
+	return (
+		<NoticeOutlineButton onClick={() => void notifier.openTour()}>{t("panel.onboarding.open")}</NoticeOutlineButton>
+	);
 }

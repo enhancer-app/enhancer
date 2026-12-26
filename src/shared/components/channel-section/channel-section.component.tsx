@@ -2,6 +2,7 @@ import { PinIcon } from "$shared/components/cross-platform-follows/platform.shar
 import { SETTINGS_CARD, SETTINGS_FONT, SETTINGS_THEME } from "$shared/components/settings/settings-theme.ts";
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
+import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { formatWatchTime } from "$shared/utils/watchtime.utils.ts";
 import type { ChannelSectionComponentProps } from "$types/shared/components/channel-section.component.types.ts";
 import styled, { css } from "styled-components";
@@ -18,15 +19,17 @@ export function ChannelSectionComponent({
 }: ChannelSectionComponentProps) {
 	const showPin = pinningEnabled.value && !!login.value;
 	const pinned = showPin && pins.isPinned(login.value);
-	const pinLabel = pinned ? "Unpin streamer" : "Pin streamer";
-	const settingsLabel = `Open ${EXTENSION_NAME} settings`;
+	const pinLabel = pinned ? t("stream.channel.unpin") : t("stream.channel.pin");
+	const settingsLabel = t("stream.openSettings", { extension: EXTENSION_NAME });
 
 	return (
-		<Container>
+		<Container dir={textDirection()}>
 			<ChannelInfo>
 				<Logo src={logoUrl} alt={EXTENSION_NAME} />
 				<Details>
-					<Name title={displayName.value}>{displayName.value}</Name>
+					<Name dir="auto" title={displayName.value}>
+						{displayName.value}
+					</Name>
 					<WatchTime>
 						<svg
 							width="13"
@@ -40,7 +43,7 @@ export function ChannelSectionComponent({
 							<circle cx="12" cy="12" r="9" />
 							<path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round" />
 						</svg>
-						{formatWatchTime(Math.floor(watchTime.value / 60))} watched
+						{t("stream.channel.watched", { duration: formatWatchTime(Math.floor(watchTime.value / 60)) })}
 					</WatchTime>
 				</Details>
 			</ChannelInfo>
@@ -54,7 +57,7 @@ export function ChannelSectionComponent({
 							rel="noopener noreferrer"
 							title={site.title}
 						>
-							<span>{site.title}</span>
+							<span dir="auto">{site.title}</span>
 							<svg
 								width="14"
 								height="14"
@@ -75,7 +78,7 @@ export function ChannelSectionComponent({
 					<TooltipComponent content={pinLabel}>
 						<Action
 							type="button"
-							aria-label="Pin streamer"
+							aria-label={t("stream.channel.pin")}
 							aria-pressed={pinned}
 							onClick={() => void pins.setPinned(login.value, !pinned)}
 						>
@@ -149,6 +152,10 @@ const Name = styled.div`
 	font-weight: 600;
 	line-height: 20px;
 	letter-spacing: -0.01em;
+
+	[dir="rtl"] & {
+		text-align: right;
+	}
 `;
 
 const WatchTime = styled.div`
@@ -192,8 +199,8 @@ const Links = styled.div<{ $single: boolean; $grid: boolean }>`
 						flex-basis: auto;
 						max-width: calc(100% - 276px);
 						justify-content: flex-end;
-						padding-right: 12px;
-						border-right: 1px solid var(--settings-control-border);
+						padding-inline-end: 12px;
+						border-inline-end: 1px solid var(--settings-control-border);
 					}
 				`}
 `;

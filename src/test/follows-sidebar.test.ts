@@ -104,13 +104,21 @@ for (const [platform, Follows, Hover] of [
 			},
 		});
 		const roots = new Set<HTMLElement>();
+		let listSize: number | undefined;
 		spyOn(preact, "render").mockImplementation((node, root) => {
+			if (node && (root as HTMLElement).id === "enhancer-cross-platform-follows")
+				listSize = (node as preact.VNode<{ listSize: number }>).props.listSize;
 			if (node) roots.add(root as HTMLElement);
 			else roots.delete(root as HTMLElement);
 		});
 		const mounted = (id: string) => [...roots].filter((root) => root.id === id && root.isConnected);
 		const emitter = createNanoEvents();
-		const settings = { crossPlatformFollowsSyncEnabled: true, crossPlatformFollowsDisplayEnabled: true };
+		const settings = {
+			crossPlatformFollowsSyncEnabled: true,
+			crossPlatformFollowsDisplayEnabled: true,
+			followsListSize: 5,
+			followsDisplayPlatform: "both",
+		};
 		const unused = {} as never;
 		const cache = { getGlobal: () => settings } as never;
 		const selectors = new SelectorModuleApplier(console as never);
@@ -126,8 +134,29 @@ for (const [platform, Follows, Hover] of [
 			emitter.emit("extension:settings-refresh");
 			scan();
 		};
+		const setListSize = (size: number) => {
+			settings.followsListSize = size;
+			emitter.emit("extension:settings-refresh");
+		};
+		const getListSize = () => listSize;
+		const setDisplayPlatform = (displayPlatform: "both" | "twitch" | "kick") => {
+			settings.followsDisplayPlatform = displayPlatform;
+			emitter.emit("extension:settings-refresh");
+			scan();
+		};
 		scan();
-		return { mounted, following, toggle, setDisplay, scan, body, describeRow };
+		return {
+			mounted,
+			following,
+			toggle,
+			setDisplay,
+			setDisplayPlatform,
+			setListSize,
+			getListSize,
+			scan,
+			body,
+			describeRow,
+		};
 	}
 
 	test(`${platform} restores native channel previews on the same sidebar after toggling merged follows`, async () => {
@@ -152,6 +181,30 @@ for (const [platform, Follows, Hover] of [
 		setDisplay(false);
 		check(false);
 		setDisplay(true);
+		check(true);
+	});
+
+	test(`${platform} shows the list size saved on the other platform`, async () => {
+		const { setListSize, getListSize } = await setup();
+		expect(getListSize()).toBe(5);
+		setListSize(15);
+		expect(getListSize()).toBe(15);
+	});
+
+	test(`${platform} shows merged follows only on the selected site`, async () => {
+		const { mounted, following, setDisplayPlatform } = await setup();
+		const own = platform === "Twitch" ? "twitch" : "kick";
+		const other = platform === "Twitch" ? "kick" : "twitch";
+		const check = (merged: boolean) => {
+			expect(mounted("enhancer-cross-platform-follows")).toHaveLength(merged ? 1 : 0);
+			expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(merged ? 1 : 0);
+			expect(following.hasAttribute("data-enhancer-merged-follows")).toBe(merged);
+		};
+		setDisplayPlatform(own);
+		check(true);
+		setDisplayPlatform(other);
+		check(false);
+		setDisplayPlatform("both");
 		check(true);
 	});
 

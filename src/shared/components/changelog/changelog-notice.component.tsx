@@ -1,6 +1,7 @@
 import { accentAlpha } from "$shared/theme/accent.ts";
 import type { ChangelogNotifier } from "$shared/changelog/changelog.notifier.ts";
 import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
+import { rich, t } from "$shared/i18n/i18n.ts";
 import styled, { css } from "styled-components";
 
 export const NoticeWrapper = styled.div`
@@ -19,7 +20,8 @@ export const NoticeCard = styled.section`
 	align-items: center;
 	gap: 10px;
 	height: 40px;
-	padding: 0 6px 0 12px;
+	padding-block: 0;
+	padding-inline: 12px 6px;
 	border-radius: 10px;
 	background: var(--settings-accent-soft);
 	box-shadow: inset 0 0 0 1px ${accentAlpha(0.35)};
@@ -152,6 +154,10 @@ export const NoticeCloseIcon = (
 	</svg>
 );
 
+const renderPrefix = (text: string) => <Prefix>{text}</Prefix>;
+
+const renderTitle = (text: string) => <Title dir="auto">{text}</Title>;
+
 export function ChangelogNotice({ notifier }: { notifier: ChangelogNotifier }) {
 	const entry = notifier.notice.value;
 	if (!entry) return null;
@@ -166,19 +172,29 @@ export function ChangelogNotice({ notifier }: { notifier: ChangelogNotifier }) {
 	};
 	return (
 		<NoticeWrapper data-settings-notice="">
-			<NoticeCard aria-label={`What's new in ${entry.version}`}>
+			<NoticeCard aria-label={t("panel.changelog.label", { version: entry.version })}>
 				<NoticeIcon>{SparkIcon}</NoticeIcon>
-				<Text {...link} title={`What's new in ${entry.version}: ${entry.title}`}>
-					<Prefix>What's new in </Prefix>
-					{entry.version}: <Title>{entry.title}</Title>
+				<Text {...link} title={t("panel.changelog.tooltip", { version: entry.version, title: entry.title })}>
+					{rich("panel.changelog.summary", {
+						prefix: renderPrefix,
+						b: renderTitle,
+						version: entry.version,
+						title: entry.title,
+					})}
 				</Text>
 				<NoticeActions>
-					<NoticeQuietButton onClick={() => void notifier.disable()}>Never show again</NoticeQuietButton>
+					<NoticeQuietButton onClick={() => void notifier.disable()}>
+						{t("panel.changelog.neverShowAgain")}
+					</NoticeQuietButton>
 					<PrimaryLink {...link}>
-						See what's new
+						{t("panel.changelog.open")}
 						{ExternalIcon}
 					</PrimaryLink>
-					<NoticeDismissButton onClick={() => void notifier.markSeen()} title="Dismiss" aria-label="Dismiss">
+					<NoticeDismissButton
+						onClick={() => void notifier.markSeen()}
+						title={t("common.dismiss")}
+						aria-label={t("common.dismiss")}
+					>
 						{NoticeCloseIcon}
 					</NoticeDismissButton>
 				</NoticeActions>
@@ -201,5 +217,9 @@ export const NoticeOutlineButton = styled(Button)`
 `;
 
 export function ChangelogResetButton({ notifier }: { notifier: ChangelogNotifier }) {
-	return <NoticeOutlineButton onClick={() => void notifier.showAgain()}>Show again</NoticeOutlineButton>;
+	return (
+		<NoticeOutlineButton onClick={() => void notifier.showAgain()}>
+			{t("panel.changelog.showAgain")}
+		</NoticeOutlineButton>
+	);
 }

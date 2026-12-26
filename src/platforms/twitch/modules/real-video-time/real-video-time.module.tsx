@@ -202,12 +202,12 @@ const Wrapper = styled.span`
 `;
 
 function RealTimeComponent({ time, dateMode, formatTime, formatDate }: RealVideoTimeComponentProps) {
+	const showDate = time.value >= 0 && dateMode.value !== "never";
+
 	return (
 		<Wrapper>
 			{formatTime(time.value)}
-			{time.value >= 0 && dateMode.value !== "never" && (
-				<DateDisplay $mode={dateMode.value}>({formatDate(time.value)})</DateDisplay>
-			)}
+			{showDate && <DateDisplay $mode={dateMode.value}>({formatDate(time.value)})</DateDisplay>}
 		</Wrapper>
 	);
 }

@@ -1,12 +1,13 @@
 import { FaceAvatar } from "./face-avatar";
-import { locale, ui } from "./locale";
-import { Cursor, Stage, useTimeline } from "./scene";
+import { t } from "$shared/i18n/i18n.ts";
+import { useState } from "react";
+import { localizedFixtures } from "./fixtures";
+import { Cursor, Stage, useFilterCentres, useTimeline } from "./scene";
 
-import type { SceneLocale } from "./locale";
+import type { LocalizedFixtures, WelcomeSceneFilter } from "$types/welcome/welcome.types.ts";
 import type { SceneProps } from "./scene";
 
 type Platform = "twitch" | "kick";
-type Filter = "all" | Platform;
 
 interface Channel {
 	name: string;
@@ -19,7 +20,7 @@ interface Channel {
 
 // Mirrors the Canary merged follow list on Twitch: sizes and colours come from the extension.
 // TARGET is the kick channel the cursor pins, so the Kick filter still shows it.
-const channelsByLocale: Record<SceneLocale, Channel[]> = {
+const channelsByLocale: LocalizedFixtures<Channel[]> = {
 	en: [
 		{
 			name: "xQz",
@@ -143,14 +144,13 @@ const channelsByLocale: Record<SceneLocale, Channel[]> = {
 		{ name: "Pathyk", category: "Valorant", viewers: "150", platform: "kick", tone: "#7a3b3b" },
 	],
 };
-const channels = channelsByLocale[locale];
 
 const TARGET = 6;
 const LIST_TOP = 80;
 const ROW = 45;
 const WIDTH = 240;
 const HEIGHT = 520;
-const CHIP: Record<Filter, number> = { all: 26, twitch: 60, kick: 92 };
+const CHIP: Record<WelcomeSceneFilter, number> = { all: 26, twitch: 60, kick: 92 };
 const CHIP_Y = 62;
 const rowY = (slot: number) => LIST_TOP + slot * ROW;
 
@@ -184,10 +184,12 @@ export function ProfilePicture({ name }: { name: string }) {
 }
 
 export function TwitchFollowsScene({ playing, fit }: SceneProps) {
+	const [channels] = useState(() => localizedFixtures(channelsByLocale));
+	const { ref: filtersRef, centres: chip } = useFilterCentres(CHIP);
 	const step = useTimeline(durations, playing, 4);
 	const targetPinned = step >= 3 && step <= 11;
 	const hoverTarget = (step >= 1 && step <= 3) || (step >= 11 && step <= 12);
-	const filter: Filter = step >= 6 && step <= 7 ? "kick" : step >= 8 && step <= 9 ? "twitch" : "all";
+	const filter: WelcomeSceneFilter = step >= 6 && step <= 7 ? "kick" : step >= 8 && step <= 9 ? "twitch" : "all";
 
 	const pinned = (index: number) => channels[index]?.pinned || (index === TARGET && targetPinned);
 	const indices = channels.map((_, index) => index);
@@ -205,12 +207,12 @@ export function TwitchFollowsScene({ playing, fit }: SceneProps) {
 			{ x: 11, y: rowY(TARGET) + 34 },
 			{ x: 11, y: rowY(TARGET) + 34 },
 			star,
-			{ x: CHIP.kick, y: CHIP_Y },
-			{ x: CHIP.kick, y: CHIP_Y },
-			{ x: CHIP.twitch, y: CHIP_Y },
-			{ x: CHIP.twitch, y: CHIP_Y },
-			{ x: CHIP.all, y: CHIP_Y },
-			{ x: CHIP.all, y: CHIP_Y },
+			{ x: chip.kick, y: CHIP_Y },
+			{ x: chip.kick, y: CHIP_Y },
+			{ x: chip.twitch, y: CHIP_Y },
+			{ x: chip.twitch, y: CHIP_Y },
+			{ x: chip.all, y: CHIP_Y },
+			{ x: chip.all, y: CHIP_Y },
 			star,
 			star,
 			rest,
@@ -218,21 +220,18 @@ export function TwitchFollowsScene({ playing, fit }: SceneProps) {
 	const pressed = step === 3 || step === 6 || step === 8 || step === 10 || step === 12;
 
 	return (
-		<Stage
-			width={WIDTH}
-			height={HEIGHT}
-			fit={fit}
-			label="The Twitch sidebar with Enhancer shows Twitch and Kick follows in one list. A Kick channel is pinned to the top, then the list is filtered by platform."
-		>
+		<Stage width={WIDTH} height={HEIGHT} fit={fit} label={t("welcome.scene.followsAlt")}>
 			<div className="tf">
 				<div className="tf-head">
-					<span>{ui.forYou}</span>
+					<span>{t("welcome.scene.sidebarForYou")}</span>
 					<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
 						<path d="M16 16V4h2v12h-2zM6 9l2.501-2.5-1.5-1.5-5 5 5 5 1.5-1.5-2.5-2.5h8V9H6z" />
 					</svg>
 				</div>
-				<div className="tf-filters">
-					<span className={`tf-chip tf-chip-text${filter === "all" ? " is-on" : ""}`}>All</span>
+				<div className="tf-filters" ref={filtersRef}>
+					<span className={`tf-chip tf-chip-text${filter === "all" ? " is-on" : ""}`}>
+						{t("welcome.scene.sidebarFilterAll")}
+					</span>
 					<span className={`tf-chip${filter === "twitch" ? " is-on" : ""}`}>
 						<i className="pf-dot pf-dot-twitch" />
 					</span>

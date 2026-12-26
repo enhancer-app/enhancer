@@ -128,7 +128,9 @@
 	overflow: hidden;
 	background: #1f1f23;
 	color: #efeff1;
-	font-family: Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-family:
+		"Inter Variable", Inter, "Noto Sans Arabic", Roobert, "Enhancer Arabic", "Helvetica Neue", Helvetica, Arial,
+		sans-serif;
 }
 
 .tf-head {

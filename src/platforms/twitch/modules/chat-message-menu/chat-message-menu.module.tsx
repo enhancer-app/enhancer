@@ -1,4 +1,5 @@
 import type { MessageMenuOption } from "$shared/components/message-menu/message-menu.component.tsx";
+import { t } from "$shared/i18n/i18n.ts";
 import type { TwitchChatMessage, TwitchChatMessageEvent } from "$types/platforms/twitch/twitch.events.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
 import TwitchModule from "../../twitch.module.ts";
@@ -64,10 +65,9 @@ export default class ChatMessageMenuModule extends TwitchModule {
 		const username = `@${message.user.userDisplayName}`;
 
 		const action = this.useAddActionInsteadOfSet ? "addChatText" : "setChatText";
-		const actionPrefix = this.useAddActionInsteadOfSet ? "Add" : "Copy";
-		const createChatOption = (keySuffix: string, labelPrefix: string, value: string): MessageMenuOption => ({
+		const createChatOption = (keySuffix: string, label: string, value: string): MessageMenuOption => ({
 			key: `${this.useAddActionInsteadOfSet ? "add" : "copy"}-${keySuffix}-to-text-area`,
-			label: `${labelPrefix} to text area`,
+			label,
 			onClick: () => {
 				if (!value && keySuffix === "message") return;
 				this.twitchUtils()[action](value, true);
@@ -75,8 +75,16 @@ export default class ChatMessageMenuModule extends TwitchModule {
 		});
 
 		return [
-			createChatOption("message", `${actionPrefix} message`, text),
-			createChatOption("username", `${actionPrefix} username`, username),
+			createChatOption(
+				"message",
+				this.useAddActionInsteadOfSet ? t("stream.messageMenu.addMessage") : t("stream.messageMenu.copyMessage"),
+				text,
+			),
+			createChatOption(
+				"username",
+				this.useAddActionInsteadOfSet ? t("stream.messageMenu.addUsername") : t("stream.messageMenu.copyUsername"),
+				username,
+			),
 		];
 	}
 }

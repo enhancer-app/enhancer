@@ -6,6 +6,7 @@ import type {
 	CrossPlatformFollowsSnapshot,
 	FollowsSortOrder,
 } from "$types/shared/worker/cross-platform-follows-worker.types.ts";
+import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { FOLLOWS_SORT_ORDERS } from "$shared/utils/follows-sort.utils.ts";
 
 export const PLATFORM_NAMES: Record<PlatformType, string> = { twitch: "Twitch", kick: "Kick" };
@@ -80,7 +81,7 @@ export const AvatarPlatformDot = styled.span<{
 	$linked?: boolean;
 }>`
 	position: absolute;
-	right: -2px;
+	inset-inline-end: -2px;
 	bottom: -2px;
 	box-sizing: border-box;
 	width: ${(props) => props.$size}px;
@@ -96,23 +97,25 @@ export const AvatarPlatformDot = styled.span<{
 	}
 `;
 
+export const interfaceTextAlign = () => (textDirection() === "rtl" ? "right" : "left");
+
 export function formatViewers(viewers: number): string {
 	if (viewers >= 1_000_000) return `${(viewers / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
 	if (viewers >= 1_000) return `${(viewers / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
 	return `${viewers}`;
 }
 
-export function formatAgo(timestamp: number, now: number): string {
+export function formatLastLive(timestamp: number, now: number): string {
 	const minutes = Math.max(0, Math.floor((now - timestamp) / 60_000));
-	if (minutes < 1) return "just now";
-	if (minutes < 60) return `${minutes}m ago`;
+	if (minutes < 1) return t("follows.lastLive.justNow");
+	if (minutes < 60) return t("follows.lastLive.minutesAgo", { count: minutes });
 	const hours = Math.floor(minutes / 60);
-	if (hours < 24) return `${hours}h ago`;
+	if (hours < 24) return t("follows.lastLive.hoursAgo", { count: hours });
 	const days = Math.floor(hours / 24);
-	if (days < 30) return `${days}d ago`;
+	if (days < 30) return t("follows.lastLive.daysAgo", { count: days });
 	const months = Math.floor(days / 30);
-	if (months < 12) return `${months}mo ago`;
-	return `${Math.floor(days / 365)}y ago`;
+	if (months < 12) return t("follows.lastLive.monthsAgo", { count: months });
+	return t("follows.lastLive.yearsAgo", { count: Math.floor(days / 365) });
 }
 
 export function formatUptime(startedAt: number, now: number): string {
@@ -165,6 +168,14 @@ export function getFollowsComparator(sort: FollowsSortOrder, now: number) {
 export function getFollowsSortOptions(channels: CrossPlatformChannel[]): FollowsSortOrder[] {
 	const recommendationAvailable = channels.some((channel) => channel.watchtime > 0);
 	return FOLLOWS_SORT_ORDERS.filter((option) => option !== "recommended" || recommendationAvailable);
+}
+
+export function getFollowsSortLabels(): Record<FollowsSortOrder, string> {
+	return {
+		recommended: t("follows.sort.recommended"),
+		"viewers-desc": t("follows.sort.viewersDesc"),
+		"viewers-asc": t("follows.sort.viewersAsc"),
+	};
 }
 
 export function channelThumbnailUrl(platform: PlatformType, channel: CrossPlatformChannel, checkedAt: number | null) {

@@ -18,6 +18,7 @@ export class ChatNicknameCustomizationHelper {
 		}
 		${GLOW}${PAINTED}, ${GLOW} ${PAINTED} {
 			animation: ${PAINT_DETECTION_ANIMATION} 0s;
+			transition: background-image 1ms allow-discrete;
 		}
 		${PAINTED}[data-enhancer-paint-glow] {
 			filter: var(--enhancer-paint-filter) url("#${PAINT_GLOW_FILTER_ID}") !important;

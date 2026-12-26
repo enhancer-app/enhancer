@@ -1,4 +1,5 @@
 import { accentAlpha } from "$shared/theme/accent.ts";
+import { t } from "$shared/i18n/i18n.ts";
 import { Logger } from "$shared/logger/logger.ts";
 import type WorkerService from "$shared/worker/worker.service.ts";
 import type { CommonEvents } from "$types/platforms/common.events.ts";
@@ -8,6 +9,8 @@ import { useEffect, useState } from "preact/hooks";
 import styled from "styled-components";
 
 const logger = new Logger({ context: "watchtime-list" });
+
+const EXPORT_PAGE_SIZE = 1000;
 
 const Container = styled.div`
 	line-height: 1.6;
@@ -128,7 +131,7 @@ const TableHeaderRow = styled.tr`
 
 const TableHeaderCell = styled.th`
 	padding: 12px 16px;
-	text-align: left;
+	text-align: start;
 	color: var(--settings-accent-text);
 	font-size: 11px;
 	font-weight: 600;
@@ -280,12 +283,13 @@ export function WatchtimeListComponent({
 	const [data, setData] = useState<PaginatedWatchtimeResponse | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [exporting, setExporting] = useState(false);
+	const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize));
 
-	const fetchPage = async (page: number): Promise<PaginatedWatchtimeResponse | null> => {
+	const fetchPage = async (page: number, size = pageSize): Promise<PaginatedWatchtimeResponse | null> => {
 		const response = await workerService.send("getPaginatedWatchtime", {
 			platform,
 			page,
-			pageSize,
+			pageSize: size,
 		});
 		return response || null;
 	};
@@ -297,10 +301,10 @@ export function WatchtimeListComponent({
 
 		try {
 			while (hasMore) {
-				const response = await fetchPage(currentPageNum);
+				const response = await fetchPage(currentPageNum, EXPORT_PAGE_SIZE);
 				if (response && response.data.length > 0) {
 					allData.push(...response.data);
-					hasMore = response.data.length === pageSize;
+					hasMore = response.data.length === EXPORT_PAGE_SIZE;
 					currentPageNum++;
 				} else {
 					hasMore = false;
@@ -346,7 +350,7 @@ export function WatchtimeListComponent({
 	}, [emitter, expanded, loadData, setCurrentPage]);
 
 	const handleNextPage = async () => {
-		if (data && data.data.length === pageSize) {
+		if (currentPage < totalPages) {
 			setCurrentPage(currentPage + 1);
 			await loadData(currentPage + 1);
 		}
@@ -363,7 +367,7 @@ export function WatchtimeListComponent({
 		const hours = Math.floor(seconds / 3600);
 		const minutes = Math.floor((seconds % 3600) / 60);
 		const secs = seconds % 60;
-		return `${hours}h ${minutes}m ${secs}s`;
+		return t("panel.watchtimeList.duration", { hours, minutes, seconds: secs });
 	};
 
 	const getPlatformUrl = (username: string): string => {
@@ -424,8 +428,8 @@ export function WatchtimeListComponent({
 			<Header>
 				<TitleSection onClick={() => setExpanded(!expanded)}>
 					<TitleGroup>
-						<Title>Watchtime List</Title>
-						<ActionText>{expanded ? "Click to hide" : "Click to see your watchtime"}</ActionText>
+						<Title>{t("panel.watchtimeList.title")}</Title>
+						<ActionText>{expanded ? t("panel.watchtimeList.collapse") : t("panel.watchtimeList.expand")}</ActionText>
 					</TitleGroup>
 					<Chevron $expanded={expanded}>
 						<ChevronIcon />
@@ -435,15 +439,15 @@ export function WatchtimeListComponent({
 
 			<ExportSection $visible={expanded && !!data}>
 				<ExportButton onClick={exportToTxt} disabled={exporting}>
-					{exporting ? "Exporting..." : "Export TXT"}
+					{exporting ? t("panel.watchtimeList.exporting") : t("panel.watchtimeList.exportTxt")}
 				</ExportButton>
 				<ExportButton onClick={exportToExcel} disabled={exporting}>
-					{exporting ? "Exporting..." : "Export CSV"}
+					{exporting ? t("panel.watchtimeList.exporting") : t("panel.watchtimeList.exportCsv")}
 				</ExportButton>
 			</ExportSection>
 
 			<Content $visible={expanded}>
-				{loading && <LoadingText>Loading watchtime data...</LoadingText>}
+				{loading && <LoadingText>{t("panel.watchtimeList.loading")}</LoadingText>}
 
 				{data && (
 					<>
@@ -452,8 +456,8 @@ export function WatchtimeListComponent({
 								<TableHeader>
 									<TableHeaderRow>
 										<PositionHeaderCell>#</PositionHeaderCell>
-										<TableHeaderCell>Username</TableHeaderCell>
-										<TableHeaderCell>Watch Time</TableHeaderCell>
+										<TableHeaderCell>{t("panel.watchtimeList.usernameColumn")}</TableHeaderCell>
+										<TableHeaderCell>{t("panel.watchtimeList.watchTimeColumn")}</TableHeaderCell>
 									</TableHeaderRow>
 								</TableHeader>
 								<TableBody>
@@ -461,7 +465,12 @@ export function WatchtimeListComponent({
 										<TableRow key={record.id}>
 											<PositionCell>{getPosition(index)}</PositionCell>
 											<UsernameCell>
-												<UsernameLink href={getPlatformUrl(record.username)} target="_blank" rel="noopener noreferrer">
+												<UsernameLink
+													dir="ltr"
+													href={getPlatformUrl(record.username)}
+													target="_blank"
+													rel="noopener noreferrer"
+												>
 													{record.username}
 												</UsernameLink>
 											</UsernameCell>
@@ -474,13 +483,13 @@ export function WatchtimeListComponent({
 
 						<PaginationSection>
 							<PageButton onClick={handlePrevPage} disabled={currentPage === 1}>
-								Previous
+								{t("common.previous")}
 							</PageButton>
 
-							<PageInfo>Page {currentPage}</PageInfo>
+							<PageInfo>{t("panel.watchtimeList.pageOfTotal", { page: currentPage, total: totalPages })}</PageInfo>
 
-							<PageButton onClick={handleNextPage} disabled={!data || data.data.length < pageSize}>
-								Next
+							<PageButton onClick={handleNextPage} disabled={currentPage >= totalPages}>
+								{t("common.next")}
 							</PageButton>
 						</PaginationSection>
 					</>

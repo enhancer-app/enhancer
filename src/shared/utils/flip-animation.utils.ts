@@ -7,7 +7,7 @@ const EASING = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 export const FLIP_KEY_ATTRIBUTE = "data-flip-key";
 
-export function useFlipAnimation(containerRef: RefObject<HTMLElement>, keys: string[]): void {
+export function useFlipAnimation(containerRef: RefObject<HTMLElement | null>, keys: string[]): void {
 	const positionsRef = useRef(new Map<string, { x: number; y: number }>());
 	const initializedRef = useRef(false);
 	const signature = keys.join("|");

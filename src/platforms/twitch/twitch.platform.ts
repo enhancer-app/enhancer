@@ -52,7 +52,7 @@ export default class TwitchPlatform extends Platform<TwitchModule, TwitchEvents,
 	}
 
 	protected readonly twitchUtils = new TwitchUtils(this.utilsRepository.reactUtils);
-	protected readonly twitchApi = new TwitchApi(this.twitchUtils);
+	protected readonly twitchApi = new TwitchApi();
 
 	protected getModules(): TwitchModule[] {
 		const dependencies = [
