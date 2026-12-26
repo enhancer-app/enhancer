@@ -1604,7 +1604,9 @@ function groupSettings<T>(settings: SettingDefinition<T>[], nest: boolean): Rend
 		const dependency = setting.dependsOn;
 		const parent =
 			nest && dependency && (dependency.value ?? true) === true
-				? last.items.find((node) => node.setting.id === dependency.key && node.setting.type === "toggle")
+				? last.items.find((node) =>
+						[node.setting, ...node.children].some((item) => item.id === dependency.key && item.type === "toggle"),
+					)
 				: undefined;
 		if (parent) parent.children.push(setting);
 		else last.items.push({ setting, children: [] });
@@ -1903,9 +1905,11 @@ const Settings = <T,>({
 	};
 
 	const isDisabled = (setting: SettingDefinition<T>): boolean => {
-		if (!setting.dependsOn) return false;
-		const expected = setting.dependsOn.value ?? true;
-		return settings[setting.dependsOn.key as keyof T] !== expected;
+		const dependency = setting.dependsOn;
+		if (!dependency) return false;
+		if (settings[dependency.key as keyof T] !== (dependency.value ?? true)) return true;
+		const parent = settingDefinitions.find((definition) => definition.id === dependency.key);
+		return parent ? isDisabled(parent) : false;
 	};
 
 	const selectCategory = (categoryId: string) => {

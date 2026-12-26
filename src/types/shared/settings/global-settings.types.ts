@@ -1,5 +1,6 @@
 import type { EnhancerApiEnvironment } from "$types/shared/enhancer-environment.types.ts";
 import type {
+	FollowsDisplayPlatform,
 	FollowsPlatformFilter,
 	FollowsSortOrder,
 } from "$types/shared/worker/cross-platform-follows-worker.types.ts";
@@ -7,6 +8,7 @@ import type {
 export type GlobalSettings = {
 	crossPlatformFollowsSyncEnabled: boolean;
 	crossPlatformFollowsDisplayEnabled: boolean;
+	followsDisplayPlatform: FollowsDisplayPlatform;
 	followsHomeEnabled: boolean;
 	pinnedStreamersEnabled: boolean;
 	followsSort: FollowsSortOrder;
