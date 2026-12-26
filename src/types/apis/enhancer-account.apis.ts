@@ -90,6 +90,7 @@ export type EnhancerChatStylePerks = {
 	fontAllowed: boolean;
 	nicknameAllowed: boolean;
 	nicknameCooldownDays: number;
+	styleCooldownMinutes?: number;
 	fonts: string[];
 };
 

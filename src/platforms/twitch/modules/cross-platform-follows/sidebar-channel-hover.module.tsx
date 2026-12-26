@@ -1,4 +1,5 @@
 import { SidebarChannelHoverComponent } from "$shared/components/cross-platform-follows/sidebar-channel-hover.component.tsx";
+import { isMergedFollowsShownOn } from "$shared/utils/follows-display.utils.ts";
 import { createSidebarChannel, getLoginFromHref, parseViewerCount } from "$shared/utils/sidebar-channel.utils.ts";
 import TwitchModule from "$twitch/twitch.module.ts";
 import type { SidebarChannel } from "$types/shared/components/cross-platform-follows.component.types.ts";
@@ -73,8 +74,7 @@ export default class SidebarChannelHoverModule extends TwitchModule {
 	}
 
 	private isEnabled(): boolean {
-		const settings = this.globalSettings();
-		return settings.crossPlatformFollowsSyncEnabled && settings.crossPlatformFollowsDisplayEnabled;
+		return isMergedFollowsShownOn(this.globalSettings(), "twitch");
 	}
 }
 

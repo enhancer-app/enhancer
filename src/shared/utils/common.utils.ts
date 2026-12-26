@@ -1,3 +1,4 @@
+import { t } from "$shared/i18n/i18n.ts";
 import type WorkerService from "$shared/worker/worker.service.ts";
 import type { WaitForConfig } from "$types/shared/utils/common.utils.types.ts";
 
@@ -76,9 +77,9 @@ export default class CommonUtils {
 		const minutes = date.getMinutes().toString().padStart(2, "0");
 		const seconds = date.getSeconds().toString().padStart(2, "0");
 		if (type === "12") {
-			const ampm = hours >= 12 ? "PM" : "AM";
 			const twelveHour = (hours % 12 || 12).toString().padStart(2, "0");
-			return `${twelveHour}:${minutes}:${seconds} ${ampm}`;
+			const time = `${twelveHour}:${minutes}:${seconds}`;
+			return hours >= 12 ? t("stream.videoTime.pm", { time }) : t("stream.videoTime.am", { time });
 		}
 		return `${hours.toString().padStart(2, "0")}:${minutes}:${seconds}`;
 	}

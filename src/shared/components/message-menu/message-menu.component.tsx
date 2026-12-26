@@ -1,3 +1,5 @@
+import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
+import { textDirection } from "$shared/i18n/i18n.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import styled from "styled-components";
 
@@ -60,7 +62,7 @@ export function MessageMenuComponent({ options, x, y, onClose }: MessageMenuProp
 	}, [onClose]);
 
 	return (
-		<MenuContainer ref={menuRef} style={{ left: pos.left, top: pos.top }}>
+		<MenuContainer ref={menuRef} dir={textDirection()} style={{ left: pos.left, top: pos.top }}>
 			<div>
 				{options.map((opt, i) => (
 					<div key={`${opt.key}-${i}`}>
@@ -81,6 +83,7 @@ export function MessageMenuComponent({ options, x, y, onClose }: MessageMenuProp
 }
 
 const MenuContainer = styled.div`
+	font-family: ${SETTINGS_FONT};
 	position: fixed;
 	z-index: 99999999999;
 	background: rgba(25, 25, 28, 0.8);
@@ -110,7 +113,7 @@ const MenuOption = styled.button`
 	border: none;
 	color: #fff;
 	font-size: 14px;
-	text-align: left;
+	text-align: start;
 	padding: 10px 20px;
 	cursor: pointer;
 	transition: background 0.15s;

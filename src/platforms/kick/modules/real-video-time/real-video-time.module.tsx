@@ -215,12 +215,12 @@ const Wrapper = styled.span<{ isVisible: boolean }>`
 `;
 
 function RealTimeComponent({ time, dateMode, visibility, formatTime, formatDate }: VisibleRealVideoTimeComponentProps) {
+	const showDate = time.value >= 0 && dateMode.value !== "never";
+
 	return (
 		<Wrapper isVisible={visibility.value}>
 			{formatTime(time.value)}
-			{time.value >= 0 && dateMode.value !== "never" && (
-				<DateDisplay $mode={dateMode.value}>({formatDate(time.value)})</DateDisplay>
-			)}
+			{showDate && <DateDisplay $mode={dateMode.value}>({formatDate(time.value)})</DateDisplay>}
 		</Wrapper>
 	);
 }

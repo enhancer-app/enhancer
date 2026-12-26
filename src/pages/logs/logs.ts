@@ -1,3 +1,5 @@
+import { t } from "$shared/i18n/i18n.ts";
+import { loadPageLanguage } from "$shared/i18n/page-language.ts";
 import { RuntimeWorkerClient } from "$shared/worker/runtime-worker.client.ts";
 import type { DiagnosticTabLogs } from "$types/shared/worker/worker.types.ts";
 
@@ -27,6 +29,13 @@ async function download({ platform, hostname, logs }: DiagnosticTabLogs) {
 	URL.revokeObjectURL(link.href);
 }
 
+async function translatePage() {
+	await loadPageLanguage();
+	document.title = t("welcome.logs.pageTitle");
+	const status = document.querySelector("p");
+	if (status) status.textContent = t("welcome.logs.preparing");
+}
+
 const port = chrome.runtime.connect();
 port.onMessage.addListener((tabLogs: DiagnosticTabLogs) => {
 	void download(tabLogs).then(
@@ -34,3 +43,5 @@ port.onMessage.addListener((tabLogs: DiagnosticTabLogs) => {
 		() => port.postMessage({ success: false }),
 	);
 });
+
+void translatePage().catch(() => {});

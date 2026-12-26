@@ -1,3 +1,5 @@
+import { t } from "$shared/i18n/i18n.ts";
+import type { TranslationKey } from "$types/shared/i18n/i18n.types.ts";
 import type { NicknameCheck, NicknameFeedback, NicknameIssue } from "$types/shared/nickname.types.ts";
 
 // Copied from enhancer-app/workspace packages/utils/src/nickname.ts; the API re-checks on submit.
@@ -6,13 +8,13 @@ export const NICKNAME_MAX_SYMBOLS = 5;
 const NICKNAME_MAX_MARKS_PER_CHARACTER = 2;
 const NICKNAME_MAX_BYTES = 128;
 
-export const NICKNAME_ISSUE_MESSAGES: Record<NicknameIssue, string> = {
-	EMPTY: "Nickname must not be empty",
-	TOO_LONG: `Nickname must be at most ${NICKNAME_MAX_LENGTH} characters`,
-	TOO_MANY_SYMBOLS: `Nicknames can contain at most ${NICKNAME_MAX_SYMBOLS} emoji or decorative symbols`,
-	STACKED_MARKS: "Nickname contains stacked accent marks",
-	INVISIBLE_CHARACTERS: "Nickname contains invisible or control characters",
-	TOO_LARGE: "Nickname is too large",
+const NICKNAME_ISSUE_KEYS: Record<NicknameIssue, TranslationKey> = {
+	EMPTY: "account.nickname.issue.empty",
+	TOO_LONG: "account.nickname.issue.tooLong",
+	TOO_MANY_SYMBOLS: "account.nickname.issue.tooManySymbols",
+	STACKED_MARKS: "account.nickname.issue.stackedMarks",
+	INVISIBLE_CHARACTERS: "account.nickname.issue.invisibleCharacters",
+	TOO_LARGE: "account.nickname.issue.tooLarge",
 };
 
 const EMOJI = /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u;
@@ -72,9 +74,10 @@ export function checkNickname(raw: string): NicknameCheck {
 
 export function nicknameFeedback(value: string): NicknameFeedback {
 	const check = checkNickname(value);
-	const hint = `${check.length}/${NICKNAME_MAX_LENGTH} characters, ${check.symbols}/${NICKNAME_MAX_SYMBOLS} emoji or symbols`;
+	const limits = { maxLength: NICKNAME_MAX_LENGTH, maxSymbols: NICKNAME_MAX_SYMBOLS };
+	const hint = t("account.nickname.usage", { ...limits, length: check.length, symbols: check.symbols });
 	if (!check.issue || check.issue === "EMPTY") return { hint };
-	return { hint, error: NICKNAME_ISSUE_MESSAGES[check.issue] };
+	return { hint, error: t(NICKNAME_ISSUE_KEYS[check.issue], limits) };
 }
 
 export function realNameLabel(displayName: string, login: string): string {

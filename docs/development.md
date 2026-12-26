@@ -12,7 +12,7 @@ This guide covers how to set up your development environment, build the extensio
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/enhancer-app/enhancer.git
+git clone --recurse-submodules https://github.com/enhancer-app/enhancer.git
 cd enhancer
 ```
 
@@ -93,7 +93,16 @@ Firefox ID and the version `{package.json version}.{CANARY_BUILD}`.
 
 ## Releasing
 
-Enhancer has two release channels, each on its own branch:
+Every change lands on `master` first. From there it goes to two separate release channels:
+
+```
+feature PR ──squash──> master ──> release(canary) PR ──merge──> canary   Enhancer Canary, all of master
+                          └─────> release(stable) PR ──merge──> stable   Enhancer, only the ticked changes
+```
+
+The bot keeps both release PRs open and updates them after every merge. Merging one builds that channel, publishes it to
+the Chrome Web Store and Firefox Add-ons, and announces it on Discord. The channels do not depend on each other: a
+change can go to stable without a Canary release first, although Canary is the place to try it.
 
 | Branch   | Channel                  | How it is released                                          |
 |----------|--------------------------|-------------------------------------------------------------|
@@ -175,6 +184,8 @@ Extension IDs are public and live in `manifest.config.ts` and the release workfl
 | `bun run build`           | Production build                 |
 | `bun run pack`            | Create distribution packages     |
 | `bun run pack:canary`     | Create Canary packages           |
+| `bun test`                | Run the unit tests               |
+| `bun run perf`            | Compare performance with master, see [testing](testing.md#performance) |
 | `bun run typecheck`       | Run TypeScript type checking     |
 | `bun run typecheck:watch` | Type checking in watch mode      |
 | `bun run lint`            | Run oxlint                       |
@@ -201,6 +212,47 @@ The project uses [Oxlint](https://oxc.rs/docs/guide/usage/linter) for linting an
 
 Pre-commit hooks (via Husky) automatically run linting on staged files.
 
+## Translations
+
+Every text a user can see or hear from a screen reader has a key in `src/shared/i18n/en.json`, the source of truth.
+Other languages come from [enhancer-app/i18n](https://github.com/enhancer-app/i18n), a Git submodule in `i18n/`. A key
+missing there shows the English text.
+
+```tsx
+import { rich, t } from "$shared/i18n/i18n.ts";
+
+t("follows.home.nobodyLive");
+t("follows.home.refreshFailed", { platform: "Kick" });
+t("account.page.badgesCollected", { count: 3 });
+rich("welcome.intro.title", { em: (text) => <em>{text}</em> });
+```
+
+- Add only the English text here. Name keys after the place and role: `<area>.<place>.<role>`.
+- To change the meaning or the placeholders of a text, add a new key. Translations of the old key would be wrong.
+- Write whole sentences with `{placeholders}`. Never join translated pieces: word order and cases differ.
+- Plurals use `_one`, `_few`, `_many`, `_other` and so on, picked from `count` by `Intl.PluralRules`.
+- Call `t()` while rendering or in `initialize()`, never in a module-level constant: the language loads later.
+- Do not import `i18n.ts` from the background worker. Setting `tags` stay in English, only search uses them.
+- Arabic is written right to left: use logical CSS (`margin-inline-start`, `text-align: start`) and put
+  `dir={textDirection()}` on the root of a new overlay, menu or popup.
+
+### Translations in `i18n/`
+
+- `bun install` downloads the submodule. If `i18n/` is empty, run `git submodule update --init`.
+- Translations change in their own pull requests in `enhancer-app/i18n`. That repository copies the new `en.json` from
+  `master` every night, so new texts can be translated after they are merged here. To skip the wait, start its
+  "Sync English texts" workflow by hand.
+- Renovate opens a pull request that moves the submodule to the newest translations. To do it by hand, run
+  `git submodule update --remote i18n` and commit the `i18n` change.
+- To see a translation in the extension before it is merged, edit the file in `i18n/extension/` and build.
+- Git needs `git worktree remove --force` for a worktree with a submodule. Check for uncommitted changes first.
+
+To add a language, extend `Language` in `src/types/shared/i18n/i18n.types.ts`, `LANGUAGE_NAMES` in `languages.ts` and
+`LOADERS` in `i18n.ts`, and list it in `src/test/i18n.test.ts`. The JSON file goes to `enhancer-app/i18n`.
+
+`bun test` fails on texts without a key, unused keys and lost placeholders. To list problems for some files only, run
+`bun src/test/helpers/i18n-source.ts <part of the path>`.
+
 ## Troubleshooting
 
 ### Extension not loading changes
@@ -224,3 +276,4 @@ Pre-commit hooks (via Husky) automatically run linting on staged files.
 ## Next Steps
 
 - Read about the [architecture](architecture.md) to understand how the code is organized
+- See [testing](testing.md) for browser setups, screenshots and performance checks

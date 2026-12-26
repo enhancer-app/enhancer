@@ -3,8 +3,7 @@ import { resolve } from "node:path";
 import preact from "@preact/preset-vite";
 import { defineConfig } from "vite";
 import generateFilePlugin from "vite-plugin-generate-file";
-import tsconfigPaths from "vite-tsconfig-paths";
-import { getChannel, getManifest, getVersion } from "./manifest.config";
+import { getChannel, getManifest, getVersion } from "./manifest.config.ts";
 
 const isDevelopment = process.env.ENVIRONMENT === "development";
 // Classic content scripts share one global scope, so minified top-level names would collide.
@@ -31,9 +30,11 @@ export default defineConfig({
 			process.env.CHANGELOG_FEED_URL ?? "https://changelog.enhancer.at/changelog.json",
 		),
 	},
+	resolve: {
+		tsconfigPaths: true,
+	},
 	plugins: [
 		preact(),
-		tsconfigPaths(),
 		generateFilePlugin({
 			type: "json",
 			output: "./manifest.json",
@@ -67,7 +68,7 @@ export default defineConfig({
 		outDir: "dist",
 		sourcemap: isDevelopment,
 		minify: !isDevelopment,
-		rollupOptions: {
+		rolldownOptions: {
 			output: {
 				entryFileNames: "[name].js",
 				chunkFileNames: "chunks/[name].js",

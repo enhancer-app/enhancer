@@ -28,12 +28,22 @@ function PaintGlowFilterComponent() {
 	);
 }
 
+function refreshPaintGlow(element: HTMLElement): void {
+	delete element.dataset.enhancerPaintGlow;
+	const paintFilter = getComputedStyle(element).filter;
+	element.style.setProperty("--enhancer-paint-filter", paintFilter === "none" ? " " : paintFilter);
+	element.dataset.enhancerPaintGlow = "";
+}
+
 export function handlePaintDetected({ animationName, target }: AnimationEvent): void {
 	if (animationName !== PAINT_DETECTION_ANIMATION || !(target instanceof HTMLElement)) return;
-	delete target.dataset.enhancerPaintGlow;
-	const paintFilter = getComputedStyle(target).filter;
-	target.style.setProperty("--enhancer-paint-filter", paintFilter === "none" ? " " : paintFilter);
-	target.dataset.enhancerPaintGlow = "";
+	refreshPaintGlow(target);
+}
+
+export function handlePaintChanged({ propertyName, target }: TransitionEvent): void {
+	if (propertyName !== "background-image" || !(target instanceof HTMLElement)) return;
+	if (target.dataset.enhancerPaintGlow === undefined) return;
+	refreshPaintGlow(target);
 }
 
 export function mountPaintGlowFilter(): void {
@@ -42,5 +52,6 @@ export function mountPaintGlowFilter(): void {
 	container.id = CONTAINER_ID;
 	document.body.append(container);
 	document.addEventListener("animationstart", handlePaintDetected);
+	document.addEventListener("transitionrun", handlePaintChanged);
 	render(<PaintGlowFilterComponent />, container);
 }

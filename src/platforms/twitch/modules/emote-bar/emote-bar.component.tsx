@@ -1,3 +1,4 @@
+import { t } from "$shared/i18n/i18n.ts";
 import type {
 	EmoteBarClickAction,
 	EmoteBarEntry,
@@ -125,7 +126,9 @@ export function EmoteBarComponent({
 						type="button"
 						$removal={removalState}
 						title={
-							removalState === "none" ? `${entry.name} (${clickHint})` : `${entry.name} (right-click again to remove)`
+							removalState === "none"
+								? `${entry.name} (${clickHint})`
+								: t("stream.emoteBar.confirmRemoval", { emote: entry.name })
 						}
 						aria-label={entry.name}
 						onClick={(event) =>

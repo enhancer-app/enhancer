@@ -1,3 +1,4 @@
+import { t } from "$shared/i18n/i18n.ts";
 import type {
 	EmoteBarClickAction,
 	EmoteBarPointerEvent,
@@ -28,7 +29,9 @@ export function getEmoteClickAction(
 
 export function getEmoteClickHint(isMac: boolean, sendOnClick: boolean): string {
 	const modifier = isMac ? "Cmd" : "Ctrl";
-	return sendOnClick ? `Click to send, ${modifier}+Click to insert` : `${modifier}+Click to send`;
+	return sendOnClick
+		? t("stream.emoteBar.clickSendsHint", { modifier })
+		: t("stream.emoteBar.modifierSendsHint", { modifier });
 }
 
 export function condenseWhitespace(message: string): string {

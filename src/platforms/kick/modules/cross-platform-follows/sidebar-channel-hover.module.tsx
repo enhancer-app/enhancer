@@ -1,5 +1,6 @@
 import KickModule from "$kick/kick.module.ts";
 import { SidebarChannelHoverComponent } from "$shared/components/cross-platform-follows/sidebar-channel-hover.component.tsx";
+import { isMergedFollowsShownOn } from "$shared/utils/follows-display.utils.ts";
 import { createSidebarChannel, getLoginFromHref, parseViewerCount } from "$shared/utils/sidebar-channel.utils.ts";
 import type { SidebarChannel } from "$types/shared/components/cross-platform-follows.component.types.ts";
 import type { KickModuleConfig } from "$types/shared/module/module.types.ts";
@@ -82,8 +83,7 @@ export default class SidebarChannelHoverModule extends KickModule {
 	}
 
 	private isEnabled(): boolean {
-		const settings = this.globalSettings();
-		return settings.crossPlatformFollowsSyncEnabled && settings.crossPlatformFollowsDisplayEnabled;
+		return isMergedFollowsShownOn(this.globalSettings(), "kick");
 	}
 }
 

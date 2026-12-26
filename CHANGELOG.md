@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.5.0
+
+### Minor Changes
+
+- Twitch: Add an option to send emotes from the emote bar with a single click, without holding Ctrl. ([#379](https://github.com/enhancer-app/enhancer/pull/379) by [@igorovh](https://github.com/igorovh))
+
+### Patch Changes
+
+- Combine custom nicknames, fonts and glow with 7TV nickname paints in chat. ([#380](https://github.com/enhancer-app/enhancer/pull/380) by [@igorovh](https://github.com/igorovh))
+- Kick: fix lag when switching channels and in chat after pointing at a channel in the sidebar. ([#381](https://github.com/enhancer-app/enhancer/pull/381) by [@igorovh](https://github.com/igorovh))
+- Center the stream delay indicator together with its ring in the chat header. ([#375](https://github.com/enhancer-app/enhancer/pull/375) by [@igorovh](https://github.com/igorovh))
+
 ## 5.4.0
 
 ### Minor Changes

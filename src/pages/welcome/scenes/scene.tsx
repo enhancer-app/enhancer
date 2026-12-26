@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { WelcomeSceneFilter } from "$types/welcome/welcome.types.ts";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { CSSProperties, ReactNode } from "react";
 
@@ -91,6 +92,20 @@ export function useTyping(text: string, active: boolean, done: boolean, speed = 
 	return active ? text.slice(0, count) : "";
 }
 
+export function useFilterCentres(fallback: Record<WelcomeSceneFilter, number>, offset = 0) {
+	const ref = useRef<HTMLDivElement>(null);
+	const [centres, setCentres] = useState(fallback);
+
+	useLayoutEffect(() => {
+		const [all, twitch, kick] = Array.from(ref.current?.children ?? [])
+			.filter((element) => element instanceof HTMLElement)
+			.map((element) => offset + element.offsetLeft + element.offsetWidth / 2);
+		if (all && twitch && kick) setCentres({ all, twitch, kick });
+	}, [offset]);
+
+	return { ref, centres };
+}
+
 interface StageProps {
 	width: number;
 	height: number;
@@ -133,6 +148,7 @@ export function Stage({ width, height, label, fit = false, interactive = false, 
 		<figure ref={outerRef} className="scene" style={style}>
 			<div
 				className="scene-canvas"
+				dir="ltr"
 				aria-hidden={interactive ? undefined : "true"}
 				style={
 					{

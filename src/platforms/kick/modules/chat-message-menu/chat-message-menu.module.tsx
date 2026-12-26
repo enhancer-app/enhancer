@@ -1,5 +1,6 @@
 import KickModule from "$kick/kick.module.ts";
 import type { MessageMenuOption } from "$shared/components/message-menu/message-menu.component.tsx";
+import { t } from "$shared/i18n/i18n.ts";
 import type { KickChatMessageData, KickChatMessageEvent } from "$types/platforms/kick/kick.events.types.ts";
 import type { KickModuleConfig } from "$types/shared/module/module.types.ts";
 
@@ -48,12 +49,12 @@ export default class ChatMessageMenuModule extends KickModule {
 		return [
 			{
 				key: "copy-message-to-text-area",
-				label: "Copy message to text area",
+				label: t("stream.messageMenu.copyMessage"),
 				onClick: () => this.kickUtils().setChatInputContent(message.content),
 			},
 			{
 				key: "copy-username-to-text-area",
-				label: "Copy username to text area",
+				label: t("stream.messageMenu.copyUsername"),
 				onClick: () => this.kickUtils().setChatInputContent(`@${message.sender.username}`),
 			},
 		];

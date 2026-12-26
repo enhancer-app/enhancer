@@ -1,4 +1,5 @@
 import { TooltipPopover } from "$shared/components/tooltip/tooltip.component.tsx";
+import { rich, t } from "$shared/i18n/i18n.ts";
 import { render } from "preact";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import styled from "styled-components";
@@ -53,10 +54,8 @@ export function NicknameTooltipComponent() {
 			onClose={close}
 			content={
 				<>
-					<Caption>Nickname set with Enhancer</Caption>
-					<div>
-						Real name: <strong>{realName}</strong>
-					</div>
+					<Caption>{t("stream.nickname.customized")}</Caption>
+					<div>{rich("stream.nickname.realName", { name: <strong dir="auto">{realName}</strong> })}</div>
 				</>
 			}
 		/>

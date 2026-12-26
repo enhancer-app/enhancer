@@ -1,14 +1,15 @@
 import { FaceAvatar } from "./face-avatar";
 import "./tw-home.css";
 
-import { locale } from "./locale";
-import { Cursor, Stage, useTimeline } from "./scene";
+import { t } from "$shared/i18n/i18n.ts";
+import { useState } from "react";
+import { localizedFixtures } from "./fixtures";
+import { Cursor, Stage, useFilterCentres, useTimeline } from "./scene";
 
-import type { SceneLocale } from "./locale";
+import type { LocalizedFixtures, WelcomeSceneFilter } from "$types/welcome/welcome.types.ts";
 import type { SceneProps } from "./scene";
 
 type Platform = "twitch" | "kick";
-type Filter = "all" | Platform;
 
 interface Stream {
 	name: string;
@@ -25,7 +26,7 @@ interface OfflineChannel {
 }
 
 // One pinned tile first, so TARGET (the tile the cursor pins) sits at slot TARGET in the All view.
-const streamsByLocale: Record<SceneLocale, Stream[]> = {
+const streamsByLocale: LocalizedFixtures<Stream[]> = {
 	en: [
 		{
 			name: "xQz",
@@ -132,7 +133,7 @@ const streamsByLocale: Record<SceneLocale, Stream[]> = {
 	],
 };
 
-const offlineByLocale: Record<SceneLocale, OfflineChannel[]> = {
+const offlineByLocale: LocalizedFixtures<OfflineChannel[]> = {
 	en: [
 		{ name: "Lyrik", platform: "kick" },
 		{ name: "TimTheBatman", platform: "kick" },
@@ -146,9 +147,6 @@ const offlineByLocale: Record<SceneLocale, OfflineChannel[]> = {
 		{ name: "RandomOverpowTV", platform: "twitch" },
 	],
 };
-
-const streams = streamsByLocale[locale];
-const offline = offlineByLocale[locale];
 
 const TARGET = 4;
 const WIDTH = 1000;
@@ -168,12 +166,12 @@ const slotPos = (slot: number) => ({
 });
 
 const PILL_Y = HEADER_TOP + 18;
-const PILL: Record<Filter, number> = { all: 72, twitch: 156, kick: 237 };
-const counts: Record<Filter, number> = {
+const PILL: Record<WelcomeSceneFilter, number> = { all: 72, twitch: 156, kick: 237 };
+const countStreams = (streams: Stream[]): Record<WelcomeSceneFilter, number> => ({
 	all: streams.length,
 	twitch: streams.filter((stream) => stream.platform === "twitch").length,
 	kick: streams.filter((stream) => stream.platform === "kick").length,
-};
+});
 
 // 0 idle, 1 to Kick, 2 press, 3 fade out, 4 Kick in, 5 Kick hold, 6 to All, 7 press, 8 fade out,
 // 9 All in, 10 to tile, 11 hover, 12 preview, 13 to pin, 14 pin, 15 settle, 16 to pinned tile,
@@ -197,8 +195,12 @@ const pinOf = (slot: number) => {
 };
 
 export function TwHomeScene({ playing, fit }: SceneProps) {
+	const [streams] = useState(() => localizedFixtures(streamsByLocale));
+	const [offline] = useState(() => localizedFixtures(offlineByLocale));
+	const { ref: filtersRef, centres: pill } = useFilterCentres(PILL, PAD_X);
+	const counts = countStreams(streams);
 	const step = useTimeline(durations, playing, 0);
-	const filter: Filter = step >= 4 && step <= 8 ? "kick" : "all";
+	const filter: WelcomeSceneFilter = step >= 4 && step <= 8 ? "kick" : "all";
 	const targetPinned = step >= 14 && step <= 18;
 	const previewing = step >= 12 && step <= 14;
 	const loading = step === 11 || step === 17;
@@ -216,8 +218,8 @@ export function TwHomeScene({ playing, fit }: SceneProps) {
 	const tile = slotPos(restSlot);
 	const tileCentre = { x: tile.x + TILE_W * 0.55, y: tile.y + MEDIA_H * 0.6 };
 	const rest = { x: 760, y: 520 };
-	const kick = { x: PILL.kick, y: PILL_Y };
-	const all = { x: PILL.all, y: PILL_Y };
+	const kick = { x: pill.kick, y: PILL_Y };
+	const all = { x: pill.all, y: PILL_Y };
 	const cursor =
 		[
 			rest,
@@ -245,22 +247,17 @@ export function TwHomeScene({ playing, fit }: SceneProps) {
 	const pressed = step === 2 || step === 7 || step === 14 || step === 18;
 
 	return (
-		<Stage
-			width={WIDTH}
-			height={HEIGHT}
-			fit={fit}
-			label="Enhancer's followed streams home page: live Twitch and Kick channels in one grid, filtered to Kick and back, then a stream is pinned to the front."
-		>
+		<Stage width={WIDTH} height={HEIGHT} fit={fit} label={t("welcome.scene.homeAlt")}>
 			<div className="twh">
 				<header className="twh-header" style={{ top: HEADER_TOP }}>
-					<div className="twh-filters">
+					<div className="twh-filters" ref={filtersRef}>
 						{(["all", "twitch", "kick"] as const).map((option) => (
 							<span
 								key={option}
 								className={`twh-pill${filter === option ? " is-on" : ""}`}
 								aria-label={option === "all" ? undefined : option}
 							>
-								{option === "all" ? "All" : <span className={`pf-dot pf-dot-${option}`} />}
+								{option === "all" ? t("welcome.scene.homeFilterAll") : <span className={`pf-dot pf-dot-${option}`} />}
 								<span className="twh-count">{counts[option]}</span>
 							</span>
 						))}
@@ -273,7 +270,7 @@ export function TwHomeScene({ playing, fit }: SceneProps) {
 						<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
 							<path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
 						</svg>
-						Original home
+						{t("welcome.scene.homeOriginal")}
 					</span>
 				</header>
 
@@ -284,7 +281,7 @@ export function TwHomeScene({ playing, fit }: SceneProps) {
 					}}
 				>
 					<div className="twh-offline-title">
-						Offline <span>{offlineVisible.length}</span>
+						{t("welcome.scene.homeOfflineHeading")} <span>{offlineVisible.length}</span>
 					</div>
 					<div className="twh-offline-grid">
 						{offlineVisible.map((channel) => (
@@ -318,7 +315,7 @@ export function TwHomeScene({ playing, fit }: SceneProps) {
 							<div className="twh-media" style={{ height: MEDIA_H }}>
 								<span className={`twh-still${isHovered && index === TARGET && previewing ? " is-playing" : ""}`} />
 								{isHovered && index === TARGET && loading && <span className="twh-loader" />}
-								<span className="twh-live">LIVE</span>
+								<span className="twh-live">{t("welcome.scene.homeLiveBadge")}</span>
 								<span className={`twh-pin${isPinned ? " is-pinned" : ""}`}>
 									<PinStar filled={!!isPinned} />
 								</span>

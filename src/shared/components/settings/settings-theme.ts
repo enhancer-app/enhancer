@@ -1,7 +1,7 @@
 import { ACCENT, accentAlpha } from "$shared/theme/accent.ts";
 import { css } from "styled-components";
 
-export const SETTINGS_FONT = `"Inter", "Noto Sans Arabic", "Roobert", "Helvetica Neue", Helvetica, Arial, sans-serif`;
+export const SETTINGS_FONT = `"Inter", "Noto Sans Arabic", "Roobert", "Enhancer Arabic", "Helvetica Neue", Helvetica, Arial, sans-serif`;
 
 export const SETTINGS_DARK_THEME = css`
 	--settings-background: #0e0e10;

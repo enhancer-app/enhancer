@@ -7,26 +7,23 @@
 		"moduleDetection": "force",
 		"allowImportingTsExtensions": true,
 		"noEmit": true,
-		"composite": true,
 		"strict": true,
-		"downlevelIteration": true,
 		"skipLibCheck": true,
 		"jsx": "react-jsx",
 		"jsxImportSource": "preact",
-		"allowSyntheticDefaultImports": true,
 		"forceConsistentCasingInFileNames": true,
 		"allowJs": true,
-		"types": ["bun-types", "chrome", "preact"],
-		"baseUrl": ".",
+		"types": ["bun", "chrome", "preact", "vite/client"],
 		"paths": {
-			"react": ["node_modules/preact/compat"],
-			"react-dom": ["node_modules/preact/compat"],
+			"react": ["./node_modules/preact/compat"],
+			"react-dom": ["./node_modules/preact/compat"],
 			"$types/*": ["./src/types/*"],
 			"$shared/*": ["./src/shared/*"],
 			"$twitch/*": ["./src/platforms/twitch/*"],
-			"$kick/*": ["./src/platforms/kick/*"]
+			"$kick/*": ["./src/platforms/kick/*"],
+			"$i18n/*": ["./i18n/*"]
 		}
 	},
-	"include": ["src"],
+	"include": ["src", "i18n/extension/*.json"],
 	"exclude": ["node_modules"]
 }

@@ -91,6 +91,8 @@ export type FollowsSortOrder = "recommended" | "viewers-desc" | "viewers-asc";
 
 export type FollowsPlatformFilter = PlatformType | "all";
 
+export type FollowsDisplayPlatform = PlatformType | "both";
+
 export interface ClearFollowsPayload {
 	platform: PlatformType;
 }

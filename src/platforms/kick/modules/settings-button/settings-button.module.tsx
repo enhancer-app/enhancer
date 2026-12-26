@@ -3,6 +3,7 @@ import { ChangelogDot, changelogButtonLabel } from "$shared/components/changelog
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import KickModule from "$kick/kick.module.ts";
+import { t } from "$shared/i18n/i18n.ts";
 import type { SettingsButtonComponentProps } from "$types/shared/components/changelog.component.types.ts";
 import type { KickModuleConfig } from "$types/shared/module/module.types.ts";
 import { render } from "preact";
@@ -50,7 +51,7 @@ export default class SettingsButtonModule extends KickModule {
 			element.style.order = "-1";
 			element.style.display = "flex";
 			render(
-				<TooltipComponent content={`Open ${EXTENSION_NAME} settings`} position="bottom">
+				<TooltipComponent content={t("stream.openSettings", { extension: EXTENSION_NAME })} position="bottom">
 					<SettingsButtonComponent
 						onClick={this.openSettings.bind(this)}
 						logoUrl={logo}
@@ -104,7 +105,10 @@ const StyledSettingsButton = styled.button`
 function SettingsButtonComponent({ onClick, logoUrl, notifier }: SettingsButtonComponentProps) {
 	return (
 		<StyledSettingsButton onClick={onClick}>
-			<img src={logoUrl} alt={changelogButtonLabel(notifier, `${EXTENSION_NAME} Settings`)} />
+			<img
+				src={logoUrl}
+				alt={changelogButtonLabel(notifier, t("stream.settingsButton.alt", { extension: EXTENSION_NAME }))}
+			/>
 			<ChangelogDot notifier={notifier} />
 		</StyledSettingsButton>
 	);

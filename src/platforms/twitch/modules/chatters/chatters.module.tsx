@@ -1,4 +1,5 @@
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
+import { t } from "$shared/i18n/i18n.ts";
 import { ChattersQuery } from "$twitch/apis/twitch-queries.ts";
 import type { ChattersResponse } from "$types/platforms/twitch/twitch.api.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
@@ -121,12 +122,7 @@ export default class ChattersModule extends TwitchModule {
 
 		wrappers.forEach((element) => {
 			render(
-				<TooltipComponent
-					content={
-						<span>Chatters are logged-in users in a Twitch stream’s chatroom. Click here to refresh the counter.</span>
-					}
-					position="right"
-				>
+				<TooltipComponent content={<span>{t("stream.chatters.tooltip")}</span>} position="right">
 					<ChattersComponent
 						click={this.refreshChatters.bind(this)}
 						counter={this.totalChattersCounter}
@@ -369,8 +365,12 @@ const ChattersComponent = ({
 	click: () => void;
 	isStreamManager?: boolean;
 }) => {
-	const chatters = counter.value === ChattersModule.LOADING_VALUE ? "Loading..." : formatChatters(counter.value);
+	const chatters = counter.value === ChattersModule.LOADING_VALUE ? t("common.loading") : formatChatters(counter.value);
 	const Container = isStreamManager ? StreamManagerWrapper : Wrapper;
 
-	return <Container onClick={click}>{isStreamManager ? `CHATTERS: ${chatters}` : `(${chatters})`}</Container>;
+	return (
+		<Container onClick={click}>
+			{isStreamManager ? t("stream.chatters.streamManagerCount", { chatters }) : `(${chatters})`}
+		</Container>
+	);
 };
