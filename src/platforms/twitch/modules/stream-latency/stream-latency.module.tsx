@@ -12,6 +12,7 @@ export default class StreamLatencyModule extends TwitchModule {
 	private trackedVideo: HTMLVideoElement | null = null;
 	private consecutiveUnknownLatency = 0;
 	private updateInterval: NodeJS.Timeout | undefined;
+	private wrappers: HTMLElement[] = [];
 
 	readonly config: TwitchModuleConfig = {
 		name: "stream-latency",
@@ -26,6 +27,18 @@ export default class StreamLatencyModule extends TwitchModule {
 				},
 				once: true,
 			},
+			{
+				type: "selector",
+				key: "stream-latency-mod-view",
+				selectors: [
+					".mosaic-window-toolbar .mod-view-panel-header",
+					".modview-dock-widget__preview .mod-view-panel-header",
+				],
+				callback: this.runModView.bind(this),
+				validateElement: (header) =>
+					!!header.closest(".mosaic-window, .modview-dock-widget__preview")?.querySelector(".modview-player-widget"),
+				once: true,
+			},
 		],
 		enabled: () => this.settings().streamLatencyEnabled,
 	};
@@ -36,12 +49,22 @@ export default class StreamLatencyModule extends TwitchModule {
 	};
 
 	private run(elements: Element[]) {
+		this.mount(elements, (element, wrapper) => element.appendChild(wrapper));
+	}
+
+	private runModView(headers: Element[]) {
+		this.mount(headers, (header, wrapper) => header.insertBefore(wrapper, header.children[1] ?? null));
+	}
+
+	private mount(elements: Element[], insert: (element: Element, wrapper: HTMLElement) => void) {
+		this.unmountRemoved();
 		const wrappers = elements.map((element) => {
 			const wrapper = document.createElement("span");
 			wrapper.id = this.getId();
-			element.appendChild(wrapper);
+			insert(element, wrapper);
 			return wrapper;
 		});
+		this.wrappers.push(...wrappers);
 
 		this.createLatencyCounter();
 		this.updateLatency();
@@ -64,6 +87,14 @@ export default class StreamLatencyModule extends TwitchModule {
 				/>,
 				element,
 			);
+		});
+	}
+
+	private unmountRemoved() {
+		this.wrappers = this.wrappers.filter((wrapper) => {
+			if (wrapper.isConnected) return true;
+			render(null, wrapper);
+			return false;
 		});
 	}
 
