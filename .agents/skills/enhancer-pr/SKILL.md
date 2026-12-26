@@ -125,7 +125,8 @@ verdict on the last commit, then prints the verdict, the review and the open thr
 bash .agents/skills/enhancer-pr/scripts/wait-for-tidy.sh <pr>
 ```
 
-Exit code 0 means ready. Otherwise handle every open thread:
+Exit code 0 means ready. Codes 2 and 3 mean there is no verdict yet, so run it again. Otherwise handle every open
+thread:
 
 1. Check the finding in the code, or reproduce it. tidy is often right, and sometimes misses the same bug on the other
    platform. It has also asked for changes that would break something on purpose.
