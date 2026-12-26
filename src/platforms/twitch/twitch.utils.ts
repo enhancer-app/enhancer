@@ -64,7 +64,9 @@ export default class TwitchUtils {
 
 	getMediaPlayerNode() {
 		const isDirect = this.isDirectTwitchPlayer();
-		const selector = isDirect ? '[data-a-target="player-overlay-click-handler"]' : ".persistent-player";
+		const selector = isDirect
+			? '[data-a-target="player-overlay-click-handler"]'
+			: ".persistent-player, .modview-player-widget .video-player__default-player";
 
 		const element = document.querySelector(selector);
 		if (!element) return undefined;
