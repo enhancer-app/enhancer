@@ -22,13 +22,16 @@ export class GetPaginatedWatchtimeHandler extends MessageHandler {
 			`Getting paginated watchtime for platform=${payload.platform}, page=${payload.page}, pageSize=${payload.pageSize}`,
 		);
 
-		const data = await this.database.getAllWatchtimePaginated(payload.platform, payload.page, payload.pageSize);
+		const [data, total] = await Promise.all([
+			this.database.getAllWatchtimePaginated(payload.platform, payload.page, payload.pageSize),
+			this.database.countWatchtime(payload.platform),
+		]);
 
 		return {
 			data,
 			page: payload.page,
 			pageSize: payload.pageSize,
-			total: data.length,
+			total,
 		};
 	}
 }

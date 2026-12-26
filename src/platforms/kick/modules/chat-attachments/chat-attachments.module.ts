@@ -1,6 +1,7 @@
 import KickModule from "$kick/kick.module.ts";
 import { ImagePreview } from "$shared/components/image-preview/image-preview.component";
 import { HttpClient } from "$shared/http/http-client.ts";
+import { t } from "$shared/i18n/i18n.ts";
 import type ChatAttachmentHandler from "$shared/module/chat-attachments/chat-attachment-handler.ts";
 import ImageChatAttachmentHandler from "$shared/module/chat-attachments/image-chat-attachment-handler.ts";
 import { ImageChatAttachmentConfig } from "$shared/module/chat-attachments/image-chat-attachment.config.ts";
@@ -167,7 +168,7 @@ export default class ChatAttachmentsModule extends KickModule {
 					if (this.previousInputContent === url) return;
 					this.previousInputContent = url;
 					this.emitter.emit("kick:chatPopupMessage", {
-						title: "Image preview",
+						title: t("stream.imagePreview.title"),
 						autoclose: 3,
 						content: ImagePreview(url), // Later we need to get this thing from chat attachment handler, because there might be different things like audios or something else
 					});

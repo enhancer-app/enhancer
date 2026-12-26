@@ -1,4 +1,4 @@
-import data from "./package.json";
+import data from "./package.json" with { type: "json" };
 import type { ExtensionBrowser, ExtensionChannel } from "./src/types/shared/extension.types";
 
 export const CHANNELS = {

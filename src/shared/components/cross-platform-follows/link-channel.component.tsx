@@ -1,9 +1,12 @@
 import {
 	formatViewers,
+	interfaceTextAlign,
 	PLATFORM_COLORS,
 	PLATFORM_NAMES,
 	PlatformIcon,
 } from "$shared/components/cross-platform-follows/platform.shared.tsx";
+import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
+import { rich, t, textDirection } from "$shared/i18n/i18n.ts";
 import { searchLinkCandidates } from "$shared/utils/follows-links.utils.ts";
 import type {
 	ChannelContextMenuProps,
@@ -18,7 +21,7 @@ import styled, { keyframes } from "styled-components";
 const VIEWPORT_MARGIN = 8;
 const MAX_RESULTS = 6;
 const PLATFORMS: PlatformType[] = ["twitch", "kick"];
-const FONT = 'Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif';
+const FONT = SETTINGS_FONT;
 
 const THEMES: Record<PlatformType, { background: string; accent: string; accentText: string }> = {
 	twitch: { background: "#1f1f23", accent: "#9147ff", accentText: "#bf94ff" },
@@ -90,17 +93,25 @@ export function ChannelContextMenu({
 	};
 
 	return createPortal(
-		<Menu ref={menuRef} role="menu" tabIndex={-1} aria-label={channel.displayName} $theme={host} onKeyDown={moveFocus}>
-			<MenuTitle>{channel.displayName}</MenuTitle>
+		<Menu
+			ref={menuRef}
+			dir={textDirection()}
+			role="menu"
+			tabIndex={-1}
+			aria-label={channel.displayName}
+			$theme={host}
+			onKeyDown={moveFocus}
+		>
+			<MenuTitle dir="auto">{channel.displayName}</MenuTitle>
 			{pinsEnabled && (
 				<MenuItem type="button" role="menuitem" $theme={host} onClick={() => run(() => onTogglePin(channel))}>
-					{channel.pinned ? "Unpin channel" : "Pin channel"}
+					{channel.pinned ? t("follows.pin.unpinChannel") : t("follows.pin.pinChannel")}
 				</MenuItem>
 			)}
 			{channel.linked ? (
 				<>
 					<MenuSeparator />
-					<MenuTitle>When live on both, show</MenuTitle>
+					<MenuTitle>{t("follows.link.preferredPlatform")}</MenuTitle>
 					{PLATFORMS.map((platform) => (
 						<MenuItem
 							key={platform}
@@ -119,12 +130,12 @@ export function ChannelContextMenu({
 					))}
 					<MenuSeparator />
 					<MenuItem type="button" role="menuitem" $theme={host} onClick={() => run(() => onUnlink(channel))}>
-						Unlink channels
+						{t("follows.menu.unlinkChannels")}
 					</MenuItem>
 				</>
 			) : (
 				<MenuItem type="button" role="menuitem" $theme={host} onClick={() => run(() => onLink(channel))}>
-					Link with {PLATFORM_NAMES[otherPlatform(channel.platform)]} channel…
+					{t("follows.menu.linkWithPlatform", { platform: PLATFORM_NAMES[otherPlatform(channel.platform)] })}
 				</MenuItem>
 			)}
 		</Menu>,
@@ -137,7 +148,7 @@ export function LinkChannelDialog({ channel, channels, host, onLink, onClose }: 
 	const [query, setQuery] = useState(channel.login);
 	const [selected, setSelected] = useState<SidebarChannel | null>(null);
 	const [primary, setPrimary] = useState<PlatformType>(host);
-	const dialogRef = useRef<HTMLFormElement>(null);
+	const dialogRef = useRef<HTMLDivElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 	useDismiss(dialogRef, onClose);
 
@@ -157,79 +168,83 @@ export function LinkChannelDialog({ channel, channels, host, onLink, onClose }: 
 
 	return createPortal(
 		<Overlay>
-			<Dialog
+			<div
 				ref={dialogRef}
+				dir={textDirection()}
 				role="dialog"
 				aria-modal="true"
 				aria-labelledby="enhancer-link-channel-title"
-				$theme={host}
-				onSubmit={submit}
 			>
-				<DialogTitle id="enhancer-link-channel-title">
-					Link <strong>{channel.displayName}</strong> with a {PLATFORM_NAMES[target]} channel
-				</DialogTitle>
-				<SearchInput
-					ref={inputRef}
-					value={query}
-					placeholder={`Search your ${PLATFORM_NAMES[target]} follows`}
-					aria-label={`Search your ${PLATFORM_NAMES[target]} follows`}
-					onInput={(event) => setQuery((event.target as HTMLInputElement).value)}
-					$theme={host}
-				/>
-				<Results role="listbox" aria-label={`${PLATFORM_NAMES[target]} channels`}>
-					{results.map((item) => (
-						<Result
-							key={item.login}
-							type="button"
-							role="option"
-							aria-selected={item === chosen}
-							$theme={host}
-							onClick={() => setSelected(item)}
-						>
-							<ResultAvatar $platform={target}>
-								{item.avatarUrl ? <img src={item.avatarUrl} alt="" /> : <span />}
-							</ResultAvatar>
-							<ResultName>
-								<strong>{item.displayName}</strong>
-								<span>{item.login}</span>
-							</ResultName>
-							{item.live ? (
-								<ResultLive>{formatViewers(item.viewers)}</ResultLive>
-							) : (
-								<ResultOffline>Offline</ResultOffline>
-							)}
-						</Result>
-					))}
-					{results.length === 0 && <Empty>No {PLATFORM_NAMES[target]} channel you follow matches.</Empty>}
-				</Results>
-				<Field>
-					<span>When live on both, show</span>
-					<Segmented role="radiogroup" aria-label="When live on both, show">
-						{PLATFORMS.map((platform) => (
-							<Segment
-								key={platform}
+				<DialogForm $theme={host} onSubmit={submit}>
+					<DialogTitle id="enhancer-link-channel-title">
+						{rich("follows.link.dialogTitle", {
+							channel: <strong dir="auto">{channel.displayName}</strong>,
+							platform: PLATFORM_NAMES[target],
+						})}
+					</DialogTitle>
+					<SearchInput
+						ref={inputRef}
+						value={query}
+						placeholder={t("follows.link.searchPlaceholder", { platform: PLATFORM_NAMES[target] })}
+						aria-label={t("follows.link.searchPlaceholder", { platform: PLATFORM_NAMES[target] })}
+						onInput={(event) => setQuery((event.target as HTMLInputElement).value)}
+						$theme={host}
+					/>
+					<Results role="listbox" aria-label={t("follows.link.resultsLabel", { platform: PLATFORM_NAMES[target] })}>
+						{results.map((item) => (
+							<Result
+								key={item.login}
 								type="button"
-								role="radio"
-								aria-checked={primary === platform}
-								$platform={platform}
-								onClick={() => setPrimary(platform)}
+								role="option"
+								aria-selected={item === chosen}
+								$theme={host}
+								onClick={() => setSelected(item)}
 							>
-								<PlatformIcon platform={platform} size={12} />
-								{PLATFORM_NAMES[platform]}
-							</Segment>
+								<ResultAvatar $platform={target}>
+									{item.avatarUrl ? <img src={item.avatarUrl} alt="" /> : <span />}
+								</ResultAvatar>
+								<ResultName>
+									<strong dir="auto">{item.displayName}</strong>
+									<span dir="auto">{item.login}</span>
+								</ResultName>
+								{item.live ? (
+									<ResultLive>{formatViewers(item.viewers)}</ResultLive>
+								) : (
+									<ResultOffline>{t("follows.status.offline")}</ResultOffline>
+								)}
+							</Result>
 						))}
-					</Segmented>
-				</Field>
-				<Hint>If they're live on only one site, that site is shown.</Hint>
-				<Actions>
-					<Button type="button" onClick={onClose}>
-						Cancel
-					</Button>
-					<Button type="submit" $primary $theme={host} disabled={!chosen && results.length !== 1}>
-						Link
-					</Button>
-				</Actions>
-			</Dialog>
+						{results.length === 0 && <Empty>{t("follows.link.noResults", { platform: PLATFORM_NAMES[target] })}</Empty>}
+					</Results>
+					<Field>
+						<span>{t("follows.link.preferredPlatform")}</span>
+						<Segmented role="radiogroup" aria-label={t("follows.link.preferredPlatform")}>
+							{PLATFORMS.map((platform) => (
+								<Segment
+									key={platform}
+									type="button"
+									role="radio"
+									aria-checked={primary === platform}
+									$platform={platform}
+									onClick={() => setPrimary(platform)}
+								>
+									<PlatformIcon platform={platform} size={12} />
+									{PLATFORM_NAMES[platform]}
+								</Segment>
+							))}
+						</Segmented>
+					</Field>
+					<Hint>{t("follows.link.preferredPlatformHint")}</Hint>
+					<Actions>
+						<Button type="button" onClick={onClose}>
+							{t("common.cancel")}
+						</Button>
+						<Button type="submit" $primary $theme={host} disabled={!chosen && results.length !== 1}>
+							{t("follows.link.submit")}
+						</Button>
+					</Actions>
+				</DialogForm>
+			</div>
 		</Overlay>,
 		document.body,
 	);
@@ -277,6 +292,7 @@ const MenuTitle = styled.span`
 	color: #8c8c96;
 	font-size: 11px;
 	font-weight: 600;
+	text-align: ${interfaceTextAlign};
 	text-overflow: ellipsis;
 	white-space: nowrap;
 `;
@@ -301,7 +317,7 @@ const MenuItem = styled.button<ThemeProps>`
 	font: inherit;
 	font-size: 13px;
 	font-weight: 500;
-	text-align: left;
+	text-align: start;
 	white-space: nowrap;
 	cursor: pointer;
 	outline: none;
@@ -334,7 +350,7 @@ const Overlay = styled.div`
 	font-family: ${FONT};
 `;
 
-const Dialog = styled.form<ThemeProps>`
+const DialogForm = styled.form<ThemeProps>`
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
@@ -394,7 +410,7 @@ const Result = styled.button<ThemeProps>`
 	background: transparent;
 	color: inherit;
 	font: inherit;
-	text-align: left;
+	text-align: start;
 	cursor: pointer;
 
 	&:hover {
@@ -426,7 +442,7 @@ const ResultAvatar = styled.span<{ $platform: PlatformType }>`
 	&::after {
 		content: "";
 		position: absolute;
-		right: -2px;
+		inset-inline-end: -2px;
 		bottom: -2px;
 		width: 8px;
 		height: 8px;
@@ -445,6 +461,7 @@ const ResultName = styled.span`
 	strong,
 	span {
 		overflow: hidden;
+		text-align: ${interfaceTextAlign};
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}

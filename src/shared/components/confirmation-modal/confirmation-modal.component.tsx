@@ -1,3 +1,5 @@
+import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
+import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { ACCENT } from "$shared/theme/accent.ts";
 import { h } from "preact";
 import styled from "styled-components";
@@ -20,7 +22,7 @@ const ModalContent = styled.div`
 	background-color: #0d0d0d;
 	border-radius: 15px;
 	border: 1px solid #232323;
-	font-family: "Inter", "Noto Sans Arabic", "Roobert", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+	font-family: ${SETTINGS_FONT} !important;
 	padding: 25px;
 	box-shadow: 0px 5px 15px rgba(0, 0, 0, 0.5);
 	max-width: 500px;
@@ -87,17 +89,17 @@ export interface ConfirmationModalProps {
 
 export const ConfirmationModal = ({
 	isOpen,
-	title = "Confirm Action",
-	message = "Are you sure you want to proceed?",
-	confirmText = "Confirm",
-	cancelText = "Cancel",
+	title = t("panel.confirmation.title"),
+	message = t("panel.confirmation.message"),
+	confirmText = t("common.confirm"),
+	cancelText = t("common.cancel"),
 	onConfirm,
 	onCancel,
 }: ConfirmationModalProps) => {
 	if (!isOpen) return null;
 
 	return (
-		<ModalOverlay onClick={onCancel}>
+		<ModalOverlay onClick={onCancel} dir={textDirection()}>
 			<ModalContent onClick={(e) => e.stopPropagation()}>
 				<ModalHeader>{title}</ModalHeader>
 				<ModalMessage>{message}</ModalMessage>

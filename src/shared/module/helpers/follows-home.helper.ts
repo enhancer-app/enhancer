@@ -1,3 +1,5 @@
+import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
+import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { ACCENT } from "$shared/theme/accent.ts";
 import type { FollowsHomeHelperOptions } from "$types/shared/module/follows-home.helper.types.ts";
 import type { FollowsHomeMessage } from "$types/shared/components/follows-home.component.types.ts";
@@ -74,7 +76,7 @@ export class FollowsHomeHelper {
 		const background = getComputedStyle(document.body).backgroundColor;
 		this.frame.src = `${homeUrl}?host=${this.options.platform}&bg=${encodeURIComponent(background)}`;
 		this.frame.style.background = background;
-		this.frame.title = "Enhancer: followed streams";
+		this.frame.title = t("follows.home.frameTitle");
 		this.frame.allow = "autoplay";
 		this.container.append(this.frame);
 		target.prepend(this.container);
@@ -95,11 +97,12 @@ export class FollowsHomeHelper {
 
 		const wrapper = document.createElement("div");
 		wrapper.id = RETURN_ID;
+		wrapper.dir = textDirection();
 
 		const open = document.createElement("button");
 		open.type = "button";
 		open.className = "enhancer-return-open";
-		open.textContent = "Back to Enhancer home";
+		open.textContent = t("follows.home.returnToEnhancer");
 		open.addEventListener("click", () => {
 			this.dismissed = false;
 			const returnTarget = this.returnTarget;
@@ -111,8 +114,8 @@ export class FollowsHomeHelper {
 		close.type = "button";
 		close.className = "enhancer-return-close";
 		close.textContent = "×";
-		close.title = "Hide";
-		close.setAttribute("aria-label", "Hide");
+		close.title = t("follows.home.hideReturnButton");
+		close.setAttribute("aria-label", t("follows.home.hideReturnButton"));
 		close.addEventListener("click", () => {
 			this.returnHidden = true;
 			this.updateReturnButton(null);
@@ -142,7 +145,7 @@ export class FollowsHomeHelper {
 				z-index: 9999;
 				display: flex;
 				align-items: flex-start;
-				font-family: Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif;
+				font-family: ${SETTINGS_FONT};
 				animation: enhancer-return-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 			}
 			#${RETURN_ID} .enhancer-return-open {
@@ -165,7 +168,7 @@ export class FollowsHomeHelper {
 			#${RETURN_ID} .enhancer-return-close {
 				width: 22px;
 				height: 22px;
-				margin-left: -14px;
+				margin-inline-start: -14px;
 				margin-top: -6px;
 				padding: 0;
 				border: 0;

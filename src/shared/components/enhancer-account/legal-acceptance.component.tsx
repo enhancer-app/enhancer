@@ -1,13 +1,19 @@
+import { t } from "$shared/i18n/i18n.ts";
 import { accentAlpha } from "$shared/theme/accent.ts";
 import type { LegalAcceptanceScreenProps } from "$types/shared/components/enhancer-account.component.types.ts";
+import type { TranslationKey } from "$types/shared/i18n/i18n.types.ts";
 import { useState } from "preact/hooks";
 import styled from "styled-components";
 
 const DOCUMENTS_URL = "https://documents.enhancer.at/dashboard";
 
-const DOCUMENTS: Record<string, { title: string; path: string }> = {
-	TERMS: { title: "Terms of Service", path: "terms-of-service" },
-	PRIVACY: { title: "Privacy Policy", path: "privacy-policy" },
+const DOCUMENTS: Record<string, { titleKey: TranslationKey; acceptedKey: TranslationKey; path: string }> = {
+	TERMS: { titleKey: "account.documents.terms", acceptedKey: "account.legal.accepted.terms", path: "terms-of-service" },
+	PRIVACY: {
+		titleKey: "account.documents.privacy",
+		acceptedKey: "account.legal.accepted.privacy",
+		path: "privacy-policy",
+	},
 };
 
 const Page = styled.div`
@@ -76,7 +82,7 @@ const DocumentLink = styled.a`
 	border-radius: 12px;
 	background: var(--settings-surface);
 	color: var(--settings-text);
-	text-align: left;
+	text-align: start;
 	text-decoration: none;
 
 	&:hover {
@@ -98,7 +104,7 @@ const DocumentLink = styled.a`
 	svg {
 		width: 14px;
 		height: 14px;
-		margin-left: auto;
+		margin-inline-start: auto;
 		flex-shrink: 0;
 		color: var(--settings-text-muted);
 	}
@@ -112,7 +118,7 @@ const Consent = styled.label`
 	margin: 18px 0 14px;
 	font-size: 13px;
 	line-height: 1.45;
-	text-align: left;
+	text-align: start;
 	color: var(--settings-text);
 	cursor: pointer;
 
@@ -177,7 +183,9 @@ const Footer = styled.div`
 `;
 
 function documentInfo(document: string) {
-	return DOCUMENTS[document] ?? { title: document, path: "" };
+	const known = DOCUMENTS[document];
+	if (!known) return { title: document, accepted: t("account.legal.accepted.other", { document }), path: "" };
+	return { title: t(known.titleKey), accepted: t(known.acceptedKey), path: known.path };
 }
 
 export function LegalAcceptanceScreen({
@@ -191,7 +199,9 @@ export function LegalAcceptanceScreen({
 	const [agreed, setAgreed] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const names = pending.map((item) => documentInfo(item.document).title);
+	const acceptedDocuments = pending
+		.map((item) => documentInfo(item.document).accepted)
+		.reduce((first, second) => t("account.legal.accepted.pair", { first, second }));
 
 	const accept = async () => {
 		setSaving(true);
@@ -209,11 +219,8 @@ export function LegalAcceptanceScreen({
 						<img src={logoUrl} alt="" />
 					</Mark>
 				)}
-				<Title>Review our updated documents</Title>
-				<Lead>
-					We updated how we describe the service and handle your data. Open each document, then confirm to keep using
-					your Enhancer account.
-				</Lead>
+				<Title>{t("account.legal.title")}</Title>
+				<Lead>{t("account.legal.description")}</Lead>
 				<Documents>
 					{pending.map((item) => {
 						const info = documentInfo(item.document);
@@ -226,7 +233,7 @@ export function LegalAcceptanceScreen({
 							>
 								<div>
 									<strong>{info.title}</strong>
-									<span>Version {item.version}</span>
+									<span>{t("account.legal.documentVersion", { version: item.version })}</span>
 								</div>
 								<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
 									<path d="M6 3H3v10h10v-3M9 3h4v4M13 3L7 9" />
@@ -242,18 +249,22 @@ export function LegalAcceptanceScreen({
 						disabled={saving}
 						onChange={(event) => setAgreed(event.currentTarget.checked)}
 					/>
-					I have read and accept the {names.join(" and the ")}.
+					{t("account.legal.consent", { documents: acceptedDocuments })}
 				</Consent>
-				{error && <ErrorText>{error}</ErrorText>}
+				{error && (
+					<ErrorText>
+						<bdi>{error}</bdi>
+					</ErrorText>
+				)}
 				<AcceptButton type="button" disabled={!agreed || saving || busy} onClick={accept}>
-					{saving ? "Saving…" : "Accept and continue"}
+					{saving ? t("account.saving") : t("account.legal.accept")}
 				</AcceptButton>
 				<Footer>
 					<button type="button" onClick={onLogout} disabled={saving || busy}>
-						Log out
+						{t("account.logOut")}
 					</button>
 					<a href={dashboardUrl} target="_blank" rel="noopener noreferrer">
-						Don't agree?
+						{t("account.legal.disagree")}
 					</a>
 				</Footer>
 			</Main>

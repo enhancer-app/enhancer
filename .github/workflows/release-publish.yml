@@ -49,10 +49,11 @@ jobs:
             fi
           done
       - name: Checkout code
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
           persist-credentials: false
+          submodules: true
 
       - name: Determine Version
         id: get_version
@@ -130,7 +131,7 @@ jobs:
 
       - name: Setup Bun
         if: steps.check_release.outputs.publish == 'true'
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: ".bun-version"
 
@@ -144,7 +145,7 @@ jobs:
 
       - name: Upload Artifacts
         if: steps.check_release.outputs.publish == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: extension-builds
           path: dist/
@@ -158,7 +159,7 @@ jobs:
 
       - name: Write release notes
         if: steps.check_release.outputs.publish == 'true'
-        uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410
+        uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6.4.1
         env:
           PREVIOUS_TAG: ${{ steps.previous.outputs.TAG }}
           VERSION: ${{ steps.get_version.outputs.VERSION }}
@@ -178,7 +179,7 @@ jobs:
       - name: Create App Token
         id: app-token
         if: steps.check_release.outputs.publish == 'true'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
@@ -235,13 +236,13 @@ jobs:
       contents: read
     steps:
       - name: Download Artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: extension-builds
           path: dist
 
       - name: Upload to Chrome Web Store
-        uses: wdzeng/chrome-extension@37f4f9cdc664959bafef36b1f4da03dec5141620
+        uses: wdzeng/chrome-extension@37f4f9cdc664959bafef36b1f4da03dec5141620 # v2.0.0
         with:
           action: 'upload'
           client-id: ${{ secrets.CHROME_CLIENT_ID }}
@@ -290,13 +291,13 @@ jobs:
       contents: read
     steps:
       - name: Download Artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: extension-builds
           path: dist
 
       - name: Publish to Firefox
-        uses: wdzeng/firefox-addon@b78a4d0148897b072ef18aff65a6bd793e8109be
+        uses: wdzeng/firefox-addon@b78a4d0148897b072ef18aff65a6bd793e8109be # v1.2.0
         with:
           addon-guid: "{09b8dba2-ae33-4bea-8bf1-d85e50691408}"
           xpi-path: 'dist/build-${{ needs.build-release.outputs.CLEAN_VER }}.zip'
@@ -315,13 +316,13 @@ jobs:
       contents: read
     steps:
       - name: Checkout changelog
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
 
       - name: Send changelog
-        uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410
+        uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6.4.1
         env:
           DISCORD_CHANGELOG_WEBHOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
           VERSION: ${{ needs.build-release.outputs.VERSION }}

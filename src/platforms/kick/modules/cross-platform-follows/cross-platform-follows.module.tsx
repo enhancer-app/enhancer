@@ -1,5 +1,6 @@
 import KickModule from "$kick/kick.module.ts";
 import { CrossPlatformFollowsComponent } from "$shared/components/cross-platform-follows/cross-platform-follows.component.tsx";
+import { isMergedFollowsShownOn } from "$shared/utils/follows-display.utils.ts";
 import type { KickModuleConfig } from "$types/shared/module/module.types.ts";
 import type {
 	FollowsPlatformFilter,
@@ -34,6 +35,7 @@ export default class CrossPlatformFollowsModule extends KickModule {
 	private pinsEnabled: boolean | undefined;
 	private sort: FollowsSortOrder | undefined;
 	private platformFilter: FollowsPlatformFilter | undefined;
+	private listSize: number | undefined;
 	private native: Element[] = [];
 
 	initialize(): void {
@@ -71,19 +73,22 @@ export default class CrossPlatformFollowsModule extends KickModule {
 			pinnedStreamersEnabled: pinsEnabled,
 			followsSort: sort,
 			followsPlatformFilter: platformFilter,
+			followsListSize: listSize,
 		} = this.globalSettings();
 		if (
 			!this.container ||
 			(title === this.title &&
 				pinsEnabled === this.pinsEnabled &&
 				sort === this.sort &&
-				platformFilter === this.platformFilter)
+				platformFilter === this.platformFilter &&
+				listSize === this.listSize)
 		)
 			return;
 		this.title = title;
 		this.pinsEnabled = pinsEnabled;
 		this.sort = sort;
 		this.platformFilter = platformFilter;
+		this.listSize = listSize;
 		render(
 			<CrossPlatformFollowsComponent
 				hostPlatform="kick"
@@ -94,6 +99,8 @@ export default class CrossPlatformFollowsModule extends KickModule {
 				onSortChange={(next) => void this.updateGlobalSetting("followsSort", next)}
 				platformFilter={platformFilter}
 				onPlatformFilterChange={(next) => void this.updateGlobalSetting("followsPlatformFilter", next)}
+				listSize={listSize}
+				onListSizeChange={(next) => void this.updateGlobalSetting("followsListSize", next)}
 				onNavigate={(url) => this.kickUtils().navigate(url)}
 			/>,
 			this.container,
@@ -119,7 +126,6 @@ export default class CrossPlatformFollowsModule extends KickModule {
 	}
 
 	private isEnabled(): boolean {
-		const settings = this.globalSettings();
-		return settings.crossPlatformFollowsSyncEnabled && settings.crossPlatformFollowsDisplayEnabled;
+		return isMergedFollowsShownOn(this.globalSettings(), "kick");
 	}
 }

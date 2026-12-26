@@ -1,3 +1,4 @@
+import { interfaceTextAlign } from "$shared/components/cross-platform-follows/platform.shared.tsx";
 import type { MarqueeTextComponentProps } from "$types/shared/components/stream-preview.component.types.ts";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import styled, { css, keyframes } from "styled-components";
@@ -17,13 +18,14 @@ export function MarqueeTextComponent({ text, active, className }: MarqueeTextCom
 			setDistance(0);
 			return;
 		}
-		setDistance(Math.max(0, inner.scrollWidth - outer.clientWidth));
+		const overflow = Math.max(0, inner.scrollWidth - outer.clientWidth);
+		setDistance(getComputedStyle(outer).direction === "rtl" ? -overflow : overflow);
 	}, [active, text]);
 
-	const duration = distance / SCROLL_SPEED_PX_PER_S + PAUSE_S * 2;
+	const duration = Math.abs(distance) / SCROLL_SPEED_PX_PER_S + PAUSE_S * 2;
 
 	return (
-		<Outer ref={outerRef} className={className} title={text}>
+		<Outer ref={outerRef} dir="auto" className={className} title={text}>
 			<Inner ref={innerRef} $distance={distance} $duration={duration}>
 				{text}
 			</Inner>
@@ -40,13 +42,14 @@ const Outer = styled.span`
 	display: block;
 	min-width: 0;
 	overflow: hidden;
+	text-align: ${interfaceTextAlign};
 	white-space: nowrap;
 `;
 
 const Inner = styled.span<{ $distance: number; $duration: number }>`
 	display: inline-block;
 	${({ $distance, $duration }) =>
-		$distance > 0
+		$distance !== 0
 			? css`
 					--marquee-distance: ${$distance}px;
 					animation: ${scroll} ${$duration}s linear infinite alternate;

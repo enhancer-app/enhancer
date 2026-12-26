@@ -1,10 +1,11 @@
+import { t, textDirection } from "$shared/i18n/i18n.ts";
 import styled from "styled-components";
 
 export const ImagePreview = (src: string) => {
 	return (
-		<Wrapper>
-			<div>This image will be shown in chat.</div>
-			{src && <Image src={src} alt="Preview of image" />}
+		<Wrapper dir={textDirection()}>
+			<div>{t("stream.imagePreview.description")}</div>
+			{src && <Image src={src} alt={t("stream.imagePreview.alt")} />}
 		</Wrapper>
 	);
 };

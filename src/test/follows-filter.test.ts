@@ -28,3 +28,11 @@ test("accepts only known platform filters from saved or imported settings", () =
 	expect(sanitizeGlobalSettings({ followsPlatformFilter: "youtube" })).toEqual({});
 	expect(sanitizeGlobalSettings({ followsPlatformFilter: true })).toEqual({});
 });
+
+test("accepts only known sites for the merged follow list", () => {
+	expect(sanitizeGlobalSettings({ followsDisplayPlatform: "both" })).toEqual({ followsDisplayPlatform: "both" });
+	expect(sanitizeGlobalSettings({ followsDisplayPlatform: "twitch" })).toEqual({ followsDisplayPlatform: "twitch" });
+	expect(sanitizeGlobalSettings({ followsDisplayPlatform: "kick" })).toEqual({ followsDisplayPlatform: "kick" });
+	expect(sanitizeGlobalSettings({ followsDisplayPlatform: "youtube" })).toEqual({});
+	expect(sanitizeGlobalSettings({ followsDisplayPlatform: true })).toEqual({});
+});
