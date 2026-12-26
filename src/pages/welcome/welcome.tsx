@@ -303,7 +303,7 @@ function App() {
 	const [pending, setPending] = useState<Partial<GlobalSettings> | null>(null);
 	const [pendingSaving, setPendingSaving] = useState(false);
 	const [pendingFailed, setPendingFailed] = useState(false);
-	const advanceTimer = useRef<number>();
+	const advanceTimer = useRef<number>(undefined);
 
 	const refresh = async () => {
 		const snapshot = await readFeatureState(features);

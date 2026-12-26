@@ -36,7 +36,6 @@ import TwitchModule from "$twitch/twitch.module.ts";
 import type { TwitchSettings } from "$types/platforms/twitch/twitch.settings.types.ts";
 import type { SettingCategory, SettingDefinition } from "$types/shared/components/settings.component.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
-import type { Signal } from "@preact/signals";
 
 const CATEGORY = {
 	GENERAL: "general",
@@ -78,7 +77,6 @@ export default class SettingsModule extends TwitchModule {
 	private settingsHelper: SettingsHelper<TwitchSettings> | null = null;
 	private SETTINGS_CATEGORIES: SettingCategory[] = [];
 	private SETTING_DEFINITIONS: SettingDefinition<TwitchSettings>[] = [];
-	private settingsSignal: Signal<TwitchSettings> | null = null;
 	private openSettingsFn: (() => void) | null = null;
 	private previewAudio: HTMLAudioElement | null = null;
 
@@ -364,7 +362,6 @@ export default class SettingsModule extends TwitchModule {
 			identity: createAccountIdentity(this.workerService(), "twitch"),
 			identityCategoryId: ACCOUNT_CATEGORY_ID,
 		});
-		this.settingsSignal = result.settingsSignal;
 		this.openSettingsFn = result.openSettings;
 	}
 

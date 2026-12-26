@@ -14,37 +14,28 @@
     "email": "contact@enhancer.at"
   },
   "devDependencies": {
-    "@changesets/cli": "3.0.3",
+    "@changesets/cli": "3.2.0",
     "@changesets/get-github-info": "^1.0.1",
-    "@preact/preset-vite": "^2.10.3",
-    "@types/bun": "^1.4.5",
-    "@types/chrome": "^0.0.262",
-    "@types/signale": "^1.4.7",
-    "@types/styled-components": "^5.1.36",
-    "bun-types": "^1.3.8",
-    "concurrently": "^9.2.5",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/bun": "^1.5.0",
+    "@types/chrome": "^0.3.10",
+    "concurrently": "^10.1.0",
     "husky": "^9.1.7",
-    "jszip": "^3.10.1",
-    "lint-staged": "^16.2.7",
-    "oxfmt": "^0.67.0",
-    "oxlint": "^1.82.0",
-    "vite": "^7.3.1",
-    "vite-plugin-generate-file": "^0.3.1",
-    "vite-tsconfig-paths": "^5.1.4"
-  },
-  "peerDependencies": {
-    "typescript": "^5.8.3"
+    "jszip": "^3.10.2",
+    "lint-staged": "^17.7.1",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-generate-file": "^0.3.1"
   },
   "dependencies": {
-    "@preact/compat": "^18.3.1",
-    "@preact/signals": "^2.6.2",
-    "bun.lock": "^0.0.0",
-    "graphql-tag": "^2.12.6",
-    "hls.js": "^1.7.3",
-    "nanoevents": "^9.1.0",
-    "preact": "^10.28.3",
-    "preact-hooks": "^0.0.0-0.0.0",
-    "styled-components": "^6.3.8"
+    "@preact/signals": "^2.12.0",
+    "graphql-tag": "^2.13.0",
+    "hls.js": "^1.7.5",
+    "nanoevents": "^10.0.0",
+    "preact": "^11.3.0",
+    "styled-components": "^6.7.0"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -70,12 +61,5 @@
       "oxlint --fix",
       "oxfmt"
     ]
-  },
-  "trustedDependencies": [
-    "esbuild"
-  ],
-  "overrides": {
-    "bun-types": "1.5.0",
-    "postcss": "8.5.23"
   }
 }

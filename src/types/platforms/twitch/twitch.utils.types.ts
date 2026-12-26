@@ -226,6 +226,10 @@ export type ScrollableChatComponent = {
 	};
 };
 
+export type ChatScrollerComponent = {
+	maybeScrollToBottom: () => void;
+};
+
 export type ChatInfoComponent = {
 	props: {
 		channelLogin: string;

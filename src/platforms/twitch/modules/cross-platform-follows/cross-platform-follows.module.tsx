@@ -1,4 +1,5 @@
 import { CrossPlatformFollowsComponent } from "$shared/components/cross-platform-follows/cross-platform-follows.component.tsx";
+import { isMergedFollowsShownOn } from "$shared/utils/follows-display.utils.ts";
 import TwitchModule from "$twitch/twitch.module.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
 import type {
@@ -125,7 +126,6 @@ export default class CrossPlatformFollowsModule extends TwitchModule {
 	}
 
 	private isEnabled(): boolean {
-		const settings = this.globalSettings();
-		return settings.crossPlatformFollowsSyncEnabled && settings.crossPlatformFollowsDisplayEnabled;
+		return isMergedFollowsShownOn(this.globalSettings(), "twitch");
 	}
 }

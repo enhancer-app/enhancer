@@ -10,6 +10,7 @@ import type {
 	ChatInfoComponent,
 	ChatInputComponent,
 	ChatMessageSenderComponent,
+	ChatScrollerComponent,
 	ChatSentMessageTrackerComponent,
 	CurrentLiveStatusComponent,
 	FollowedSectionComponenet,
@@ -243,6 +244,13 @@ export default class TwitchUtils {
 		)?.stateNode.props;
 		if (!props) return;
 		return { element, props };
+	}
+
+	getChatScroller(messageList: Element | null) {
+		return this.reactUtils.findReactParents<ChatScrollerComponent>(
+			this.reactUtils.getReactInstance(messageList),
+			(n) => typeof n?.stateNode?.maybeScrollToBottom === "function",
+		)?.stateNode;
 	}
 
 	unstuckScroll() {

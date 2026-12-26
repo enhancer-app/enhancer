@@ -117,6 +117,7 @@ for (const [platform, Follows, Hover] of [
 			crossPlatformFollowsSyncEnabled: true,
 			crossPlatformFollowsDisplayEnabled: true,
 			followsListSize: 5,
+			followsDisplayPlatform: "both",
 		};
 		const unused = {} as never;
 		const cache = { getGlobal: () => settings } as never;
@@ -138,8 +139,24 @@ for (const [platform, Follows, Hover] of [
 			emitter.emit("extension:settings-refresh");
 		};
 		const getListSize = () => listSize;
+		const setDisplayPlatform = (displayPlatform: "both" | "twitch" | "kick") => {
+			settings.followsDisplayPlatform = displayPlatform;
+			emitter.emit("extension:settings-refresh");
+			scan();
+		};
 		scan();
-		return { mounted, following, toggle, setDisplay, setListSize, getListSize, scan, body, describeRow };
+		return {
+			mounted,
+			following,
+			toggle,
+			setDisplay,
+			setDisplayPlatform,
+			setListSize,
+			getListSize,
+			scan,
+			body,
+			describeRow,
+		};
 	}
 
 	test(`${platform} restores native channel previews on the same sidebar after toggling merged follows`, async () => {
@@ -172,6 +189,23 @@ for (const [platform, Follows, Hover] of [
 		expect(getListSize()).toBe(5);
 		setListSize(15);
 		expect(getListSize()).toBe(15);
+	});
+
+	test(`${platform} shows merged follows only on the selected site`, async () => {
+		const { mounted, following, setDisplayPlatform } = await setup();
+		const own = platform === "Twitch" ? "twitch" : "kick";
+		const other = platform === "Twitch" ? "kick" : "twitch";
+		const check = (merged: boolean) => {
+			expect(mounted("enhancer-cross-platform-follows")).toHaveLength(merged ? 1 : 0);
+			expect(mounted("enhancer-sidebar-channel-hover")).toHaveLength(merged ? 1 : 0);
+			expect(following.hasAttribute("data-enhancer-merged-follows")).toBe(merged);
+		};
+		setDisplayPlatform(own);
+		check(true);
+		setDisplayPlatform(other);
+		check(false);
+		setDisplayPlatform("both");
+		check(true);
 	});
 
 	if (platform !== "Kick") continue;

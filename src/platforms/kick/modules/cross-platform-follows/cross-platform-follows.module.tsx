@@ -1,5 +1,6 @@
 import KickModule from "$kick/kick.module.ts";
 import { CrossPlatformFollowsComponent } from "$shared/components/cross-platform-follows/cross-platform-follows.component.tsx";
+import { isMergedFollowsShownOn } from "$shared/utils/follows-display.utils.ts";
 import type { KickModuleConfig } from "$types/shared/module/module.types.ts";
 import type {
 	FollowsPlatformFilter,
@@ -125,7 +126,6 @@ export default class CrossPlatformFollowsModule extends KickModule {
 	}
 
 	private isEnabled(): boolean {
-		const settings = this.globalSettings();
-		return settings.crossPlatformFollowsSyncEnabled && settings.crossPlatformFollowsDisplayEnabled;
+		return isMergedFollowsShownOn(this.globalSettings(), "kick");
 	}
 }
