@@ -107,7 +107,10 @@ for (const [platform, Follows, Hover] of [
 			},
 		});
 		const roots = new Set<HTMLElement>();
+		let listSize: number | undefined;
 		spyOn(preact, "render").mockImplementation((node, root) => {
+			if (node && (root as HTMLElement).id === "enhancer-cross-platform-follows")
+				listSize = (node as preact.VNode<{ listSize: number }>).props.listSize;
 			if (node) roots.add(root as HTMLElement);
 			else roots.delete(root as HTMLElement);
 		});
@@ -116,6 +119,7 @@ for (const [platform, Follows, Hover] of [
 		const settings = {
 			crossPlatformFollowsSyncEnabled: true,
 			crossPlatformFollowsDisplayEnabled: true,
+			followsListSize: 5,
 			followsDisplayPlatform: "both",
 		};
 		const unused = {} as never;
@@ -134,13 +138,30 @@ for (const [platform, Follows, Hover] of [
 			emitter.emit("extension:settings-refresh");
 			scan();
 		};
+		const setListSize = (size: number) => {
+			settings.followsListSize = size;
+			emitter.emit("extension:settings-refresh");
+		};
+		const getListSize = () => listSize;
 		const setDisplayPlatform = (displayPlatform: "both" | "twitch" | "kick") => {
 			settings.followsDisplayPlatform = displayPlatform;
 			emitter.emit("extension:settings-refresh");
 			scan();
 		};
 		scan();
-		return { mounted, following, toggle, setDisplay, setDisplayPlatform, scan, body, describeRow, hydrate };
+		return {
+			mounted,
+			following,
+			toggle,
+			setDisplay,
+			setDisplayPlatform,
+			setListSize,
+			getListSize,
+			scan,
+			body,
+			describeRow,
+			hydrate,
+		};
 	}
 
 	test(`${platform} restores native channel previews on the same sidebar after toggling merged follows`, async () => {
@@ -166,6 +187,13 @@ for (const [platform, Follows, Hover] of [
 		check(false);
 		setDisplay(true);
 		check(true);
+	});
+
+	test(`${platform} shows the list size saved on the other platform`, async () => {
+		const { setListSize, getListSize } = await setup();
+		expect(getListSize()).toBe(5);
+		setListSize(15);
+		expect(getListSize()).toBe(15);
 	});
 
 	test(`${platform} shows merged follows only on the selected site`, async () => {
