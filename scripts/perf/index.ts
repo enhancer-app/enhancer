@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { buildRef, buildWorkingTree, mergeBase } from "./build.ts";
 import { measureBuild, METRICS, type Sample } from "./measure.ts";
-import { compare, type Comparison, median } from "./verdict.ts";
+import { compare, type Comparison, median, toExitCode } from "./verdict.ts";
 
 const HELP = `Compares the performance of your working tree with master on live Twitch.
 
@@ -17,7 +17,7 @@ const HELP = `Compares the performance of your working tree with master on live 
   --switches <n>    Measured channel switches per browser start. Default: 6.
 
 The browser is hidden, muted and signed out, with a new profile for every start.
-Exit codes: 0 no regression, 1 regression or error, 2 unclear.`;
+Exit codes: 0 no regression, 1 regression or error, 2 unclear or no data.`;
 
 const { values } = parseArgs({
 	options: {
@@ -81,13 +81,14 @@ await mkdir(reportDir, { recursive: true });
 
 const samples: Record<Variant, Sample[]> = { before: [], after: [] };
 for (let round = 1; round <= rounds; round++) {
-	const order: Variant[] = round % 2 ? ["before", "after"] : ["after", "before"];
+	const order: Variant[] = round % 2 ? ["after", "before"] : ["before", "after"];
 	for (const variant of order) {
 		console.log(`Round ${round} of ${rounds}: ${variant}`);
 		samples[variant].push(
 			...(await measureBuild({
 				dist: variant === "before" ? before.dist : after,
 				settings,
+				ignoreUnknownSettings: variant === "before",
 				switches,
 				screenshot: join(reportDir, `${round}-${variant}.jpg`),
 			})),
@@ -111,6 +112,4 @@ ${comparisons.map(toRow).join("\n")}
 
 Samples and screenshots: ${reportDir}`);
 
-const verdicts = new Set(comparisons.map(({ verdict }) => verdict));
-if (verdicts.has("regression")) process.exit(1);
-process.exit(verdicts.has("unclear") || dropped > rounds * switches ? 2 : 0);
+process.exit(toExitCode(comparisons.map(({ verdict }) => verdict)));

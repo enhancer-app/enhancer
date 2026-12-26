@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { compare, median, type Metric } from "./verdict.ts";
+import { compare, median, type Metric, toExitCode } from "./verdict.ts";
 
 const metric: Metric = { key: "work", label: "Work", unit: "ms", tolerance: 100 };
 const verdict = (before: number[], after: number[]) => compare(metric, before, after).verdict;
@@ -34,6 +34,13 @@ test("never judges a metric without a tolerance", () => {
 	expect(
 		compare({ key: "playback", label: "Playback", unit: "ms" }, FAST, [3000, 3100, 3200, 3300, 3400]).verdict,
 	).toBe("info");
+});
+
+test("only passes when every judged metric has a clear result", () => {
+	expect(toExitCode(["same", "faster", "info"])).toBe(0);
+	expect(toExitCode(["same", "no data"])).toBe(2);
+	expect(toExitCode(["same", "unclear"])).toBe(2);
+	expect(toExitCode(["no data", "regression"])).toBe(1);
 });
 
 test("gives no verdict without enough samples", () => {

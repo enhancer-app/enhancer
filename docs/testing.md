@@ -67,6 +67,8 @@ bun run perf                            # your working tree against the point wh
 bun run perf --set emoteBarEnabled=true # the same, with a feature turned on in both builds
 ```
 
+`--set` takes any setting of the platform or any global one, and stops at a name your build does not have.
+
 The script builds both versions and opens each one in a hidden, muted and signed-out browser. There it switches
 channels in the sidebar with a real mouse and watches each stream for a few seconds. It takes about eight minutes.
 

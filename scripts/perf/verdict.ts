@@ -41,6 +41,12 @@ function judge({ tolerance }: Metric, before: number[], after: number[]): Verdic
 	return findIncrease(after, before, tolerance) === "clear" ? "faster" : "same";
 }
 
+/** 0 no regression, 1 regression, 2 the samples cannot tell. */
+export function toExitCode(verdicts: Verdict[]): number {
+	if (verdicts.includes("regression")) return 1;
+	return verdicts.includes("unclear") || verdicts.includes("no data") ? 2 : 0;
+}
+
 export function compare(metric: Metric, before: number[], after: number[]): Comparison {
 	return { metric, before, after, verdict: judge(metric, before, after) };
 }

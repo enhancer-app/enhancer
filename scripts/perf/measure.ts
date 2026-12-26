@@ -100,19 +100,38 @@ async function record(page: Page, extensionOrigin: string, action: () => Promise
 	};
 }
 
-async function applySettings(browser: Browser, changes: Record<string, unknown>) {
+async function saveSettings(changes: Record<string, unknown>) {
+	const send = (action: string, payload: object) => chrome.runtime.sendMessage({ action, payload });
+	const scopes = [
+		{
+			current: await send("getGlobalSettings", {}),
+			save: (settings: object) => send("updateGlobalSettings", { settings }),
+		},
+		{
+			current: await send("getSettings", { platform: "twitch" }),
+			save: (settings: object) => send("updateSettings", { platform: "twitch", changes: settings }),
+		},
+	];
+	const result = { unknown: [] as string[], rejected: [] as string[] };
+	for (const [key, value] of Object.entries(changes)) {
+		const scope = scopes.find(({ current }) => Object.hasOwn(current, key));
+		if (!scope) {
+			result.unknown.push(key);
+			continue;
+		}
+		const response = await scope.save({ [key]: value });
+		const saved = (response?.settings ?? response)?.[key];
+		if (JSON.stringify(saved) !== JSON.stringify(value)) result.rejected.push(key);
+	}
+	return result;
+}
+
+async function applySettings(browser: Browser, changes: Record<string, unknown>, ignoreUnknown: boolean) {
 	const page = await browser.openExtensionPage("home.html");
 	await Bun.sleep(1_000);
-	const saved = await page.run(
-		(values) =>
-			chrome.runtime
-				.sendMessage({ action: "updateSettings", payload: { platform: "twitch", changes: values } })
-				.then((response) => response?.settings ?? null),
-		changes,
-	);
-	for (const [key, value] of Object.entries(changes)) {
-		if (JSON.stringify(saved?.[key]) !== JSON.stringify(value)) throw new Error(`Setting ${key} was not saved.`);
-	}
+	const { unknown, rejected } = await page.run(saveSettings, changes);
+	if (unknown.length && !ignoreUnknown) throw new Error(`Enhancer has no setting ${unknown.join(", ")}.`);
+	if (rejected.length) throw new Error(`Enhancer did not accept the value of ${rejected.join(", ")}.`);
 	page.close();
 }
 
@@ -151,12 +170,16 @@ async function switchChannel(page: Page, extensionOrigin: string, index: number)
 export async function measureBuild(options: {
 	dist: string;
 	settings: Record<string, unknown>;
+	/** The older build does not know a setting that the branch adds. */
+	ignoreUnknownSettings: boolean;
 	switches: number;
 	screenshot: string;
 }): Promise<Sample[]> {
 	const browser = await Browser.launch(options.dist);
 	try {
-		if (Object.keys(options.settings).length) await applySettings(browser, options.settings);
+		if (Object.keys(options.settings).length) {
+			await applySettings(browser, options.settings, options.ignoreUnknownSettings);
+		}
 		const page = await browser.open(START_PAGE);
 		await page.send("Performance.enable");
 		await page.send("Profiler.enable");
