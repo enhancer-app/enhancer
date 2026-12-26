@@ -26,6 +26,11 @@ export async function waitFor<T>(read: () => Promise<T>, timeout: number, step =
 	return null;
 }
 
+/** The browser's child processes keep files open for a moment after it exits. */
+async function removeProfile(profile: string) {
+	await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }).catch(() => {});
+}
+
 export class Page {
 	private lastId = 0;
 	private readonly pending = new Map<
@@ -135,6 +140,8 @@ export class Browser {
 			return new Browser(child, profile, origin, welcome.url.replace("/welcome.html", ""));
 		} catch (error) {
 			child.kill();
+			await child.exited;
+			await removeProfile(profile);
 			throw error;
 		}
 	}
@@ -153,6 +160,6 @@ export class Browser {
 		const connection = await Page.connect(webSocketDebuggerUrl);
 		await connection.send("Browser.close", {}, 5_000).catch(() => this.process.kill());
 		await this.process.exited;
-		await rm(this.profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }).catch(() => {});
+		await removeProfile(this.profile);
 	}
 }
