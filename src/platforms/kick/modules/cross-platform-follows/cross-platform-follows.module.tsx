@@ -34,6 +34,7 @@ export default class CrossPlatformFollowsModule extends KickModule {
 	private pinsEnabled: boolean | undefined;
 	private sort: FollowsSortOrder | undefined;
 	private platformFilter: FollowsPlatformFilter | undefined;
+	private listSize: number | undefined;
 	private native: Element[] = [];
 
 	initialize(): void {
@@ -71,19 +72,22 @@ export default class CrossPlatformFollowsModule extends KickModule {
 			pinnedStreamersEnabled: pinsEnabled,
 			followsSort: sort,
 			followsPlatformFilter: platformFilter,
+			followsListSize: listSize,
 		} = this.globalSettings();
 		if (
 			!this.container ||
 			(title === this.title &&
 				pinsEnabled === this.pinsEnabled &&
 				sort === this.sort &&
-				platformFilter === this.platformFilter)
+				platformFilter === this.platformFilter &&
+				listSize === this.listSize)
 		)
 			return;
 		this.title = title;
 		this.pinsEnabled = pinsEnabled;
 		this.sort = sort;
 		this.platformFilter = platformFilter;
+		this.listSize = listSize;
 		render(
 			<CrossPlatformFollowsComponent
 				hostPlatform="kick"
@@ -94,6 +98,8 @@ export default class CrossPlatformFollowsModule extends KickModule {
 				onSortChange={(next) => void this.updateGlobalSetting("followsSort", next)}
 				platformFilter={platformFilter}
 				onPlatformFilterChange={(next) => void this.updateGlobalSetting("followsPlatformFilter", next)}
+				listSize={listSize}
+				onListSizeChange={(next) => void this.updateGlobalSetting("followsListSize", next)}
 				onNavigate={(url) => this.kickUtils().navigate(url)}
 			/>,
 			this.container,

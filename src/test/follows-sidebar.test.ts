@@ -104,13 +104,20 @@ for (const [platform, Follows, Hover] of [
 			},
 		});
 		const roots = new Set<HTMLElement>();
+		let listSize: number | undefined;
 		spyOn(preact, "render").mockImplementation((node, root) => {
+			if (node && (root as HTMLElement).id === "enhancer-cross-platform-follows")
+				listSize = (node as preact.VNode<{ listSize: number }>).props.listSize;
 			if (node) roots.add(root as HTMLElement);
 			else roots.delete(root as HTMLElement);
 		});
 		const mounted = (id: string) => [...roots].filter((root) => root.id === id && root.isConnected);
 		const emitter = createNanoEvents();
-		const settings = { crossPlatformFollowsSyncEnabled: true, crossPlatformFollowsDisplayEnabled: true };
+		const settings = {
+			crossPlatformFollowsSyncEnabled: true,
+			crossPlatformFollowsDisplayEnabled: true,
+			followsListSize: 5,
+		};
 		const unused = {} as never;
 		const cache = { getGlobal: () => settings } as never;
 		const selectors = new SelectorModuleApplier(console as never);
@@ -126,8 +133,13 @@ for (const [platform, Follows, Hover] of [
 			emitter.emit("extension:settings-refresh");
 			scan();
 		};
+		const setListSize = (size: number) => {
+			settings.followsListSize = size;
+			emitter.emit("extension:settings-refresh");
+		};
+		const getListSize = () => listSize;
 		scan();
-		return { mounted, following, toggle, setDisplay, scan, body, describeRow };
+		return { mounted, following, toggle, setDisplay, setListSize, getListSize, scan, body, describeRow };
 	}
 
 	test(`${platform} restores native channel previews on the same sidebar after toggling merged follows`, async () => {
@@ -153,6 +165,13 @@ for (const [platform, Follows, Hover] of [
 		check(false);
 		setDisplay(true);
 		check(true);
+	});
+
+	test(`${platform} shows the list size saved on the other platform`, async () => {
+		const { setListSize, getListSize } = await setup();
+		expect(getListSize()).toBe(5);
+		setListSize(15);
+		expect(getListSize()).toBe(15);
 	});
 
 	if (platform !== "Kick") continue;
