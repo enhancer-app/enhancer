@@ -1,6 +1,7 @@
 import { isChangelogId } from "$shared/changelog/changelog.utils.ts";
 import { isEnhancerApiEnvironment } from "$shared/enhancer-environment.ts";
 import { isLanguageSetting } from "$shared/i18n/languages.ts";
+import { isFollowsDisplayPlatform } from "$shared/utils/follows-display.utils.ts";
 import { isFollowsPlatformFilter } from "$shared/utils/follows-filter.utils.ts";
 import { FOLLOWS_SORT_ORDERS } from "$shared/utils/follows-sort.utils.ts";
 import type { GlobalSettings } from "$types/shared/settings/global-settings.types.ts";
@@ -9,6 +10,7 @@ export const GLOBAL_DEFAULT_SETTINGS: GlobalSettings = {
 	language: "auto",
 	crossPlatformFollowsSyncEnabled: false,
 	crossPlatformFollowsDisplayEnabled: true,
+	followsDisplayPlatform: "both",
 	followsHomeEnabled: false,
 	pinnedStreamersEnabled: true,
 	followsSort: "recommended",
@@ -27,6 +29,7 @@ export function isGlobalSettingKey(key: PropertyKey): key is keyof GlobalSetting
 function isValidGlobalSetting(key: keyof GlobalSettings, item: unknown): boolean {
 	if (key === "language") return isLanguageSetting(item);
 	if (key === "followsSort") return (FOLLOWS_SORT_ORDERS as unknown[]).includes(item);
+	if (key === "followsDisplayPlatform") return isFollowsDisplayPlatform(item);
 	if (key === "followsPlatformFilter") return isFollowsPlatformFilter(item);
 	if (key === "apiEnvironment") return isEnhancerApiEnvironment(item);
 	if (key === "lastSeenChangelogId") return item === null || isChangelogId(item);
