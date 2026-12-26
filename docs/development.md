@@ -93,7 +93,16 @@ Firefox ID and the version `{package.json version}.{CANARY_BUILD}`.
 
 ## Releasing
 
-Enhancer has two release channels, each on its own branch:
+Every change lands on `master` first. From there it goes to two separate release channels:
+
+```
+feature PR ──squash──> master ──> release(canary) PR ──merge──> canary   Enhancer Canary, all of master
+                          └─────> release(stable) PR ──merge──> stable   Enhancer, only the ticked changes
+```
+
+The bot keeps both release PRs open and updates them after every merge. Merging one builds that channel, publishes it to
+the Chrome Web Store and Firefox Add-ons, and announces it on Discord. The channels do not depend on each other: a
+change can go to stable without a Canary release first, although Canary is the place to try it.
 
 | Branch   | Channel                  | How it is released                                          |
 |----------|--------------------------|-------------------------------------------------------------|
@@ -175,6 +184,8 @@ Extension IDs are public and live in `manifest.config.ts` and the release workfl
 | `bun run build`           | Production build                 |
 | `bun run pack`            | Create distribution packages     |
 | `bun run pack:canary`     | Create Canary packages           |
+| `bun test`                | Run the unit tests               |
+| `bun run perf`            | Compare performance with master, see [testing](testing.md#performance) |
 | `bun run typecheck`       | Run TypeScript type checking     |
 | `bun run typecheck:watch` | Type checking in watch mode      |
 | `bun run lint`            | Run oxlint                       |
@@ -265,3 +276,4 @@ To add a language, extend `Language` in `src/types/shared/i18n/i18n.types.ts`, `
 ## Next Steps
 
 - Read about the [architecture](architecture.md) to understand how the code is organized
+- See [testing](testing.md) for browser setups, screenshots and performance checks

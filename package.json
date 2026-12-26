@@ -58,6 +58,7 @@
     "build": "ENVIRONMENT=production bun run check && bun run typecheck && vite build",
     "pack": "ENVIRONMENT=production bun run scripts/pack.ts",
     "pack:canary": "CHANNEL=canary ENVIRONMENT=production bun run scripts/pack.ts",
+    "perf": "bun run scripts/perf/index.ts",
     "changeset": "changeset",
     "release:setup-branches": "bun run scripts/setup-release-branches.ts",
     "release:setup-secrets": "bun run scripts/setup-release-secrets.ts",
