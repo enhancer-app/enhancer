@@ -10,6 +10,8 @@ import styled from "styled-components";
 
 const logger = new Logger({ context: "watchtime-list" });
 
+const EXPORT_PAGE_SIZE = 1000;
+
 const Container = styled.div`
 	line-height: 1.6;
 	color: var(--settings-text);
@@ -283,11 +285,11 @@ export function WatchtimeListComponent({
 	const [exporting, setExporting] = useState(false);
 	const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize));
 
-	const fetchPage = async (page: number): Promise<PaginatedWatchtimeResponse | null> => {
+	const fetchPage = async (page: number, size = pageSize): Promise<PaginatedWatchtimeResponse | null> => {
 		const response = await workerService.send("getPaginatedWatchtime", {
 			platform,
 			page,
-			pageSize,
+			pageSize: size,
 		});
 		return response || null;
 	};
@@ -299,10 +301,10 @@ export function WatchtimeListComponent({
 
 		try {
 			while (hasMore) {
-				const response = await fetchPage(currentPageNum);
+				const response = await fetchPage(currentPageNum, EXPORT_PAGE_SIZE);
 				if (response && response.data.length > 0) {
 					allData.push(...response.data);
-					hasMore = response.data.length === pageSize;
+					hasMore = response.data.length === EXPORT_PAGE_SIZE;
 					currentPageNum++;
 				} else {
 					hasMore = false;
