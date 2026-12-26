@@ -1,12 +1,23 @@
 #!/usr/bin/env bash
 # Usage: wait-for-tidy.sh <pr> [timeout in minutes, default 30]
-# Exit codes: 0 ready, 1 something to fix, 2 no verdict in time.
+# Exit codes: 0 ready, 1 something to fix, 2 no verdict in time, 3 GitHub did not answer.
 set -euo pipefail
 
 REPO="enhancer-app/enhancer"
 BOT="peepo-review"
 PR="${1:?Usage: wait-for-tidy.sh <pr> [minutes]}"
 DEADLINE=$((SECONDS + ${2:-30} * 60))
+
+# A dropped connection must not look like a verdict.
+gh() {
+	local delay
+	for delay in 5 10 20 40 0; do
+		command gh "$@" && return
+		sleep "$delay"
+	done
+	echo "GitHub did not answer. This is not a verdict, run the script again." >&2
+	exit 3
+}
 
 while true; do
 	SHA=$(gh pr view "$PR" -R "$REPO" --json headRefOid --jq .headRefOid)
@@ -33,12 +44,13 @@ THREADS=$(gh api graphql -F number="$PR" -f owner="${REPO%/*}" -f name="${REPO#*
 		repository(owner: $owner, name: $name) {
 			pullRequest(number: $number) {
 				reviewThreads(first: 100) {
-					nodes { id isResolved path line comments(last: 1) { nodes { databaseId author { login } body } } }
+					nodes { id isResolved path line comments(first: 100) { nodes { databaseId author { login } body } } }
 				}
 			}
 		}
 	}' --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)
-	| "## \(.path):\(.line // "outdated")\nthread \(.id), comment \(.comments.nodes[0].databaseId) by \(.comments.nodes[0].author.login)\n\(.comments.nodes[0].body)\n"')
+	| "## \(.path):\(.line // "outdated")\nthread \(.id), comment \(.comments.nodes[0].databaseId)\n"
+	+ ([.comments.nodes[] | "\(.author.login): \(.body)\n"] | join("\n"))')
 
 echo "Commit: $SHA"
 echo "Verdict: $(head -n 1 <<<"$STATUS")"
