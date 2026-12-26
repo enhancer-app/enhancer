@@ -17,6 +17,8 @@ export default class CrossPlatformFollowsModule extends KickModule {
 			{
 				type: "selector",
 				selectors: ["#sidebar-wrapper section"],
+				// Kick renders the sidebar on the server. An element added before React takes it over makes React rebuild the page.
+				validateElement: (section) => !!this.reactUtils().getReactInstance(section.parentElement),
 				callback: this.mount.bind(this),
 				key: "cross-platform-follows",
 			},
