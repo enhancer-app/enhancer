@@ -109,14 +109,18 @@ function runsOnImport(node: Node): boolean {
 export async function inspectSource(filters: string[] = []): Promise<SourceReport> {
 	const report: SourceReport = { untranslated: [], evaluatedOnImport: [], dynamicKeys: [], usedKeys: new Set() };
 	const keys = new Set(Object.keys(en).map(baseKey));
+	const files = (await Array.fromAsync(new Bun.Glob("src/**/*.{ts,tsx}").scan(ROOT)))
+		.map((path) => path.replaceAll("\\", "/"))
+		.filter((file) => !IGNORED_FILES.some((pattern) => pattern.test(file)))
+		.filter((file) => filters.length === 0 || filters.some((filter) => file.includes(filter)));
+	// One request at a time takes seconds on a busy computer and runs into the test timeout.
 	await using api = new API();
+	const sources = await Promise.all(
+		files.map((file) => api.createSourceFile(file, readFileSync(`${ROOT}/${file}`, "utf8"))),
+	);
 
-	for await (const path of new Bun.Glob("src/**/*.{ts,tsx}").scan(ROOT)) {
-		const file = path.replaceAll("\\", "/");
-		if (IGNORED_FILES.some((pattern) => pattern.test(file))) continue;
-		if (filters.length > 0 && !filters.some((filter) => file.includes(filter))) continue;
-		await using retained = await api.createSourceFile(file, readFileSync(`${ROOT}/${file}`, "utf8"));
-		const source = retained.sourceFile;
+	for (const [index, { sourceFile: source }] of sources.entries()) {
+		const file = files[index];
 		const issue = (node: Node, text: string): SourceIssue => ({
 			file,
 			line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1,

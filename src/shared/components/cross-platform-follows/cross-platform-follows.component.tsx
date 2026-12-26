@@ -16,6 +16,7 @@ import {
 import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
 import { filterFollowsByPlatform } from "$shared/utils/follows-filter.utils.ts";
 import { PlatformFilterComponent } from "$shared/components/platform-filter/platform-filter.component.tsx";
+import { getFollowsListView } from "$shared/utils/follows-list.utils.ts";
 import { filterFollowsBySearch } from "$shared/utils/follows-search.utils.ts";
 import { SortMenuComponent } from "$shared/components/sort-menu/sort-menu.component.tsx";
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
@@ -49,7 +50,6 @@ const REFRESH_INTERVAL_MS = 60_000;
 const WAKE_CHECK_MS = 5_000;
 const WAKE_GAP_MS = 20_000;
 const RESUME_EVENTS = ["online", "focus", "pageshow"] as const;
-const COLLAPSED_COUNT = 10;
 const COMPACT_WIDTH = 120;
 const PLATFORM_SITES: Record<PlatformType, string> = { twitch: "twitch.tv", kick: "kick.com" };
 const PLATFORMS: PlatformType[] = ["twitch", "kick"];
@@ -63,6 +63,8 @@ export function CrossPlatformFollowsComponent({
 	onSortChange,
 	platformFilter: savedPlatformFilter,
 	onPlatformFilterChange,
+	listSize: savedListSize,
+	onListSizeChange,
 	onNavigate,
 }: CrossPlatformFollowsComponentProps) {
 	const linksTransport = useMemo<ChannelLinksTransport>(
@@ -80,7 +82,7 @@ export function CrossPlatformFollowsComponent({
 	const [menu, setMenu] = useState<ChannelMenuState | null>(null);
 	const [linking, setLinking] = useState<SidebarChannel | null>(null);
 	const [snapshots, setSnapshots] = useState<Partial<Record<PlatformType, CrossPlatformFollowsSnapshot>>>({});
-	const [pages, setPages] = useState(1);
+	const [listSize, setListSize] = useState(savedListSize);
 	const [sort, setSort] = useState<FollowsSortOrder>(savedSort);
 	const [platformFilter, setPlatformFilter] = useState<FollowsPlatformFilter>(savedPlatformFilter);
 	const [compact, setCompact] = useState(false);
@@ -145,6 +147,8 @@ export function CrossPlatformFollowsComponent({
 
 	useEffect(() => setPlatformFilter(savedPlatformFilter), [savedPlatformFilter]);
 
+	useEffect(() => setListSize(savedListSize), [savedListSize]);
+
 	useEffect(() => {
 		const element = containerRef.current;
 		if (!element) return;
@@ -191,8 +195,12 @@ export function CrossPlatformFollowsComponent({
 	const changePlatformFilter = (option: FollowsPlatformFilter) => {
 		if (option === platformFilter) return;
 		setPlatformFilter(option);
-		setPages(1);
 		onPlatformFilterChange(option);
+	};
+
+	const changeListSize = (size: number) => {
+		setListSize(size);
+		onListSizeChange(size);
 	};
 
 	const closeSearch = () => {
@@ -224,12 +232,12 @@ export function CrossPlatformFollowsComponent({
 		() => (searching ? filterFollowsBySearch(platformFiltered, query) : platformFiltered),
 		[platformFiltered, searching, query],
 	);
-	const pinnedCount = filtered.filter((channel) => channel.pinned).length;
+	const listView = useMemo(() => getFollowsListView(filtered, listSize), [filtered, listSize]);
 	const visible = compact
 		? platformFiltered.filter((channel) => channel.live)
 		: searching
 			? filtered
-			: filtered.slice(0, Math.max(COLLAPSED_COUNT * pages, pinnedCount));
+			: listView.visible;
 	const emptyFilterText =
 		platformFilter !== "all" && platformFiltered.length === 0 && snapshots[platformFilter]?.synced
 			? t("follows.notice.noFollowsOnPlatform", { platform: PLATFORM_NAMES[platformFilter] })
@@ -417,15 +425,15 @@ export function CrossPlatformFollowsComponent({
 					/>
 				))}
 			</List>
-			{!compact && !searching && (filtered.length > visible.length || pages > 1) && (
+			{!compact && !searching && (listView.canExpand || listView.canCollapse) && (
 				<ToggleRow>
-					{filtered.length > visible.length && (
-						<ToggleButton $host={hostPlatform} onClick={() => setPages(pages + 1)}>
+					{listView.canExpand && (
+						<ToggleButton $host={hostPlatform} onClick={() => changeListSize(listView.expandedSize)}>
 							{t("follows.list.showMore")}
 						</ToggleButton>
 					)}
-					{pages > 1 && (
-						<ToggleButton $host={hostPlatform} $end onClick={() => setPages(1)}>
+					{listView.canCollapse && (
+						<ToggleButton $host={hostPlatform} $end onClick={() => changeListSize(listView.collapsedSize)}>
 							{t("follows.list.showLess")}
 						</ToggleButton>
 					)}
@@ -506,7 +514,9 @@ function ChannelRow({
 			$live={channel.live}
 			$wentLive={wentLive > 0}
 		>
+			{/* FrankerFaceZ makes avatars square through this class. */}
 			<Avatar
+				className="tw-avatar"
 				$host={host}
 				$live={channel.live}
 				$stale={!!channel.stale}
@@ -808,7 +818,7 @@ const Avatar = styled.div<HostProps & { $live: boolean; $stale: boolean; $ring: 
 	img {
 		width: 100%;
 		height: 100%;
-		border-radius: 50%;
+		border-radius: var(--border-radius-rounded, 50%);
 		object-fit: cover;
 		filter: ${({ $live }) => ($live ? "none" : "grayscale(1)")};
 	}
@@ -817,7 +827,7 @@ const Avatar = styled.div<HostProps & { $live: boolean; $stale: boolean; $ring: 
 const AvatarFallback = styled.div`
 	width: 100%;
 	height: 100%;
-	border-radius: 50%;
+	border-radius: var(--border-radius-rounded, 50%);
 	background: #232323;
 `;
 
