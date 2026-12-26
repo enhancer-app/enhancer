@@ -1,7 +1,9 @@
 import { afterEach, expect, jest, test } from "bun:test";
 import SelectorModuleApplier from "$shared/module/applier/selector-module-applier.ts";
 import ReactUtils from "$shared/utils/react.utils.ts";
+import LocalWatchtimeCounterModule from "$twitch/modules/local-watchtime-counter/local-watchtime-counter.module.tsx";
 import StreamLatencyReducerModule from "$twitch/modules/stream-latency-reducer/stream-latency-reducer.module.tsx";
+import type TwitchModule from "$twitch/twitch.module.ts";
 import TwitchUtils from "$twitch/twitch.utils.ts";
 import type { TwitchEvents } from "$types/platforms/twitch/twitch.events.types.ts";
 import type { TwitchSettings } from "$types/platforms/twitch/twitch.settings.types.ts";
@@ -9,10 +11,9 @@ import type { TwitchStorage } from "$types/platforms/twitch/twitch.storage.types
 
 const GLOBALS = ["document", "window", "HTMLMediaElement", "HTMLVideoElement"] as const;
 const originals = GLOBALS.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
-let stop = () => {};
 
 afterEach(() => {
-	stop();
+	jest.clearAllTimers();
 	jest.useRealTimers();
 	for (const [name, descriptor] of originals) {
 		if (descriptor) Object.defineProperty(globalThis, name, descriptor);
@@ -58,17 +59,34 @@ async function openPlayer(url: string) {
 	const state = { liveLatency: 0, liveLowLatency: true };
 	const player = { core: { state, renderSurface: { video: { element: () => video } } } };
 	const fiber = (content?: { type: string; channelLogin: string }) => ({
-		child: { stateNode: { props: { mediaPlayerInstance: { playerInstance: player }, content } } },
+		child: {
+			stateNode: {
+				props: {
+					mediaPlayerInstance: { playerInstance: player },
+					content,
+					isLive: true,
+					isOffline: false,
+					isPlaying: true,
+					liveContentChannelLogin: content?.channelLogin,
+				},
+			},
+		},
 	});
 	const live = fiber({ type: "live", channelLogin: "streamer" });
 	const defaultPlayer = ".video-player__default-player";
+	const videoPlayer = new FakeElement(['div[data-a-target="video-player"]'], live);
 	const elements = modView
 		? [
+				videoPlayer,
 				new FakeElement([".modview-player-widget"], fiber()),
 				new FakeElement(["[data-a-player-state]"], fiber()),
 				new FakeElement([defaultPlayer, `.modview-player-widget ${defaultPlayer}`], live),
 			]
-		: [new FakeElement([".persistent-player", "[data-a-player-state]"], live), new FakeElement([defaultPlayer], live)];
+		: [
+				videoPlayer,
+				new FakeElement([".persistent-player", "[data-a-player-state]"], live),
+				new FakeElement([defaultPlayer], live),
+			];
 	const find = (selector: string) => {
 		const parts = selector.split(",").map((part) => part.trim());
 		return elements.filter((element) => element.selectors.some((own) => parts.includes(own)));
@@ -83,7 +101,6 @@ async function openPlayer(url: string) {
 		Object.defineProperty(globalThis, name, { configurable: true, value });
 	}
 
-	const twitchUtils = new TwitchUtils(new ReactUtils());
 	jest.useFakeTimers();
 	const settings = {
 		streamLatencyReducerEnabled: true,
@@ -92,31 +109,32 @@ async function openPlayer(url: string) {
 		streamLatencyReducerMinThreshold: 3,
 		streamLatencyReducerMaxThreshold: 6,
 	};
-	const module = new StreamLatencyReducerModule(
-		{} as never,
-		{} as never,
-		{ get: () => settings } as never,
-		{} as never,
-		{} as never,
-		{} as never,
-		{} as never,
-		twitchUtils,
-		{} as never,
-	);
-	module["logger"] = { info() {}, warn() {}, error: console.error } as never;
-	const applier = new SelectorModuleApplier<TwitchEvents, TwitchStorage, TwitchSettings>({
-		error: console.error,
-	} as never);
-	await applier.apply(module);
-	applier["run"]();
-	stop = () => clearInterval(module["updateInterval"]);
-
+	const send = jest.fn(async () => null);
+	const start = async (Module: new (...args: ConstructorParameters<typeof TwitchModule>) => TwitchModule) => {
+		const module = new Module(
+			{} as never,
+			{} as never,
+			{ get: () => settings } as never,
+			{} as never,
+			{} as never,
+			{ send } as never,
+			{} as never,
+			new TwitchUtils(new ReactUtils()),
+			{} as never,
+		);
+		module["logger"] = { debug() {}, info() {}, warn() {}, error: console.error } as never;
+		const applier = new SelectorModuleApplier<TwitchEvents, TwitchStorage, TwitchSettings>({
+			error: console.error,
+		} as never);
+		await applier.apply(module);
+		applier["run"]();
+	};
 	const rateAt = (latency: number) => {
 		state.liveLatency = latency;
 		jest.advanceTimersByTime(1000);
 		return video.playbackRate;
 	};
-	return { rateAt, twitchUtils };
+	return { start, rateAt, send };
 }
 
 const pages = [
@@ -125,14 +143,18 @@ const pages = [
 ] as const;
 
 test.each(pages)("speeds playback up on %s until the stream has caught up", async (_name, url) => {
-	const { rateAt } = await openPlayer(url);
+	const { start, rateAt } = await openPlayer(url);
+	await start(StreamLatencyReducerModule);
 
 	expect(rateAt(8)).toBe(1.1);
 	expect(rateAt(2)).toBe(1);
 });
 
-test.each(pages)("finds the channel that plays on %s, so its watchtime counts", async (_name, url) => {
-	const { twitchUtils } = await openPlayer(url);
+test.each(pages)("counts local watchtime on %s", async (_name, url) => {
+	const { start, send } = await openPlayer(url);
+	await start(LocalWatchtimeCounterModule);
 
-	expect(twitchUtils.getMediaPlayerComponent()?.content).toEqual({ type: "live", channelLogin: "streamer" });
+	jest.advanceTimersByTime(5000);
+
+	expect(send.mock.calls).toEqual([["addWatchtime", { platform: "twitch", channel: "streamer" }]] as never);
 });
