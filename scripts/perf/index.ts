@@ -17,7 +17,7 @@ const HELP = `Compares the performance of your working tree with master on live 
   --switches <n>    Measured channel switches per browser start. Default: 6.
 
 The browser is hidden, muted and signed out, with a new profile for every start.
-Exit codes: 0 no regression, 1 regression or error, 2 unclear or no data.`;
+Exit codes: 0 no regression, 1 regression or error, 2 unclear, no data or most switches dropped.`;
 
 const { values } = parseArgs({
 	options: {
@@ -101,7 +101,8 @@ const pick = (variant: Variant, key: string) =>
 	samples[variant].map((sample) => sample[key]).filter((value) => typeof value === "number");
 const comparisons = METRICS.map((metric) => compare(metric, pick("before", metric.key), pick("after", metric.key)));
 const setup = values.set.length ? `with \`${values.set.join("`, `")}\`` : "with default settings";
-const dropped = 2 * rounds * switches - samples.before.length - samples.after.length;
+const planned = 2 * rounds * switches;
+const dropped = planned - samples.before.length - samples.after.length;
 
 console.log(`
 **Twitch** ${setup}, compared with \`${before.name}\`. Median (range) of ${samples.before.length} and ${samples.after.length} channel switches, ${dropped} dropped.
@@ -112,4 +113,9 @@ ${comparisons.map(toRow).join("\n")}
 
 Samples and screenshots: ${reportDir}`);
 
-process.exit(toExitCode(comparisons.map(({ verdict }) => verdict)));
+process.exit(
+	toExitCode(
+		comparisons.map(({ verdict }) => verdict),
+		dropped / planned,
+	),
+);

@@ -37,10 +37,15 @@ test("never judges a metric without a tolerance", () => {
 });
 
 test("only passes when every judged metric has a clear result", () => {
-	expect(toExitCode(["same", "faster", "info"])).toBe(0);
-	expect(toExitCode(["same", "no data"])).toBe(2);
-	expect(toExitCode(["same", "unclear"])).toBe(2);
-	expect(toExitCode(["no data", "regression"])).toBe(1);
+	expect(toExitCode(["same", "faster", "info"], 0)).toBe(0);
+	expect(toExitCode(["same", "no data"], 0)).toBe(2);
+	expect(toExitCode(["same", "unclear"], 0)).toBe(2);
+	expect(toExitCode(["no data", "regression"], 0)).toBe(1);
+});
+
+test("does not pass when most channel switches were dropped", () => {
+	expect(toExitCode(["same"], 0.5)).toBe(0);
+	expect(toExitCode(["same"], 0.6)).toBe(2);
 });
 
 test("gives no verdict without enough samples", () => {

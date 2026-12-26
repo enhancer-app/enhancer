@@ -119,6 +119,10 @@ async function saveSettings(changes: Record<string, unknown>) {
 			result.unknown.push(key);
 			continue;
 		}
+		if (scope.current[key] !== null && typeof scope.current[key] !== typeof value) {
+			result.rejected.push(key);
+			continue;
+		}
 		const response = await scope.save({ [key]: value });
 		const saved = (response?.settings ?? response)?.[key];
 		if (JSON.stringify(saved) !== JSON.stringify(value)) result.rejected.push(key);

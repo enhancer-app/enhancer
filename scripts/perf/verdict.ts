@@ -13,6 +13,7 @@ export type Comparison = { metric: Metric; before: number[]; after: number[]; ve
 const MIN_SAMPLES = 5;
 const MIN_CHANGE = 0.15;
 const CLEAR_SEPARATION = 0.8;
+const MAX_DROPPED = 0.5;
 
 export function median(values: number[]): number {
 	const sorted = values.toSorted((a, b) => a - b);
@@ -42,9 +43,9 @@ function judge({ tolerance }: Metric, before: number[], after: number[]): Verdic
 }
 
 /** 0 no regression, 1 regression, 2 the samples cannot tell. */
-export function toExitCode(verdicts: Verdict[]): number {
+export function toExitCode(verdicts: Verdict[], droppedShare: number): number {
 	if (verdicts.includes("regression")) return 1;
-	return verdicts.includes("unclear") || verdicts.includes("no data") ? 2 : 0;
+	return verdicts.includes("unclear") || verdicts.includes("no data") || droppedShare > MAX_DROPPED ? 2 : 0;
 }
 
 export function compare(metric: Metric, before: number[], after: number[]): Comparison {
