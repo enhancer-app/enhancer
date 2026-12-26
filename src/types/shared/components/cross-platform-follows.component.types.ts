@@ -15,6 +15,8 @@ export type CrossPlatformFollowsComponentProps = {
 	onSortChange: (sort: FollowsSortOrder) => void;
 	platformFilter: FollowsPlatformFilter;
 	onPlatformFilterChange: (filter: FollowsPlatformFilter) => void;
+	listSize: number;
+	onListSizeChange: (size: number) => void;
 	onNavigate: (url: string) => void;
 };
 

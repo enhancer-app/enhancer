@@ -15,6 +15,7 @@ export type GlobalSettings = {
 	pinnedStreamersEnabled: boolean;
 	followsSort: FollowsSortOrder;
 	followsPlatformFilter: FollowsPlatformFilter;
+	followsListSize: number;
 	developerSettingsEnabled: boolean;
 	apiEnvironment: EnhancerApiEnvironment;
 	whatsNewEnabled: boolean;
