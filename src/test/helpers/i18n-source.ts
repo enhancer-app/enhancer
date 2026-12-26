@@ -2,7 +2,7 @@ import en from "$shared/i18n/en.json";
 import { readFileSync } from "node:fs";
 import { type Expression, type Node, SyntaxKind } from "typescript/ast";
 import * as is from "typescript/ast/is";
-import { API } from "typescript/sync";
+import { API } from "typescript/async";
 
 const ROOT = `${import.meta.dir}/../../..`;
 const TRANSLATE = new Set(["t", "rich"]);
@@ -109,13 +109,13 @@ function runsOnImport(node: Node): boolean {
 export async function inspectSource(filters: string[] = []): Promise<SourceReport> {
 	const report: SourceReport = { untranslated: [], evaluatedOnImport: [], dynamicKeys: [], usedKeys: new Set() };
 	const keys = new Set(Object.keys(en).map(baseKey));
-	using api = new API();
+	await using api = new API();
 
 	for await (const path of new Bun.Glob("src/**/*.{ts,tsx}").scan(ROOT)) {
 		const file = path.replaceAll("\\", "/");
 		if (IGNORED_FILES.some((pattern) => pattern.test(file))) continue;
 		if (filters.length > 0 && !filters.some((filter) => file.includes(filter))) continue;
-		using retained = api.createSourceFile(file, readFileSync(`${ROOT}/${file}`, "utf8"));
+		await using retained = await api.createSourceFile(file, readFileSync(`${ROOT}/${file}`, "utf8"));
 		const source = retained.sourceFile;
 		const issue = (node: Node, text: string): SourceIssue => ({
 			file,
