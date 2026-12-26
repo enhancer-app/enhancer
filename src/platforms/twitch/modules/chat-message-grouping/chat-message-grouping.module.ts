@@ -40,6 +40,7 @@ export default class ChatMessageGroupingModule extends TwitchModule {
 	};
 
 	private readonly helper = new ChatMessageGroupingHelper(ChatMessageGroupingModule.SELECTORS, this.group.bind(this));
+	private scrollFrame: number | undefined;
 
 	readonly config: TwitchModuleConfig = {
 		name: "chat-message-grouping",
@@ -83,6 +84,15 @@ export default class ChatMessageGroupingModule extends TwitchModule {
 		else this.helper.markRow(row, author, canGroup);
 		this.helper.updateRow(row, row.previousElementSibling);
 		this.helper.updateRow(row.nextElementSibling, row);
+		this.keepChatAtBottom(row.parentElement);
+	}
+
+	private keepChatAtBottom(messageList: Element | null) {
+		if (this.scrollFrame !== undefined) return;
+		this.scrollFrame = requestAnimationFrame(() => {
+			this.scrollFrame = undefined;
+			this.twitchUtils().getChatScroller(messageList)?.maybeScrollToBottom();
+		});
 	}
 
 	private isNotice(element: Element) {
