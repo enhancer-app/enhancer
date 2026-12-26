@@ -73,7 +73,7 @@ export function TooltipPopover({ anchor, content, position, onClose }: TooltipPo
 export function TooltipComponent({ children, content, position = "top", delay = 300 }: TooltipComponentProps) {
 	const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
-	const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
+	const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
 	const showTooltip = useCallback(() => {
 		if (timeoutRef.current) clearTimeout(timeoutRef.current);

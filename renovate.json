@@ -9,7 +9,7 @@
   "baseBranchPatterns": ["master"],
   "timezone": "Europe/Warsaw",
   "schedule": ["* 0-5 * * 1"],
-  "dependencyDashboard": true,
+  "dependencyDashboard": { "enabled": true },
   "labels": ["dependencies"],
   "enabledManagers": ["bun", "bun-version", "git-submodules", "github-actions"],
   "git-submodules": {
@@ -33,7 +33,7 @@
     },
     {
       "description": "Keep .bun-version (read by setup-bun in CI) and the Bun types on the same Bun release",
-      "matchPackageNames": ["bun", "@types/bun", "bun-types"],
+      "matchPackageNames": ["bun", "@types/bun"],
       "groupName": "bun runtime"
     },
     {

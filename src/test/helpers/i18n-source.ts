@@ -1,6 +1,8 @@
 import en from "$shared/i18n/en.json";
 import { readFileSync } from "node:fs";
-import ts from "typescript";
+import { type Expression, type Node, SyntaxKind } from "typescript/ast";
+import * as is from "typescript/ast/is";
+import { API } from "typescript/async";
 
 const ROOT = `${import.meta.dir}/../../..`;
 const TRANSLATE = new Set(["t", "rich"]);
@@ -44,11 +46,7 @@ const ALLOWED_TEXT = new Set([
 	"GG",
 ]);
 const DEMO_CONTENT = /^src\/pages\/welcome\/scenes\//;
-const TEXT_OPERATORS = new Set([
-	ts.SyntaxKind.PlusToken,
-	ts.SyntaxKind.BarBarToken,
-	ts.SyntaxKind.QuestionQuestionToken,
-]);
+const TEXT_OPERATORS = new Set([SyntaxKind.PlusToken, SyntaxKind.BarBarToken, SyntaxKind.QuestionQuestionToken]);
 const IGNORED_FILES = [
 	/^src\/test\//,
 	/^src\/types\//,
@@ -79,30 +77,30 @@ function isUntranslatedText(text: string): boolean {
 	return /\p{L}{2}/u.test(trimmed) && !ALLOWED_TEXT.has(trimmed);
 }
 
-function literalsOf(node: ts.Expression): ts.Expression[] {
-	if (ts.isParenthesizedExpression(node)) return literalsOf(node.expression);
-	if (ts.isConditionalExpression(node)) return [...literalsOf(node.whenTrue), ...literalsOf(node.whenFalse)];
-	if (ts.isBinaryExpression(node)) {
+function literalsOf(node: Expression): Expression[] {
+	if (is.isParenthesizedExpression(node)) return literalsOf(node.expression);
+	if (is.isConditionalExpression(node)) return [...literalsOf(node.whenTrue), ...literalsOf(node.whenFalse)];
+	if (is.isBinaryExpression(node)) {
 		const operator = node.operatorToken.kind;
-		if (operator === ts.SyntaxKind.AmpersandAmpersandToken) return literalsOf(node.right);
+		if (operator === SyntaxKind.AmpersandAmpersandToken) return literalsOf(node.right);
 		if (!TEXT_OPERATORS.has(operator)) return [];
 		return [...literalsOf(node.left), ...literalsOf(node.right)];
 	}
 	return [node];
 }
 
-function textOf(node: ts.Expression): string | null {
-	if (ts.isStringLiteralLike(node)) return node.text;
-	if (ts.isTemplateExpression(node))
+function textOf(node: Expression): string | null {
+	if (is.isStringLiteralLikeNode(node)) return node.text;
+	if (is.isTemplateExpression(node))
 		return [node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join(" ");
 	return null;
 }
 
-function runsOnImport(node: ts.Node): boolean {
+function runsOnImport(node: Node): boolean {
 	for (let parent = node.parent; parent; parent = parent.parent) {
-		if (ts.isFunctionLike(parent)) return false;
-		if (ts.isPropertyDeclaration(parent)) {
-			return parent.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword) === true;
+		if (is.isFunctionLike(parent)) return false;
+		if (is.isPropertyDeclaration(parent)) {
+			return parent.modifiers?.some((modifier) => modifier.kind === SyntaxKind.StaticKeyword) === true;
 		}
 	}
 	return true;
@@ -111,47 +109,49 @@ function runsOnImport(node: ts.Node): boolean {
 export async function inspectSource(filters: string[] = []): Promise<SourceReport> {
 	const report: SourceReport = { untranslated: [], evaluatedOnImport: [], dynamicKeys: [], usedKeys: new Set() };
 	const keys = new Set(Object.keys(en).map(baseKey));
+	await using api = new API();
 
 	for await (const path of new Bun.Glob("src/**/*.{ts,tsx}").scan(ROOT)) {
 		const file = path.replaceAll("\\", "/");
 		if (IGNORED_FILES.some((pattern) => pattern.test(file))) continue;
 		if (filters.length > 0 && !filters.some((filter) => file.includes(filter))) continue;
-		const source = ts.createSourceFile(file, readFileSync(`${ROOT}/${file}`, "utf8"), ts.ScriptTarget.Latest, true);
-		const issue = (node: ts.Node, text: string): SourceIssue => ({
+		await using retained = await api.createSourceFile(file, readFileSync(`${ROOT}/${file}`, "utf8"));
+		const source = retained.sourceFile;
+		const issue = (node: Node, text: string): SourceIssue => ({
 			file,
 			line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1,
 			text: text.replace(/\s+/g, " ").trim(),
 		});
-		const checkText = (expression: ts.Expression) => {
+		const checkText = (expression: Expression) => {
 			if (DEMO_CONTENT.test(file) && runsOnImport(expression)) return;
 			for (const literal of literalsOf(expression)) {
 				const text = textOf(literal);
 				if (text !== null && isUntranslatedText(text)) report.untranslated.push(issue(literal, text));
 			}
 		};
-		const visit = (node: ts.Node) => {
-			if (ts.isStringLiteralLike(node) && keys.has(node.text)) report.usedKeys.add(node.text);
-			if (ts.isJsxText(node) && isUntranslatedText(node.text)) report.untranslated.push(issue(node, node.text));
-			if (ts.isJsxAttribute(node) && TEXT_ATTRIBUTES.has(node.name.getText()) && node.initializer) {
-				if (ts.isStringLiteral(node.initializer)) checkText(node.initializer);
-				else if (ts.isJsxExpression(node.initializer) && node.initializer.expression)
+		const visit = (node: Node) => {
+			if (is.isStringLiteralLikeNode(node) && keys.has(node.text)) report.usedKeys.add(node.text);
+			if (is.isJsxText(node) && isUntranslatedText(node.text)) report.untranslated.push(issue(node, node.text));
+			if (is.isJsxAttribute(node) && TEXT_ATTRIBUTES.has(node.name.getText()) && node.initializer) {
+				if (is.isStringLiteral(node.initializer)) checkText(node.initializer);
+				else if (is.isJsxExpression(node.initializer) && node.initializer.expression)
 					checkText(node.initializer.expression);
 			}
 			if (
-				ts.isJsxExpression(node) &&
+				is.isJsxExpression(node) &&
 				node.expression &&
-				(ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent))
+				(is.isJsxElement(node.parent) || is.isJsxFragment(node.parent))
 			) {
 				checkText(node.expression);
 			}
-			if (ts.isPropertyAssignment(node) && TEXT_PROPERTIES.has(node.name.getText())) checkText(node.initializer);
-			if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && TRANSLATE.has(node.expression.text)) {
+			if (is.isPropertyAssignment(node) && TEXT_PROPERTIES.has(node.name.getText())) checkText(node.initializer);
+			if (is.isCallExpression(node) && is.isIdentifier(node.expression) && TRANSLATE.has(node.expression.text)) {
 				if (runsOnImport(node)) report.evaluatedOnImport.push(issue(node, node.getText()));
 				for (const literal of node.arguments[0] ? literalsOf(node.arguments[0]) : []) {
-					if (ts.isTemplateExpression(literal)) report.dynamicKeys.push(issue(node, node.getText()));
+					if (is.isTemplateExpression(literal)) report.dynamicKeys.push(issue(node, node.getText()));
 				}
 			}
-			ts.forEachChild(node, visit);
+			node.forEachChild(visit);
 		};
 		visit(source);
 	}

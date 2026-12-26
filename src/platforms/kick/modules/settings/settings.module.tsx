@@ -36,7 +36,6 @@ import { SettingsHelper } from "$shared/module/helpers/settings.helper.tsx";
 import type { KickSettings } from "$types/platforms/kick/kick.settings.types.ts";
 import type { SettingCategory, SettingDefinition } from "$types/shared/components/settings.component.types.ts";
 import type { KickModuleConfig } from "$types/shared/module/module.types.ts";
-import type { Signal } from "@preact/signals";
 
 const CATEGORY = {
 	GENERAL: "general",
@@ -90,7 +89,6 @@ export default class SettingsModule extends KickModule {
 	private settingsHelper: SettingsHelper<KickSettings> | null = null;
 	private SETTINGS_CATEGORIES: SettingCategory[] = [];
 	private SETTING_DEFINITIONS: SettingDefinition<KickSettings>[] = [];
-	private settingsSignal: Signal<KickSettings> | null = null;
 	private openSettingsFn: (() => void) | null = null;
 
 	async initialize() {
@@ -257,7 +255,6 @@ export default class SettingsModule extends KickModule {
 			identity: createAccountIdentity(this.workerService(), "kick"),
 			identityCategoryId: ACCOUNT_CATEGORY_ID,
 		});
-		this.settingsSignal = result.settingsSignal;
 		this.openSettingsFn = result.openSettings;
 	}
 
