@@ -281,6 +281,7 @@ export function WatchtimeListComponent({
 	const [data, setData] = useState<PaginatedWatchtimeResponse | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [exporting, setExporting] = useState(false);
+	const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize));
 
 	const fetchPage = async (page: number): Promise<PaginatedWatchtimeResponse | null> => {
 		const response = await workerService.send("getPaginatedWatchtime", {
@@ -347,7 +348,7 @@ export function WatchtimeListComponent({
 	}, [emitter, expanded, loadData, setCurrentPage]);
 
 	const handleNextPage = async () => {
-		if (data && data.data.length === pageSize) {
+		if (currentPage < totalPages) {
 			setCurrentPage(currentPage + 1);
 			await loadData(currentPage + 1);
 		}
@@ -483,9 +484,9 @@ export function WatchtimeListComponent({
 								{t("common.previous")}
 							</PageButton>
 
-							<PageInfo>{t("panel.watchtimeList.page", { page: currentPage })}</PageInfo>
+							<PageInfo>{t("panel.watchtimeList.pageOfTotal", { page: currentPage, total: totalPages })}</PageInfo>
 
-							<PageButton onClick={handleNextPage} disabled={!data || data.data.length < pageSize}>
+							<PageButton onClick={handleNextPage} disabled={currentPage >= totalPages}>
 								{t("common.next")}
 							</PageButton>
 						</PaginationSection>
