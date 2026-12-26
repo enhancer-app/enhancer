@@ -232,13 +232,12 @@ export function CrossPlatformFollowsComponent({
 		() => (searching ? filterFollowsBySearch(platformFiltered, query) : platformFiltered),
 		[platformFiltered, searching, query],
 	);
-	const pinnedCount = filtered.filter((channel) => channel.pinned).length;
-	const listView = getFollowsListView(filtered.length, pinnedCount, listSize);
+	const listView = useMemo(() => getFollowsListView(filtered, listSize), [filtered, listSize]);
 	const visible = compact
 		? platformFiltered.filter((channel) => channel.live)
 		: searching
 			? filtered
-			: filtered.slice(0, listView.visible);
+			: listView.visible;
 	const emptyFilterText =
 		platformFilter !== "all" && platformFiltered.length === 0 && snapshots[platformFilter]?.synced
 			? t("follows.notice.noFollowsOnPlatform", { platform: PLATFORM_NAMES[platformFilter] })
