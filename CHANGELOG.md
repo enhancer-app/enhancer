@@ -1,5 +1,23 @@
 # Changelog
 
+## 5.6.0
+
+### Minor Changes
+
+- Add Polish and Arabic interface languages, picked from the browser language or in the settings. ([#393](https://github.com/enhancer-app/enhancer/pull/393) by [@igorovh](https://github.com/igorovh))
+- Choose whether the merged follow list shows on Twitch, Kick or both. ([#398](https://github.com/enhancer-app/enhancer/pull/398) by [@igorovh](https://github.com/igorovh))
+- Show the total number of pages in the watchtime list and export long lists faster. ([#399](https://github.com/enhancer-app/enhancer/pull/399) by [@igorovh](https://github.com/igorovh))
+
+### Patch Changes
+
+- The nickname glow now keeps the right shadow when someone switches to another 7TV paint. ([#382](https://github.com/enhancer-app/enhancer/pull/382) by [@igorovh](https://github.com/igorovh))
+- Fix the font on the welcome, consent and followed channels pages, and small mistakes in English texts. ([#393](https://github.com/enhancer-app/enhancer/pull/393) by [@igorovh](https://github.com/igorovh))
+- Show how often you can change your chat style and unlock it on its own when the wait is over. ([#391](https://github.com/enhancer-app/enhancer/pull/391) by [@igorovh](https://github.com/igorovh))
+- Twitch: Keep avatars in the merged follow list square when FrankerFaceZ turns off rounded avatars. ([#400](https://github.com/enhancer-app/enhancer/pull/400) by [@igorovh](https://github.com/igorovh))
+- Start the merged follow list with 5 channels, let you collapse it back to them, and remember how far you expanded it on both Twitch and Kick. ([#400](https://github.com/enhancer-app/enhancer/pull/400) by [@igorovh](https://github.com/igorovh))
+- Twitch: Keep the newest chat message fully visible when consecutive messages are grouped. ([#397](https://github.com/enhancer-app/enhancer/pull/397) by [@igorovh](https://github.com/igorovh))
+- Twitch: Show the pin star in the collapsed sidebar again and keep it after you expand the sidebar. ([#394](https://github.com/enhancer-app/enhancer/pull/394) by [@igorovh](https://github.com/igorovh))
+
 ## 5.5.0
 
 ### Minor Changes
