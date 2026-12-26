@@ -10,6 +10,7 @@ import styled from "styled-components";
 import TwitchModule from "../../twitch.module.ts";
 
 const PINS_DISABLED_ATTRIBUTE = "data-enhancer-pins-disabled";
+const CHANNEL_LINK_SELECTOR = "a.side-nav-card__link[href], a.side-nav-card[href]";
 
 export default class PinStreamerModule extends TwitchModule {
 	static readonly SKIP_PIN_SELECTOR =
@@ -21,15 +22,21 @@ export default class PinStreamerModule extends TwitchModule {
 			{
 				type: "selector",
 				selectors: ["#side-nav .side-nav-section .tw-transition-group"],
-				callback: this.run.bind(this),
-				key: "pin-streamer",
+				callback: this.hookPersonalSectionsRender.bind(this),
+				key: "pin-streamer-sort",
 				once: true,
 			},
 			{
 				type: "selector",
-				selectors: ['#side-nav .side-nav-section .side-nav-card__link[data-test-selector="followed-channel"]'],
-				callback: (elements) => elements.forEach((element) => this.createPin(element)),
+				selectors: ["#side-nav .side-nav-section .tw-transition-group"],
+				callback: ([mainList]) => this.createPins([...mainList.children]),
 				key: "pin-streamer",
+			},
+			{
+				type: "selector",
+				selectors: ['#side-nav .side-nav-section .side-nav-card__link[data-test-selector="followed-channel"]'],
+				callback: this.createPins.bind(this),
+				key: "pin-streamer-followed",
 			},
 			{
 				type: "selector",
@@ -60,54 +67,30 @@ export default class PinStreamerModule extends TwitchModule {
 		enabled: () => this.globalSettings().pinnedStreamersEnabled,
 	};
 
-	private observer: MutationObserver | undefined;
 	private pins!: ChannelPinsHelper;
 	private pinnedStreamersEnabled = false;
 	private pinButtonsByLogin = new Map<string, PinStreamerButtonState[]>();
-
-	private run(elements: Element[]) {
-		this.hookPersonalSectionsRender();
-		const properElement = elements.at(0);
-		if (!properElement) {
-			this.logger.error("Failed to find proper wrapper for pins");
-			return;
-		}
-		this.createObserver(properElement);
-		[...properElement.children].forEach((child) => this.createPin(child));
-	}
 
 	private hideSortDescription(elements: Element[]): void {
 		const firstElement = elements[0] as HTMLElement | undefined;
 		if (firstElement) firstElement.style.display = "none";
 	}
 
-	private createObserver(element: Element) {
-		this.observer?.disconnect();
-		this.observer = new MutationObserver(async (list) => {
-			for (const mutation of list) {
-				if (mutation.type === "childList" && mutation.addedNodes) {
-					for (const node of mutation.addedNodes) {
-						try {
-							this.createPin(node as Element);
-						} catch (error) {
-							this.logger.error(`Failed to create pin for node: ${error}`);
-						}
-					}
-				}
-				if (mutation.type === "childList" && mutation.removedNodes.length > 0) {
-					this.prunePinButtons();
-				}
-			}
-		});
-		this.observer?.observe(element, { childList: true });
+	private createPins(channelWrappers: Element[]) {
+		const created = channelWrappers.filter((channelWrapper) => this.createPin(channelWrapper));
+		if (created.length === 0) return;
+		this.prunePinButtons();
+		this.forceUpdatePersonalSection();
 	}
 
-	private createPin(channelWrapper: Element) {
-		if (channelWrapper.querySelector(PinStreamerModule.SKIP_PIN_SELECTOR)) return;
-		const login = this.getLoginBySideElement(channelWrapper);
-		if (!login) return;
-		const imageWrapper = channelWrapper.querySelector("div.tw-avatar");
-		if (!imageWrapper) return;
+	private createPin(channelWrapper: Element): boolean {
+		if (channelWrapper.querySelector(PinStreamerModule.SKIP_PIN_SELECTOR)) return false;
+		const link = channelWrapper.matches("a[href]")
+			? channelWrapper
+			: channelWrapper.querySelector(CHANNEL_LINK_SELECTOR);
+		const login = this.getLoginByLink(link);
+		const imageWrapper = link?.querySelector("div.tw-avatar");
+		if (!link || !login || !imageWrapper) return false;
 		const isPinned = signal(this.pins.isPinned(login));
 		const button = this.commonUtils().createElementByParent("pin-streamer-button", "button", imageWrapper);
 		this.registerPinButton(login, { button, isPinned });
@@ -117,11 +100,11 @@ export default class PinStreamerModule extends TwitchModule {
 			await this.pins.setPinned(login, !isPinned.value);
 		};
 		button.style.display = "none";
-		channelWrapper.addEventListener("mouseover", () => {
+		link.addEventListener("mouseover", () => {
 			if (isPinned.value) return;
 			button.style.display = "inline-block";
 		});
-		channelWrapper.addEventListener("mouseleave", () => {
+		link.addEventListener("mouseleave", () => {
 			if (isPinned.value) return;
 			button.style.display = "none";
 		});
@@ -133,13 +116,10 @@ export default class PinStreamerModule extends TwitchModule {
 			</TooltipComponent>,
 			button,
 		);
-		this.forceUpdatePersonalSection();
+		return true;
 	}
 
-	private getLoginBySideElement(element: Element): string | null {
-		const link = element.matches("a[href]")
-			? element
-			: (element.querySelector<HTMLAnchorElement>("a.side-nav-card__link[href]") ?? null);
+	private getLoginByLink(link: Element | null): string | null {
 		const href = link?.getAttribute("href");
 		const login = href?.split("?")[0].replace(/^\//, "").split("/")[0];
 		return login ? login.toLowerCase() : null;
