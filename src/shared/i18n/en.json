@@ -384,7 +384,7 @@
 	"account.documents.privacy": "Privacy Policy",
 	"account.documents.cookies": "Cookie Policy",
 	"account.legal.title": "Review our updated documents",
-	"account.legal.description": "We updated how we describe the service and handle your data. Open each document, then confirm to keep using your Enhancer Account.",
+	"account.legal.description": "We updated the documents below. Open each one, then confirm to keep using your Enhancer Account.",
 	"account.legal.documentVersion": "Version {version}",
 	"account.legal.consent": "I have read and accept {documents}.",
 	"account.legal.accepted.terms": "the Terms of Service",
