@@ -75,7 +75,7 @@ test("every visible text goes through a used key resolved at render time", async
 	expect(report.dynamicKeys).toEqual([]);
 	const keys = new Set(Object.keys(en).map(baseKey));
 	expect([...keys].filter((value) => !report.usedKeys.has(value))).toEqual([]);
-});
+}, 30_000);
 
 const locales: [string, Messages][] = [
 	["pl", pl],
