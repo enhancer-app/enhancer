@@ -20,6 +20,11 @@ export default class ChatAttachmentsModule extends KickModule {
 		this.settings(),
 		this.workerService(),
 		async () => await this.kickUtils().scrollToBottomOnChat(),
+		{
+			isTrusted: (host) => this.globalSettings().trustedImageSites.includes(host),
+			trust: (host) =>
+				this.updateGlobalSetting("trustedImageSites", [...new Set([...this.globalSettings().trustedImageSites, host])]),
+		},
 	);
 	private previousInputContent = "";
 	private lastCheckedInput = "";

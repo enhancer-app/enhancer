@@ -154,7 +154,7 @@ export default class SettingsModule extends TwitchModule {
 				options: watchtimePeriodOptions(),
 			},
 			performancePatchesSetting(CATEGORY.EXPERIMENTAL, t("settings.performancePatches.twitchDescription")),
-			...chatImagesSettings(CATEGORY.CHAT),
+			...chatImagesSettings(CATEGORY.CHAT, this.settingsCache()),
 			chatMessageGroupingSetting(CATEGORY.CHAT),
 			{
 				id: "chatJoinLeaveEnabled",

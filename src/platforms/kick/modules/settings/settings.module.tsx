@@ -156,7 +156,7 @@ export default class SettingsModule extends KickModule {
 				requiresRefreshToDisable: true,
 			},
 			performancePatchesSetting(CATEGORY.EXPERIMENTAL, t("settings.performancePatches.kickDescription")),
-			...chatImagesSettings(CATEGORY.CHAT),
+			...chatImagesSettings(CATEGORY.CHAT, this.settingsCache()),
 			chatMessageGroupingSetting(CATEGORY.CHAT),
 			{
 				id: "messageMenuEnabled",

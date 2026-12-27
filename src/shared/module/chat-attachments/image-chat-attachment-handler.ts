@@ -1,6 +1,8 @@
+import { confirmImageSite } from "$shared/components/open-image-site/open-image-site.component.tsx";
 import type { Logger } from "$shared/logger/logger.ts";
 import ChatAttachmentHandler from "$shared/module/chat-attachments/chat-attachment-handler.ts";
 import type { ImageChatAttachmentConfig } from "$shared/module/chat-attachments/image-chat-attachment.config.ts";
+import { CONFIRMED_IMAGE_SITES, needsImageSiteConfirmation } from "$shared/module/chat-attachments/image-site-trust.ts";
 import type {
 	AttachmentUrlParser,
 	BaseChatAttachmentData,
@@ -32,7 +34,12 @@ export default class ImageChatAttachmentHandler extends ChatAttachmentHandler {
 		"prnt.sc",
 		"prntscr.com",
 		"files.catbox.moe",
+		"bradygoo.com",
 	];
+	// Sites that also host other files. Without this, each viewer would ask corsgo about every video link.
+	static readonly IMAGE_PATHS: Record<string, RegExp> = {
+		"bradygoo.com": /^\/[uf]\/[\w-]+\.(?:png|jpe?g|gif|webp|avif)$/i,
+	};
 	static readonly CORSGO_PROXY_URL_PARSER = (url: URL) => {
 		const corsgoUrl = new URL("https://corsgo.enhancer.at/proxy");
 		corsgoUrl.searchParams.append("url", url.href);
@@ -47,6 +54,7 @@ export default class ImageChatAttachmentHandler extends ChatAttachmentHandler {
 		"prntscr.com": ImageChatAttachmentHandler.CORSGO_PROXY_URL_PARSER,
 		"files.catbox.moe": ImageChatAttachmentHandler.CORSGO_PROXY_URL_PARSER,
 		"imgur.com": ImageChatAttachmentHandler.CORSGO_PROXY_URL_PARSER,
+		"bradygoo.com": ImageChatAttachmentHandler.CORSGO_PROXY_URL_PARSER,
 	};
 
 	static readonly DISCORD_CACHE_PREVIEW_PARSER = (url: URL) => {
@@ -73,7 +81,8 @@ export default class ImageChatAttachmentHandler extends ChatAttachmentHandler {
 	validate(baseData: BaseChatAttachmentData) {
 		return (
 			ImageChatAttachmentHandler.ALLOWED_HOSTS.some((host) => baseData.url.host === host) &&
-			!this.isImgurAlbum(baseData.url)
+			!this.isImgurAlbum(baseData.url) &&
+			(ImageChatAttachmentHandler.IMAGE_PATHS[baseData.url.host]?.test(baseData.url.pathname) ?? true)
 		);
 	}
 
@@ -104,7 +113,9 @@ export default class ImageChatAttachmentHandler extends ChatAttachmentHandler {
 		};
 
 		const renderImage = async () => {
-			element.href = this.parsePreviewUrl(data.url).href;
+			const pageUrl = this.parsePreviewUrl(data.url);
+			element.href = pageUrl.href;
+			this.confirmBeforeOpening(element, pageUrl);
 			element.classList.add("enhancer-chat-link");
 			element.replaceChildren(image);
 			image.style.objectFit = "contain";
@@ -143,6 +154,22 @@ export default class ImageChatAttachmentHandler extends ChatAttachmentHandler {
 		image.onerror = () => {
 			this.logger.warn("Failed to load image");
 		};
+	}
+
+	private confirmBeforeOpening(element: HTMLLinkElement, url: URL) {
+		if (!CONFIRMED_IMAGE_SITES.includes(url.host)) return;
+		const { isTrusted, trust } = this.config.siteTrust;
+		const onClick = (event: MouseEvent) => {
+			// auxclick also fires for the right button, which only opens the browser's menu.
+			if (event.button > 1 || !needsImageSiteConfirmation(url, isTrusted)) return;
+			event.preventDefault();
+			event.stopPropagation();
+			confirmImageSite(url, (host) => {
+				trust(host).catch((error) => this.logger.error("Failed to save the trusted image site:", error));
+			});
+		};
+		element.addEventListener("click", onClick);
+		element.addEventListener("auxclick", onClick);
 	}
 
 	private parsePreviewUrl(url: URL): URL {

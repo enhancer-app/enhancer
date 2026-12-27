@@ -16,9 +16,16 @@ import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
 
 export default class ChatAttachmentsModule extends TwitchModule {
 	private readonly httpClient = new HttpClient();
-	private readonly imageAttachmentConfig = new ImageChatAttachmentConfig(this.settings(), this.workerService(), () => {
-		this.twitchUtils().unstuckScroll();
-	});
+	private readonly imageAttachmentConfig = new ImageChatAttachmentConfig(
+		this.settings(),
+		this.workerService(),
+		() => this.twitchUtils().unstuckScroll(),
+		{
+			isTrusted: (host) => this.globalSettings().trustedImageSites.includes(host),
+			trust: (host) =>
+				this.updateGlobalSetting("trustedImageSites", [...new Set([...this.globalSettings().trustedImageSites, host])]),
+		},
+	);
 	private previousInputContent = "";
 	private lastCheckedInput = "";
 	private inputMonitoringInterval: NodeJS.Timeout | undefined;
