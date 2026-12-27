@@ -5,11 +5,12 @@ export function isFollowsListSize(value: unknown): value is number {
 }
 
 export function getFollowsListView<T>(channels: T[], size: number) {
+	const shown = Math.min(channels.length, size);
 	return {
 		visible: channels.slice(0, size),
 		canExpand: channels.length > size,
-		canCollapse: Math.min(channels.length, size) > FOLLOWS_LIST_STEP,
+		canCollapse: shown > FOLLOWS_LIST_STEP,
 		expandedSize: size + FOLLOWS_LIST_STEP,
-		collapsedSize: FOLLOWS_LIST_STEP,
+		collapsedSize: Math.max(Math.ceil(shown / FOLLOWS_LIST_STEP) - 1, 1) * FOLLOWS_LIST_STEP,
 	};
 }
