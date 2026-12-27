@@ -34,14 +34,16 @@ test("offers no buttons when every channel already fits", () => {
 
 test("only offers to collapse once the whole list is shown", () => {
 	const list = channels([8, live]);
-	expect(getFollowsListView(list, 20)).toMatchObject({ visible: list, canExpand: false, canCollapse: true });
+	const view = getFollowsListView(list, 20);
+	expect(view).toMatchObject({ visible: list, canExpand: false, canCollapse: true });
+	expect(getFollowsListView(list, view.collapsedSize).visible).toHaveLength(5);
 });
 
 for (const [name, list] of [
 	["offline pinned channels below live ones", channels([12, live], [3, offlinePinned])],
 	["more pinned channels than fit", channels([22, livePinned], [12, live])],
 ] as const) {
-	test(`counts pinned channels in the limit and adds new ones at the end: ${name}`, () => {
+	test(`counts pinned channels in the limit and moves by 5 at the end of the list: ${name}`, () => {
 		let view = getFollowsListView(list, START);
 		expect(view.visible).toHaveLength(5);
 		while (view.canExpand) {
@@ -51,7 +53,12 @@ for (const [name, list] of [
 			view = next;
 		}
 		expect(view.visible).toEqual(list);
-		expect(getFollowsListView(list, view.collapsedSize).visible).toHaveLength(5);
+		while (view.canCollapse) {
+			const previous = getFollowsListView(list, view.collapsedSize);
+			expect(previous.visible).toHaveLength(Math.ceil(view.visible.length / 5) * 5 - 5);
+			view = previous;
+		}
+		expect(view.visible).toHaveLength(5);
 	});
 }
 
