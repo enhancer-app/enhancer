@@ -22,3 +22,19 @@ export function parseImageSite(input: string): string | undefined {
 export function needsImageSiteConfirmation(url: URL, isTrusted: ImageSiteTrust["isTrusted"]): boolean {
 	return CONFIRMED_IMAGE_SITES.includes(url.host) && !isTrusted(url.host);
 }
+
+type LinkClick = Pick<MouseEvent, "button" | "preventDefault" | "stopPropagation">;
+
+export function createImageSiteGuard(
+	url: URL,
+	isTrusted: ImageSiteTrust["isTrusted"],
+	ask: () => void,
+): (event: LinkClick) => void {
+	return (event) => {
+		// auxclick also fires for the right button, which only opens the browser's menu.
+		if (event.button > 1 || !needsImageSiteConfirmation(url, isTrusted)) return;
+		event.preventDefault();
+		event.stopPropagation();
+		ask();
+	};
+}

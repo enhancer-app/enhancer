@@ -2,7 +2,7 @@ import { confirmImageSite } from "$shared/components/open-image-site/open-image-
 import type { Logger } from "$shared/logger/logger.ts";
 import ChatAttachmentHandler from "$shared/module/chat-attachments/chat-attachment-handler.ts";
 import type { ImageChatAttachmentConfig } from "$shared/module/chat-attachments/image-chat-attachment.config.ts";
-import { CONFIRMED_IMAGE_SITES, needsImageSiteConfirmation } from "$shared/module/chat-attachments/image-site-trust.ts";
+import { CONFIRMED_IMAGE_SITES, createImageSiteGuard } from "$shared/module/chat-attachments/image-site-trust.ts";
 import type {
 	AttachmentUrlParser,
 	BaseChatAttachmentData,
@@ -100,6 +100,8 @@ export default class ImageChatAttachmentHandler extends ChatAttachmentHandler {
 		const element = data.messageElement as HTMLLinkElement;
 		const image = new Image();
 		const imageSource = this.parseUrl(data.url).href;
+		const pageUrl = this.parsePreviewUrl(data.url);
+		this.confirmBeforeOpening(element, pageUrl);
 		image.classList.add("enhancer-chat-image");
 
 		const styleAsFakeImage = () => {
@@ -113,9 +115,7 @@ export default class ImageChatAttachmentHandler extends ChatAttachmentHandler {
 		};
 
 		const renderImage = async () => {
-			const pageUrl = this.parsePreviewUrl(data.url);
 			element.href = pageUrl.href;
-			this.confirmBeforeOpening(element, pageUrl);
 			element.classList.add("enhancer-chat-link");
 			element.replaceChildren(image);
 			image.style.objectFit = "contain";
@@ -159,17 +159,13 @@ export default class ImageChatAttachmentHandler extends ChatAttachmentHandler {
 	private confirmBeforeOpening(element: HTMLLinkElement, url: URL) {
 		if (!CONFIRMED_IMAGE_SITES.includes(url.host)) return;
 		const { isTrusted, trust } = this.config.siteTrust;
-		const onClick = (event: MouseEvent) => {
-			// auxclick also fires for the right button, which only opens the browser's menu.
-			if (event.button > 1 || !needsImageSiteConfirmation(url, isTrusted)) return;
-			event.preventDefault();
-			event.stopPropagation();
+		const guard = createImageSiteGuard(url, isTrusted, () =>
 			confirmImageSite(url, (host) => {
 				trust(host).catch((error) => this.logger.error("Failed to save the trusted image site:", error));
-			});
-		};
-		element.addEventListener("click", onClick);
-		element.addEventListener("auxclick", onClick);
+			}),
+		);
+		element.addEventListener("click", guard);
+		element.addEventListener("auxclick", guard);
 	}
 
 	private parsePreviewUrl(url: URL): URL {

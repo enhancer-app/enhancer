@@ -1,11 +1,17 @@
-import { expect, test } from "bun:test";
-import { needsImageSiteConfirmation, parseImageSite } from "$shared/module/chat-attachments/image-site-trust.ts";
+import { expect, mock, test } from "bun:test";
+import {
+	createImageSiteGuard,
+	needsImageSiteConfirmation,
+	parseImageSite,
+} from "$shared/module/chat-attachments/image-site-trust.ts";
 import { sanitizeGlobalSettings } from "$shared/settings/global-settings.constants.ts";
 import type { BaseChatAttachmentData } from "$types/shared/module/chat-attachment/chat-attachment.types.ts";
 
-Object.assign(globalThis, { __channel__: "stable", __version__: "0.0.0", __environment__: "test" });
+Object.assign(globalThis, { __channel__: "canary", __version__: "0.0.0", __environment__: "test" });
 const { default: ImageChatAttachmentHandler } =
 	await import("$shared/module/chat-attachments/image-chat-attachment-handler.ts");
+
+delete (globalThis as { __channel__?: string }).__channel__;
 
 const handler = new ImageChatAttachmentHandler({} as never, {} as never);
 const accepts = (url: string) => handler.validate({ url: new URL(url) } as BaseChatAttachmentData);
@@ -35,6 +41,42 @@ test("asks before opening a small image site until the viewer trusts it", () => 
 	expect(needsImageSiteConfirmation(page, () => false)).toBe(true);
 	expect(needsImageSiteConfirmation(page, (host) => host === "bradygoo.com")).toBe(false);
 	expect(needsImageSiteConfirmation(new URL("https://i.imgur.com/a.png"), () => false)).toBe(false);
+});
+
+test.each([
+	["left click", 0, false, true],
+	["middle click", 1, false, true],
+	["right click", 2, false, false],
+	["left click on a trusted site", 0, true, false],
+])("%s asks instead of opening the site: button %p, trusted %p, asks %p", (_name, button, trusted, asks) => {
+	const ask = mock(() => {});
+	const event = { button, preventDefault: mock(() => {}), stopPropagation: mock(() => {}) };
+
+	createImageSiteGuard(new URL("https://bradygoo.com/u/abc123.png"), () => trusted, ask)(event);
+
+	expect(ask).toHaveBeenCalledTimes(asks ? 1 : 0);
+	expect(event.preventDefault).toHaveBeenCalledTimes(asks ? 1 : 0);
+});
+
+test("guards the link before its image has loaded", async () => {
+	const originalImage = globalThis.Image;
+	globalThis.Image = class {
+		classList = { add() {} };
+		style = {};
+		addEventListener() {}
+	} as never;
+	const config = { imagesOnHover: { value: false }, siteTrust: { isTrusted: () => false, trust: async () => {} } };
+	const events: string[] = [];
+	const messageElement = { addEventListener: (type: string) => events.push(type) };
+
+	try {
+		const url = handler.parseUrl(new URL("https://bradygoo.com/u/abc123.png"));
+		await new ImageChatAttachmentHandler({} as never, config as never).handle({ url, messageElement } as never);
+	} finally {
+		globalThis.Image = originalImage;
+	}
+
+	expect(events).toEqual(["click", "auxclick"]);
 });
 
 test.each([
