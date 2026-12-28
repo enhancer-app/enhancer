@@ -148,15 +148,16 @@ export function chatImagesSettings<T, S extends PlatformSettings>(
 			title: t("settings.trustedImageSites.title"),
 			description: t("settings.trustedImageSites.description"),
 			type: "text",
-			foldLabel: (open) =>
-				open
-					? t("settings.trustedImageSites.hide")
-					: t("settings.trustedImageSites.show", { count: settingsCache.getGlobal().trustedImageSites.length }),
+			foldLabel: () =>
+				t("settings.trustedImageSites.count", { count: settingsCache.getGlobal().trustedImageSites.length }),
 			categoryId,
-			content: () =>
+			content: ({ onChange }) =>
 				h(TrustedImageSites, {
 					initialSites: settingsCache.getGlobal().trustedImageSites,
-					onChange: (sites) => settingsCache.updateGlobal({ trustedImageSites: sites }),
+					onChange: async (sites) => {
+						await settingsCache.updateGlobal({ trustedImageSites: sites });
+						onChange();
+					},
 				}),
 			dependsOn: { key: "chatImagesEnabled" },
 		},

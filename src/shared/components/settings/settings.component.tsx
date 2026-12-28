@@ -877,11 +877,18 @@ const SecondaryButton = styled(Button)`
 	}
 `;
 
-const FoldButton = styled(SecondaryButton)`
-	padding-inline-end: 10px;
-	box-shadow: inset 0 0 0 1px var(--settings-control-border);
+const FoldButton = styled.button`
+	${controlStyles}
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-width: 160px;
+	cursor: pointer;
 
 	svg {
+		width: 12px;
+		height: 12px;
+		color: var(--settings-text-muted);
 		transition: transform 0.24s ${EASE};
 	}
 
@@ -1681,6 +1688,7 @@ const Settings = <T,>({
 	} | null>(null);
 	const [refreshPending, setRefreshPending] = useState<string[]>([]);
 	const [unfoldedSettings, setUnfoldedSettings] = useState<string[]>([]);
+	const [, setContentVersion] = useState(0);
 	const [fileUploadError, setFileUploadError] = useState<string | null>(null);
 
 	const searchRef = useRef<HTMLInputElement>(null);
@@ -2118,7 +2126,7 @@ const Settings = <T,>({
 			case "text": {
 				try {
 					const Component = setting.content;
-					return <Component />;
+					return <Component onChange={() => setContentVersion((version) => version + 1)} />;
 				} catch (e) {
 					logger.error("Enhancer Error when rendering component", e);
 				}
@@ -2207,7 +2215,7 @@ const Settings = <T,>({
 					<RowControl $disabled={disabled} style={stack ? { justifyContent: "stretch" } : undefined}>
 						{foldLabel ? (
 							<FoldButton type="button" aria-expanded={unfolded} onClick={() => toggleFold(setting.id as string)}>
-								{foldLabel(unfolded)}
+								{foldLabel()}
 								{ArrowDownIcon}
 							</FoldButton>
 						) : (
