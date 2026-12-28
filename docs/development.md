@@ -240,12 +240,27 @@ rich("welcome.intro.title", { em: (text) => <em>{text}</em> });
 
 - `bun install` downloads the submodule. If `i18n/` is empty, run `git submodule update --init`.
 - Translations change in their own pull requests in `enhancer-app/i18n`. That repository copies the new `en.json` from
-  `master` every night, so new texts can be translated after they are merged here. To skip the wait, start its
-  "Sync English texts" workflow by hand.
+  `master` every night. To skip the wait, start its "Sync English texts" workflow by hand.
 - Renovate opens a pull request that moves the submodule to the newest translations. To do it by hand, run
   `git submodule update --remote i18n` and commit the `i18n` change.
 - To see a translation in the extension before it is merged, edit the file in `i18n/extension/` and build.
 - Git needs `git worktree remove --force` for a worktree with a submodule. Check for uncommitted changes first.
+
+#### Translate new texts
+
+A pull request that adds texts here gets a matching one in `enhancer-app/i18n`:
+
+1. Clone `enhancer-app/i18n` outside this repository and create a branch from its `main`.
+2. Merge the newest `master` into your extension branch, then copy its `src/shared/i18n/en.json` to
+   `extension/en.json`. The check rejects translations of keys that are not there.
+3. Add the new keys to every other file in `extension/`. Look at where each text shows, and use the words that the
+   file already uses for the same thing.
+4. Run `bun scripts/check.ts --fix`, then `bun scripts/check.ts`. It lists every missing text and plural form.
+5. Open the pull request and link the two to each other.
+
+Merge the extension pull request first. The nightly copy removes translations of keys that `master` does not have yet.
+
+#### Add a language
 
 To add a language, extend `Language` in `src/types/shared/i18n/i18n.types.ts`, `LANGUAGE_NAMES` in `languages.ts` and
 `LOADERS` in `i18n.ts`, and list it in `src/test/i18n.test.ts`. The JSON file goes to `enhancer-app/i18n`.
