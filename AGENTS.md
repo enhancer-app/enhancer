@@ -62,7 +62,9 @@ worker message to read a setting.
 **Text.** Every text that people see or a screen reader reads goes through `t()` or `rich()` from `$shared/i18n/i18n.ts`.
 `bun test` enforces it. See [Translations](docs/development.md#translations).
 
-- Add only the English text here. Other languages change in their own pull request in `enhancer-app/i18n`.
+- Add only the English text here. Translate every new text in the same task: open a second pull request in
+  `enhancer-app/i18n` with all its languages. Follow
+  [Translate new texts](docs/development.md#translate-new-texts).
 - To change the meaning or the placeholders of a text, add a new key.
 - Never call `t()` at module level, and never import `i18n.ts` in the background or the bridge.
 - Arabic is right to left. Use logical CSS properties, and `dir={textDirection()}` on the root of an overlay or menu.
