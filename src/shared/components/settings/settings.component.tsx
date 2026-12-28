@@ -877,6 +877,30 @@ const SecondaryButton = styled(Button)`
 	}
 `;
 
+const FoldButton = styled.button`
+	${controlStyles}
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-width: 160px;
+	cursor: pointer;
+
+	svg {
+		width: 12px;
+		height: 12px;
+		color: var(--settings-text-muted);
+		transition: transform 0.24s ${EASE};
+	}
+
+	&[aria-expanded="true"] svg {
+		transform: rotate(180deg);
+	}
+`;
+
+const FoldBody = styled.div`
+	padding: 2px 18px 14px;
+`;
+
 const QuietButton = styled(Button)`
 	padding: 0 10px;
 	background: transparent;
@@ -1663,6 +1687,8 @@ const Settings = <T,>({
 		value: unknown[];
 	} | null>(null);
 	const [refreshPending, setRefreshPending] = useState<string[]>([]);
+	const [unfoldedSettings, setUnfoldedSettings] = useState<string[]>([]);
+	const [, setContentVersion] = useState(0);
 	const [fileUploadError, setFileUploadError] = useState<string | null>(null);
 
 	const searchRef = useRef<HTMLInputElement>(null);
@@ -2100,7 +2126,7 @@ const Settings = <T,>({
 			case "text": {
 				try {
 					const Component = setting.content;
-					return <Component />;
+					return <Component onChange={() => setContentVersion((version) => version + 1)} />;
 				} catch (e) {
 					logger.error("Enhancer Error when rendering component", e);
 				}
@@ -2163,27 +2189,48 @@ const Settings = <T,>({
 		}
 	};
 
+	const toggleFold = (id: string) =>
+		setUnfoldedSettings((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
+
 	const renderRow = (setting: SettingDefinition<T>, child: boolean) => {
 		const disabled = isSettingDisabled(setting, settingDefinitions, settings);
 		const stack = setting.type === "array";
+		const foldLabel = setting.type === "text" ? setting.foldLabel : undefined;
+		const unfolded = unfoldedSettings.includes(setting.id as string);
 		return (
-			<Row key={`setting-${setting.id as string}`} $disabled={disabled} $child={child} $stack={stack}>
-				<RowInfo>
-					<RowTitle>
-						{setting.title}
-						{setting.requiresRefreshToDisable ? (
-							<RefreshMark title={t("panel.reload.markTooltip")} aria-label={t("panel.reload.markTooltip")}>
-								{ReloadMarkIcon}
-							</RefreshMark>
-						) : null}
-					</RowTitle>
-					<RowDescription>{setting.description}</RowDescription>
-					{setting.hint ? <RowHint>{setting.hint}</RowHint> : null}
-				</RowInfo>
-				<RowControl $disabled={disabled} style={stack ? { justifyContent: "stretch" } : undefined}>
-					{renderSettingControl(setting)}
-				</RowControl>
-			</Row>
+			<Fragment key={`setting-${setting.id as string}`}>
+				<Row $disabled={disabled} $child={child} $stack={stack}>
+					<RowInfo>
+						<RowTitle>
+							{setting.title}
+							{setting.requiresRefreshToDisable ? (
+								<RefreshMark title={t("panel.reload.markTooltip")} aria-label={t("panel.reload.markTooltip")}>
+									{ReloadMarkIcon}
+								</RefreshMark>
+							) : null}
+						</RowTitle>
+						<RowDescription>{setting.description}</RowDescription>
+						{setting.hint ? <RowHint>{setting.hint}</RowHint> : null}
+					</RowInfo>
+					<RowControl $disabled={disabled} style={stack ? { justifyContent: "stretch" } : undefined}>
+						{foldLabel ? (
+							<FoldButton type="button" aria-expanded={unfolded} onClick={() => toggleFold(setting.id as string)}>
+								{foldLabel()}
+								{ArrowDownIcon}
+							</FoldButton>
+						) : (
+							renderSettingControl(setting)
+						)}
+					</RowControl>
+				</Row>
+				{foldLabel ? (
+					<Children $open={unfolded} inert={!unfolded} aria-hidden={!unfolded}>
+						<div>
+							<FoldBody>{renderSettingControl(setting)}</FoldBody>
+						</div>
+					</Children>
+				) : null}
+			</Fragment>
 		);
 	};
 

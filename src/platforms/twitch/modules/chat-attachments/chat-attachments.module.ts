@@ -4,6 +4,7 @@ import { t } from "$shared/i18n/i18n.ts";
 import type ChatAttachmentHandler from "$shared/module/chat-attachments/chat-attachment-handler.ts";
 import ImageChatAttachmentHandler from "$shared/module/chat-attachments/image-chat-attachment-handler.ts";
 import { ImageChatAttachmentConfig } from "$shared/module/chat-attachments/image-chat-attachment.config.ts";
+import { isTrustedImageHost } from "$shared/module/chat-attachments/image-site-trust.ts";
 import TwitchModule from "$twitch/twitch.module.ts";
 import type { TwitchChatMessageEvent } from "$types/platforms/twitch/twitch.events.types.ts";
 import {
@@ -16,9 +17,16 @@ import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
 
 export default class ChatAttachmentsModule extends TwitchModule {
 	private readonly httpClient = new HttpClient();
-	private readonly imageAttachmentConfig = new ImageChatAttachmentConfig(this.settings(), this.workerService(), () => {
-		this.twitchUtils().unstuckScroll();
-	});
+	private readonly imageAttachmentConfig = new ImageChatAttachmentConfig(
+		this.settings(),
+		this.workerService(),
+		() => this.twitchUtils().unstuckScroll(),
+		{
+			isTrusted: (host) => isTrustedImageHost(host, this.globalSettings().trustedImageSites),
+			trust: (host) =>
+				this.updateGlobalSetting("trustedImageSites", [...new Set([...this.globalSettings().trustedImageSites, host])]),
+		},
+	);
 	private previousInputContent = "";
 	private lastCheckedInput = "";
 	private inputMonitoringInterval: NodeJS.Timeout | undefined;

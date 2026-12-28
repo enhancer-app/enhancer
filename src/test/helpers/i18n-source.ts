@@ -39,6 +39,7 @@ const ALLOWED_TEXT = new Set([
 	"Sullygnome",
 	"contact@enhancer.at",
 	"https://example.com/%username%",
+	"example.com",
 	"MB",
 	"CSV",
 	"TXT",

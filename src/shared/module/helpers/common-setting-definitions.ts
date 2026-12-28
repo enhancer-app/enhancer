@@ -1,10 +1,14 @@
+import { TrustedImageSites } from "$shared/components/trusted-image-sites/trusted-image-sites.component.tsx";
 import { t } from "$shared/i18n/i18n.ts";
+import type SettingsCache from "$shared/settings/settings.service.ts";
 import type {
 	PairSettingDefinition,
 	QuickAccessLink,
 	SettingDefinition,
 } from "$types/shared/components/settings.component.types.ts";
 import type { TranslationKey } from "$types/shared/i18n/i18n.types.ts";
+import type { PlatformSettings } from "$types/shared/worker/settings-worker.types.ts";
+import { h } from "preact";
 
 export const SETTING_SECTION = {
 	STREAM: "settings.section.stream",
@@ -100,7 +104,10 @@ export function channelSectionSetting<T>(categoryId: string): SettingDefinition<
 	};
 }
 
-export function chatImagesSettings<T>(categoryId: string): SettingDefinition<T>[] {
+export function chatImagesSettings<T, S extends PlatformSettings>(
+	categoryId: string,
+	settingsCache: SettingsCache<S>,
+): SettingDefinition<T>[] {
 	return [
 		{
 			id: "chatImagesEnabled",
@@ -134,6 +141,24 @@ export function chatImagesSettings<T>(categoryId: string): SettingDefinition<T>[
 			min: 1,
 			step: 1,
 			unit: "MB",
+			dependsOn: { key: "chatImagesEnabled" },
+		},
+		{
+			id: "trustedImageSites",
+			title: t("settings.trustedImageSites.title"),
+			description: t("settings.trustedImageSites.description"),
+			type: "text",
+			foldLabel: () =>
+				t("settings.trustedImageSites.count", { count: settingsCache.getGlobal().trustedImageSites.length }),
+			categoryId,
+			content: ({ onChange }) =>
+				h(TrustedImageSites, {
+					initialSites: settingsCache.getGlobal().trustedImageSites,
+					onChange: async (sites) => {
+						await settingsCache.updateGlobal({ trustedImageSites: sites });
+						onChange();
+					},
+				}),
 			dependsOn: { key: "chatImagesEnabled" },
 		},
 	];
