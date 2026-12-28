@@ -2165,7 +2165,7 @@ const Settings = <T,>({
 
 	const renderRow = (setting: SettingDefinition<T>, child: boolean) => {
 		const disabled = isSettingDisabled(setting, settingDefinitions, settings);
-		const stack = setting.type === "array";
+		const stack = setting.type === "array" || (setting.type === "text" && setting.stacked === true);
 		return (
 			<Row key={`setting-${setting.id as string}`} $disabled={disabled} $child={child} $stack={stack}>
 				<RowInfo>

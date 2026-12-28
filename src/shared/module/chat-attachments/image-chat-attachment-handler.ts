@@ -2,7 +2,7 @@ import { confirmImageSite } from "$shared/components/open-image-site/open-image-
 import type { Logger } from "$shared/logger/logger.ts";
 import ChatAttachmentHandler from "$shared/module/chat-attachments/chat-attachment-handler.ts";
 import type { ImageChatAttachmentConfig } from "$shared/module/chat-attachments/image-chat-attachment.config.ts";
-import { CONFIRMED_IMAGE_SITES, createImageSiteGuard } from "$shared/module/chat-attachments/image-site-trust.ts";
+import { createImageSiteGuard } from "$shared/module/chat-attachments/image-site-trust.ts";
 import type {
 	AttachmentUrlParser,
 	BaseChatAttachmentData,
@@ -157,7 +157,8 @@ export default class ImageChatAttachmentHandler extends ChatAttachmentHandler {
 	}
 
 	private confirmBeforeOpening(element: HTMLLinkElement, url: URL) {
-		if (!CONFIRMED_IMAGE_SITES.includes(url.host)) return;
+		// Some links open Enhancer's own preview page, which needs no question.
+		if (!ImageChatAttachmentHandler.ALLOWED_HOSTS.includes(url.host)) return;
 		const { isTrusted, trust } = this.config.siteTrust;
 		const guard = createImageSiteGuard(url, isTrusted, () =>
 			confirmImageSite(url, (host) => {

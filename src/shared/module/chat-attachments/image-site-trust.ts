@@ -1,5 +1,18 @@
-/** Small sites with uploads from anyone. Opening one shows it the viewer's IP address, so Enhancer asks first. */
-export const CONFIRMED_IMAGE_SITES: readonly string[] = ["bradygoo.com"];
+/** Trusted until the viewer removes them. A site also covers its subdomains. */
+export const DEFAULT_TRUSTED_IMAGE_SITES: readonly string[] = [
+	"imgur.com",
+	"giphy.com",
+	"tenor.com",
+	"discordapp.com",
+	"discordapp.net",
+	"catbox.moe",
+	"imageshack.com",
+	"prnt.sc",
+	"prntscr.com",
+	"nuuls.com",
+	"kappa.lol",
+	"files.igor.ovh",
+];
 
 export type ImageSiteTrust = {
 	isTrusted: (host: string) => boolean;
@@ -16,11 +29,11 @@ export function parseImageSite(input: string): string | undefined {
 	const link = /^https?:\/\//i.test(text) ? text : `https://${text}`;
 	if (!URL.canParse(link)) return undefined;
 	const { hostname } = new URL(link);
-	return /^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+$/.test(hostname) ? hostname : undefined;
+	return /^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+$/.test(hostname) ? hostname.replace(/^www\.(?=.+\.)/, "") : undefined;
 }
 
-export function needsImageSiteConfirmation(url: URL, isTrusted: ImageSiteTrust["isTrusted"]): boolean {
-	return CONFIRMED_IMAGE_SITES.includes(url.host) && !isTrusted(url.host);
+export function isTrustedImageHost(host: string, trustedSites: readonly string[]): boolean {
+	return trustedSites.some((site) => host === site || host.endsWith(`.${site}`));
 }
 
 type LinkClick = Pick<MouseEvent, "button" | "preventDefault" | "stopPropagation">;
@@ -32,7 +45,7 @@ export function createImageSiteGuard(
 ): (event: LinkClick) => void {
 	return (event) => {
 		// auxclick also fires for the right button, which only opens the browser's menu.
-		if (event.button > 1 || !needsImageSiteConfirmation(url, isTrusted)) return;
+		if (event.button > 1 || isTrusted(url.host)) return;
 		event.preventDefault();
 		event.stopPropagation();
 		ask();

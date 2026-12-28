@@ -1,7 +1,8 @@
 import { expect, mock, test } from "bun:test";
 import {
 	createImageSiteGuard,
-	needsImageSiteConfirmation,
+	DEFAULT_TRUSTED_IMAGE_SITES,
+	isTrustedImageHost,
 	parseImageSite,
 } from "$shared/module/chat-attachments/image-site-trust.ts";
 import { sanitizeGlobalSettings } from "$shared/settings/global-settings.constants.ts";
@@ -35,12 +36,21 @@ test("loads bradygoo.com images through corsgo, so the site does not see the vie
 	expect(loaded.searchParams.get("url")).toBe("https://bradygoo.com/u/abc123.png");
 });
 
-test("asks before opening a small image site until the viewer trusts it", () => {
-	const page = new URL("https://bradygoo.com/u/abc123.png");
+test("asks only about bradygoo.com until the viewer changes the trusted sites", () => {
+	const asked = ImageChatAttachmentHandler.ALLOWED_HOSTS.filter(
+		(host) => !isTrustedImageHost(host, DEFAULT_TRUSTED_IMAGE_SITES),
+	);
 
-	expect(needsImageSiteConfirmation(page, () => false)).toBe(true);
-	expect(needsImageSiteConfirmation(page, (host) => host === "bradygoo.com")).toBe(false);
-	expect(needsImageSiteConfirmation(new URL("https://i.imgur.com/a.png"), () => false)).toBe(false);
+	expect(asked).toEqual(["bradygoo.com"]);
+});
+
+test.each([
+	["imgur.com", true],
+	["i.imgur.com", true],
+	["notimgur.com", false],
+	["imgur.com.example.com", false],
+])("a trusted imgur.com covers %s: %p", (host, trusted) => {
+	expect(isTrustedImageHost(host, ["imgur.com"])).toBe(trusted);
 });
 
 test.each([
@@ -83,6 +93,7 @@ test.each([
 	["bradygoo.com", "bradygoo.com"],
 	["  BradyGoo.com/u/abc123.png ", "bradygoo.com"],
 	["https://i.example.co.uk/a?b=c", "i.example.co.uk"],
+	["www.imgur.com", "imgur.com"],
 	["localhost", undefined],
 	["192.168.0.1", undefined],
 	["ftp://example.com", undefined],

@@ -148,6 +148,7 @@ export function chatImagesSettings<T, S extends PlatformSettings>(
 			title: t("settings.trustedImageSites.title"),
 			description: t("settings.trustedImageSites.description"),
 			type: "text",
+			stacked: true,
 			categoryId,
 			content: () =>
 				h(TrustedImageSites, {

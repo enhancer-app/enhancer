@@ -1,7 +1,7 @@
 import { isChangelogId } from "$shared/changelog/changelog.utils.ts";
 import { isEnhancerApiEnvironment } from "$shared/enhancer-environment.ts";
 import { isLanguageSetting } from "$shared/i18n/languages.ts";
-import { isTrustedImageSites } from "$shared/module/chat-attachments/image-site-trust.ts";
+import { DEFAULT_TRUSTED_IMAGE_SITES, isTrustedImageSites } from "$shared/module/chat-attachments/image-site-trust.ts";
 import { isFollowsDisplayPlatform } from "$shared/utils/follows-display.utils.ts";
 import { isFollowsPlatformFilter } from "$shared/utils/follows-filter.utils.ts";
 import { FOLLOWS_LIST_STEP, isFollowsListSize } from "$shared/utils/follows-list.utils.ts";
@@ -23,7 +23,7 @@ export const GLOBAL_DEFAULT_SETTINGS: GlobalSettings = {
 	whatsNewEnabled: true,
 	lastSeenChangelogId: null,
 	onboardingNoticeSeen: false,
-	trustedImageSites: [],
+	trustedImageSites: [...DEFAULT_TRUSTED_IMAGE_SITES],
 };
 
 export function isGlobalSettingKey(key: PropertyKey): key is keyof GlobalSettings {
