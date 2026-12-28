@@ -7,7 +7,7 @@ import {
 import { sanitizeGlobalSettings } from "$shared/settings/global-settings.constants.ts";
 import type { BaseChatAttachmentData } from "$types/shared/module/chat-attachment/chat-attachment.types.ts";
 
-Object.assign(globalThis, { __channel__: "canary", __version__: "0.0.0", __environment__: "test" });
+(globalThis as { __channel__?: string }).__channel__ = "canary";
 const { default: ImageChatAttachmentHandler } =
 	await import("$shared/module/chat-attachments/image-chat-attachment-handler.ts");
 
