@@ -148,7 +148,10 @@ export function chatImagesSettings<T, S extends PlatformSettings>(
 			title: t("settings.trustedImageSites.title"),
 			description: t("settings.trustedImageSites.description"),
 			type: "text",
-			stacked: true,
+			foldLabel: (open) =>
+				open
+					? t("settings.trustedImageSites.hide")
+					: t("settings.trustedImageSites.show", { count: settingsCache.getGlobal().trustedImageSites.length }),
 			categoryId,
 			content: () =>
 				h(TrustedImageSites, {

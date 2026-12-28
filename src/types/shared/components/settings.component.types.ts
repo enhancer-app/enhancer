@@ -111,8 +111,8 @@ export type ArraySettingDefinition<T = any> = {
 export type TextSettingDefinition<T = any> = {
 	type: "text";
 	content: () => h.JSX.Element;
-	/** Puts the content under the description, at full width. */
-	stacked?: boolean;
+	/** Text of the button that unfolds the content under the row. Without it, the content sits in the row. */
+	foldLabel?: (open: boolean) => string;
 } & CommonSettingDefinition<T>;
 
 export type FileSettingDefinition<T = any> = {
