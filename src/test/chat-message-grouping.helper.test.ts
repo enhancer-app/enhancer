@@ -29,7 +29,12 @@ function showRows(rows: Element[]) {
 	Object.defineProperty(globalThis, "document", {
 		configurable: true,
 		value: {
-			head: { appendChild() {} },
+			head: {
+				textContent: "",
+				appendChild(style: HTMLStyleElement) {
+					this.textContent += style.textContent;
+				},
+			},
 			createElement: () => ({ remove() {} }),
 			querySelectorAll: () => rows,
 		},
@@ -182,6 +187,26 @@ function startGrouping(Grouping: typeof TwitchGrouping | typeof KickGrouping, ro
 	if (!handler) throw new Error("Missing chat message handler");
 	return (element: Element, message: object) => handler.callback({ element, message } as never);
 }
+
+test("Kick puts the header on its own line without revealing the message hidden by 7TV", () => {
+	startGrouping(KickGrouping, []);
+	const css = document.head.textContent;
+	const header = "div:has(> div > button[data-prevent-expand='true'])";
+
+	expect(css).not.toContain(`${header} + span`);
+	expect(css).toContain(`.enhancer-chat-group-message :is(${header}) { display: flex; }`);
+	expect(css).toContain(`.enhancer-chat-grouped :is(${header}) { display: none !important; }`);
+});
+
+test("Twitch puts native and 7TV message bodies on their own line", () => {
+	startGrouping(TwitchGrouping, []);
+	const rules = document.head.textContent?.split("}") ?? [];
+
+	for (const selector of ["[data-a-target='chat-line-message-body']", ".seventv-chat-message-body"]) {
+		const rule = rules.find((entry) => entry.includes(selector));
+		expect(rule).toContain("display: block !important");
+	}
+});
 
 test("a Twitch notice without an author breaks the group when it replaces a message", () => {
 	const rows = [createRow(), createRow(), createRow()];
