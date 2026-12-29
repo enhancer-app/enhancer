@@ -24,7 +24,7 @@ import styled, { css, keyframes } from "styled-components";
 
 const HOVER_DELAY_MS = 300;
 
-async function resolvePreviewUrl(platform: PlatformType, login: string): Promise<string | null> {
+async function requestPreviewUrl(platform: PlatformType, login: string): Promise<string | null> {
 	const response = await chrome.runtime.sendMessage({ action: "getStreamPlaybackUrl", payload: { platform, login } });
 	return typeof response?.url === "string" ? response.url : null;
 }
@@ -61,6 +61,8 @@ export function FollowsHomeTileComponent({
 	onNavigate,
 	onTogglePin,
 	onContextMenu,
+	resolvePreviewUrl = requestPreviewUrl,
+	hidePlatform = false,
 }: FollowsHomeTileProps) {
 	const [hovered, setHovered] = useState(false);
 	const [pointerInside, setPointerInside] = useState(false);
@@ -103,7 +105,7 @@ export function FollowsHomeTileComponent({
 			$stale={!!channel.stale}
 			title={channel.stale ? t("follows.tile.statusOutdated") : undefined}
 			onContextMenu={(event: MouseEvent) => {
-				if (event.shiftKey) return;
+				if (event.shiftKey || !onContextMenu) return;
 				event.preventDefault();
 				onContextMenu(event, channel);
 			}}
@@ -171,15 +173,17 @@ export function FollowsHomeTileComponent({
 					<Avatar href={url} target="_top" onClick={(event) => onNavigate(url, event)} tabIndex={-1}>
 						{channel.avatarUrl ? <img src={channel.avatarUrl} alt="" /> : <span>{channel.displayName[0]}</span>}
 					</Avatar>
-					<AvatarPlatformDot
-						$platform={channel.platform}
-						$linked={!!channel.linked}
-						$size={14}
-						$border="var(--page-background)"
-						title={channel.linked ? t("follows.link.linkedBadge") : PLATFORM_NAMES[channel.platform]}
-					>
-						{channel.linked && <LinkedPlatformIcon />}
-					</AvatarPlatformDot>
+					{!hidePlatform && (
+						<AvatarPlatformDot
+							$platform={channel.platform}
+							$linked={!!channel.linked}
+							$size={14}
+							$border="var(--page-background)"
+							title={channel.linked ? t("follows.link.linkedBadge") : PLATFORM_NAMES[channel.platform]}
+						>
+							{channel.linked && <LinkedPlatformIcon />}
+						</AvatarPlatformDot>
+					)}
 				</AvatarWrap>
 				<Text>
 					<Title>
@@ -363,7 +367,7 @@ const Text = styled.div`
 
 const Title = styled.p`
 	margin: 0;
-	color: white;
+	color: var(--tile-title, white);
 	font-size: 14px;
 	font-weight: 600;
 	line-height: 1.3;
@@ -374,7 +378,7 @@ const Name = styled.a`
 	align-items: center;
 	gap: 6px;
 	min-width: 0;
-	color: #ccc;
+	color: var(--tile-name, #ccc);
 	font-size: 13px;
 	text-decoration: none;
 
@@ -391,7 +395,7 @@ const Name = styled.a`
 
 const Category = styled.div`
 	min-width: 0;
-	color: #8a8a8a;
+	color: var(--tile-muted, #8a8a8a);
 	font-size: 13px;
 `;
 

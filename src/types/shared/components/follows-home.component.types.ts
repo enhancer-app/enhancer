@@ -1,4 +1,5 @@
 import type { SidebarChannel } from "$types/shared/components/cross-platform-follows.component.types.ts";
+import type { StreamPreviewComponentProps } from "$types/shared/components/stream-preview.component.types.ts";
 import type { PlatformType } from "$types/shared/platform.types.ts";
 import type {
 	CrossPlatformFollowsSnapshot,
@@ -18,8 +19,12 @@ export interface FollowsHomeTileProps {
 	now: number;
 	onNavigate: (url: string, event: MouseEvent) => void;
 	onTogglePin?: (channel: FollowsHomeChannel) => void;
-	onContextMenu: (event: MouseEvent, channel: FollowsHomeChannel) => void;
+	onContextMenu?: (event: MouseEvent, channel: FollowsHomeChannel) => void;
+	resolvePreviewUrl?: StreamPreviewComponentProps["resolveUrl"];
+	hidePlatform?: boolean;
 }
+
+export type FollowsHomeOfflineProps = Omit<FollowsHomeTileProps, "resolvePreviewUrl">;
 
 export type FollowsHomeMessage =
 	| { source: "enhancer-follows-home"; type: "navigate"; url: string }

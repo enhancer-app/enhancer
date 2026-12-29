@@ -19,6 +19,7 @@ import LocalWatchtimeCounterModule from "$twitch/modules/local-watchtime-counter
 import NotInterestedModule from "$twitch/modules/not-interested/not-interested.module.tsx";
 import PerformancePatchesModule from "$twitch/modules/performance-patches/performance-patches.module.ts";
 import PinStreamerModule from "$twitch/modules/pin-streamer/pin-streamer.module.tsx";
+import PinnedChannelsModule from "$twitch/modules/pinned-channels/pinned-channels.module.tsx";
 import RealVideoTimeModule from "$twitch/modules/real-video-time/real-video-time.module.tsx";
 import SettingsButtonModule from "$twitch/modules/settings-button/settings-button.module.tsx";
 import SettingsModule from "$twitch/modules/settings/settings.module.tsx";
@@ -79,6 +80,7 @@ export default class TwitchPlatform extends Platform<TwitchModule, TwitchEvents,
 			new ChatAttachmentsModule(...dependencies),
 			new ChatBadgesModule(...dependencies),
 			new PinStreamerModule(...dependencies),
+			new PinnedChannelsModule(...dependencies),
 			new ChattersModule(...dependencies),
 			new HideStoriesModule(...dependencies),
 			new NotInterestedModule(...dependencies),

@@ -2,7 +2,8 @@ import { ChannelPinsHelper } from "$shared/module/helpers/channel-pins.helper.ts
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
 import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { isMergedFollowsShownOn } from "$shared/utils/follows-display.utils.ts";
-import { SidebarChannelsQuery, UsersByIdsQuery } from "$twitch/apis/twitch-queries.ts";
+import { loadInChunks } from "$shared/utils/chunk.utils.ts";
+import { LOGINS_PER_REQUEST, SidebarChannelsQuery, UsersByIdsQuery } from "$twitch/apis/twitch-queries.ts";
 import { MissingPins } from "$twitch/modules/pin-streamer/missing-pins.ts";
 import type {
 	SidebarChannelsResponse,
@@ -17,7 +18,6 @@ import styled from "styled-components";
 import TwitchModule from "../../twitch.module.ts";
 
 const PINS_DISABLED_ATTRIBUTE = "data-enhancer-pins-disabled";
-const LOGINS_PER_REQUEST = 100;
 const CHANNEL_LINK_SELECTOR = "a.side-nav-card__link[href], a.side-nav-card[href]";
 
 export default class PinStreamerModule extends TwitchModule {
@@ -192,16 +192,12 @@ export default class PinStreamerModule extends TwitchModule {
 	}
 
 	private async loadChannels(logins: string[]): Promise<SidebarChannelUser[]> {
-		const channels: SidebarChannelUser[] = [];
-		for (let index = 0; index < logins.length; index += LOGINS_PER_REQUEST) {
-			const response = await this.twitchApi().gql<SidebarChannelsResponse>(SidebarChannelsQuery, {
-				logins: logins.slice(index, index + LOGINS_PER_REQUEST),
-			});
-			const users = response.data?.users;
-			if (!users) throw new Error("Invalid response");
-			for (const user of users) if (user) channels.push(user);
-		}
-		return channels;
+		const users = await loadInChunks(logins, LOGINS_PER_REQUEST, async (chunk) => {
+			const response = await this.twitchApi().gql<SidebarChannelsResponse>(SidebarChannelsQuery, { logins: chunk });
+			if (!response.data?.users) throw new Error("Invalid response");
+			return response.data.users;
+		});
+		return users.filter((user) => user !== null);
 	}
 
 	private async resetListOrderAndUpdate(delayMs = 5) {

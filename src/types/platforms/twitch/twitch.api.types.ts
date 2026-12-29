@@ -63,6 +63,25 @@ export type SidebarChannelsResponse = {
 	users: (SidebarChannelUser | null)[] | null;
 };
 
+export type PinnedChannelUser = {
+	login: string;
+	displayName: string;
+	profileImageURL: string | null;
+	self: { follower: { followedAt: string } | null } | null;
+	stream: {
+		title: string | null;
+		viewersCount: number;
+		createdAt: string;
+		previewImageURL: string | null;
+		game: { displayName: string } | null;
+	} | null;
+	lastBroadcast: { startedAt: string | null } | null;
+};
+
+export type PinnedChannelsResponse = {
+	users: (PinnedChannelUser | null)[] | null;
+};
+
 export type AddRecommendationFeedbackResponse = {
 	addRecommendationFeedback: { recommendationFeedback: { id: string } | null } | null;
 };

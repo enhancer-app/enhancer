@@ -33,6 +33,9 @@ export const UsersByIdsQuery = `query EnhancerUsersByIds($ids: [ID!]) {
     }
 }`;
 
+// Twitch rejects more logins in one request.
+export const LOGINS_PER_REQUEST = 100;
+
 export const SidebarChannelsQuery = `query EnhancerSidebarChannels($logins: [String!]) {
     users(logins: $logins) {
         __typename
@@ -58,6 +61,35 @@ export const SidebarChannelsQuery = `query EnhancerSidebarChannels($logins: [Str
                 name
                 displayName
             }
+        }
+    }
+}`;
+
+export const PinnedChannelsQuery = `query EnhancerPinnedChannels($logins: [String!]) {
+    users(logins: $logins) {
+        id
+        login
+        displayName
+        profileImageURL(width: 70)
+        self {
+            follower {
+                followedAt
+            }
+        }
+        stream {
+            id
+            title
+            viewersCount
+            createdAt
+            previewImageURL(width: 440, height: 248)
+            game {
+                id
+                displayName
+            }
+        }
+        lastBroadcast {
+            id
+            startedAt
         }
     }
 }`;

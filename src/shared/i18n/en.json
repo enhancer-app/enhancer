@@ -366,6 +366,7 @@
 	"follows.pin.unpinChannel": "Unpin channel",
 	"follows.pin.pinStreamer": "Pin streamer",
 	"follows.pin.unpinStreamer": "Unpin streamer",
+	"follows.pinnedRow.title": "Pinned channels",
 	"follows.list.showMore": "Show more",
 	"follows.list.showLess": "Show less",
 	"follows.menu.linkWithPlatform": "Link with {platform} channel…",
