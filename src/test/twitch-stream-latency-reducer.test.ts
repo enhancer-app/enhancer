@@ -117,7 +117,7 @@ async function openPlayer(url: string) {
 			{ get: () => settings } as never,
 			{} as never,
 			{} as never,
-			{ send } as never,
+			{ isConnected: true, send } as never,
 			{} as never,
 			new TwitchUtils(new ReactUtils()),
 			{} as never,

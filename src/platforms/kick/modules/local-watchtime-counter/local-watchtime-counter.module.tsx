@@ -23,6 +23,7 @@ export default class LocalWatchtimeCounterModule extends KickModule {
 			clearInterval(this.watchingCheckerInterval);
 		}
 		this.watchingCheckerInterval = setInterval(async () => {
+			if (!this.workerService().isConnected) return;
 			const channelName = this.kickUtils().getChannelInfo()?.slug.toLowerCase();
 			if (!channelName) return;
 			const video = document.querySelector<HTMLVideoElement>("video");

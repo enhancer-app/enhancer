@@ -112,7 +112,7 @@ export default class ChannelSectionModule extends TwitchModule {
 	private async updateWatchtime() {
 		if (this.updateNames()) return;
 		const login = this.currentLogin.value;
-		if (login.length < 1) return;
+		if (login.length < 1 || !this.workerService().isConnected) return;
 		const now = Date.now();
 		if (login === this.watchtimeLogin && now - this.watchtimeFetchedAt < ChannelSectionModule.WATCHTIME_REFRESH_MS) {
 			return;

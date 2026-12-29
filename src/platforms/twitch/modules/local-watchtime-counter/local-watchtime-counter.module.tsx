@@ -23,6 +23,7 @@ export default class LocalWatchtimeCounterModule extends TwitchModule {
 			clearInterval(this.watchingCheckerInterval);
 		}
 		this.watchingCheckerInterval = setInterval(async () => {
+			if (!this.workerService().isConnected) return;
 			const mediaPlayerComponent = this.twitchUtils().getMediaPlayerComponent();
 			if (!mediaPlayerComponent?.mediaPlayerInstance) return;
 			const mediaPlayerInstance = mediaPlayerComponent.mediaPlayerInstance;

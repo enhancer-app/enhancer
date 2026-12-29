@@ -155,6 +155,7 @@ export default class ChannelSectionModule extends KickModule {
 	}
 
 	private async updateWatchtime(panel: KickChannelPanel) {
+		if (!this.workerService().isConnected) return;
 		try {
 			const watchtime = await this.workerService().send("getWatchtime", {
 				platform: "kick",

@@ -123,6 +123,7 @@ async function setup() {
 	]);
 	const pins: string[] = [];
 	const worker = {
+		isConnected: true,
 		onBroadcast() {},
 		async send(action: string, payload: { channel: string; login: string }) {
 			if (action === "getWatchtime") return { time: times.get(payload.channel) };
