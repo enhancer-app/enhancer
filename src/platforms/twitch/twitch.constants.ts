@@ -44,4 +44,5 @@ export const TWITCH_DEFAULT_SETTINGS: TwitchSettings = {
 	performancePatchesEnabled: false,
 	hideStories: false,
 	sidebarNotInterestedEnabled: true,
+	followingHoverPreviewEnabled: false,
 };

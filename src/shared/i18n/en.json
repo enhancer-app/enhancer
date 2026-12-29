@@ -155,6 +155,8 @@
 	"settings.followsHome.title": "Followed streams home page",
 	"settings.followsHome.description": "Replaces the Twitch and Kick home pages with the live streams you follow.",
 	"settings.followsHome.hint": "Hover a stream to watch a muted preview.",
+	"settings.followingHoverPreview.title": "Stream previews on the Following page",
+	"settings.followingHoverPreview.description": "Hover a live thumbnail on Twitch's Following page to watch a muted preview.",
 	"settings.quickAccessLinks.title": "Quick access links",
 	"settings.quickAccessLinks.description": "Links shown in the channel section.",
 	"settings.quickAccessLinks.hint": "Use %username% in a link to insert the streamer's name.",
