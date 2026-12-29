@@ -29,10 +29,15 @@ export default class LocalWatchtimeCounterModule extends KickModule {
 			if (!video) return;
 			if (!this.kickUtils().isLiveVideo(video)) return;
 			if (video.paused) return;
-			await this.workerService().send("addWatchtime", {
-				platform: "kick",
-				channel: channelName,
-			});
+			await this.addWatchtime(channelName);
 		}, 5000);
+	}
+
+	private async addWatchtime(channel: string): Promise<void> {
+		try {
+			await this.workerService().send("addWatchtime", { platform: "kick", channel });
+		} catch (error) {
+			if (this.workerService().isConnected) this.logger.error("Failed to add watch time:", error);
+		}
 	}
 }

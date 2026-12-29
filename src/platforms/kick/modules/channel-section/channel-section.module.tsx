@@ -162,7 +162,7 @@ export default class ChannelSectionModule extends KickModule {
 			});
 			panel.watchTime.value = watchtime?.time ?? 0;
 		} catch (error) {
-			this.logger.error("Failed to fetch watch time:", error);
+			if (this.workerService().isConnected) this.logger.error("Failed to fetch watch time:", error);
 		}
 	}
 }

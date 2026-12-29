@@ -46,7 +46,7 @@ export class FollowsSyncHelper {
 	}
 
 	private async tick(): Promise<void> {
-		if (this.running) return;
+		if (this.running || !this.workerService.isConnected) return;
 		this.running = true;
 		try {
 			await this.options.beforeSync?.();

@@ -31,12 +31,17 @@ export default class LocalWatchtimeCounterModule extends TwitchModule {
 			if (!this.isLive()) return;
 			if (mediaPlayerInstance && !mediaPlayerInstance.core.paused) {
 				this.logger.debug(`Adding watchtime for ${channelName}`);
-				await this.workerService().send("addWatchtime", {
-					platform: "twitch",
-					channel: channelName,
-				});
+				await this.addWatchtime(channelName);
 			}
 		}, 5000);
+	}
+
+	private async addWatchtime(channel: string): Promise<void> {
+		try {
+			await this.workerService().send("addWatchtime", { platform: "twitch", channel });
+		} catch (error) {
+			if (this.workerService().isConnected) this.logger.error("Failed to add watch time:", error);
+		}
 	}
 
 	private isLive(): boolean {

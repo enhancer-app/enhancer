@@ -122,7 +122,7 @@ export default class ChannelSectionModule extends TwitchModule {
 		try {
 			this.watchtimeCounter.value = await this.getWatchTime(login);
 		} catch (error) {
-			this.logger.error("Failed to fetch watch time:", error);
+			if (this.workerService().isConnected) this.logger.error("Failed to fetch watch time:", error);
 		}
 	}
 
