@@ -157,6 +157,7 @@
 	"settings.followsHome.hint": "Hover a stream to watch a muted preview.",
 	"settings.followingHoverPreview.title": "Stream previews on the Following page",
 	"settings.followingHoverPreview.description": "Hover a live thumbnail on Twitch's Following page to watch a muted preview.",
+	"settings.followingHoverPreview.hint": "If Twitch already plays its own previews, Enhancer leaves them alone.",
 	"settings.quickAccessLinks.title": "Quick access links",
 	"settings.quickAccessLinks.description": "Links shown in the channel section.",
 	"settings.quickAccessLinks.hint": "Use %username% in a link to insert the streamer's name.",

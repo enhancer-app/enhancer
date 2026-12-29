@@ -128,6 +128,13 @@ export default class TwitchUtils {
 		)?.memoizedProps.stream;
 	}
 
+	/** Twitch has a preview of its own behind an experiment. It starts 250 ms after the pointer enters a thumbnail. */
+	isPlayingOwnPreview(thumbnail: Element) {
+		return !!this.reactUtils.findReactParents(this.reactUtils.getReactInstance(thumbnail.querySelector("img")), (n) =>
+			[n, n.alternate].some((fiber) => fiber?.memoizedProps?.phase === "previewing"),
+		);
+	}
+
 	refetchSidebarSections() {
 		this.reactUtils
 			.findReactParents<never, SidebarSectionsContext>(

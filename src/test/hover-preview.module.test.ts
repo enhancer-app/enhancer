@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
 import * as preact from "preact";
 
 (globalThis as { __channel__?: string }).__channel__ = "canary";
+const { default: ReactUtils } = await import("$shared/utils/react.utils.ts");
+const { default: TwitchUtils } = await import("$twitch/twitch.utils.ts");
 const { default: HoverPreviewModule } = await import("$twitch/modules/hover-preview/hover-preview.module.tsx");
 delete (globalThis as { __channel__?: string }).__channel__;
 
@@ -42,7 +44,8 @@ class FakeElement {
 class Thumbnail extends FakeElement {
 	readonly image = new FakeElement();
 	blurred = false;
-	nativeVideo = false;
+	twitchVideo = false;
+	readonly twitchTile = { memoizedProps: { phase: "idle" }, alternate: null as object | null };
 
 	constructor(
 		public href: string,
@@ -59,7 +62,8 @@ class Thumbnail extends FakeElement {
 
 	querySelector(selector: string) {
 		if (selector === ".tw-aspect") return this.image;
-		return (selector.startsWith("video") ? this.nativeVideo : this.live) ? this : null;
+		if (selector === "img") return { __reactFiber$test: { memoizedProps: {}, return: this.twitchTile } };
+		return (selector.startsWith("video") ? this.twitchVideo : this.live) ? this : null;
 	}
 
 	getAttribute() {
@@ -89,7 +93,8 @@ function setup(pathname = "/directory/following") {
 
 	const unused = {} as never;
 	const cache = { get: () => settings } as never;
-	const module = new HoverPreviewModule(unused, unused, cache, unused, unused, unused, unused, unused, unused);
+	const twitchUtils = new TwitchUtils(new ReactUtils());
+	const module = new HoverPreviewModule(unused, unused, cache, unused, unused, unused, unused, twitchUtils, unused);
 	const [update, refreshSettings] = module.config.appliers.map(({ callback }) => callback as () => void);
 	update();
 	return {
@@ -135,11 +140,25 @@ test("plays one stream at a time and stops when the pointer leaves", () => {
 	expect(playing()).toEqual([]);
 });
 
-test("leaves videos, blurred thumbnails and Twitch's own previews alone", () => {
+test("leaves videos and blurred thumbnails alone", () => {
 	const { hover, playing } = setup();
 	const blurred = Object.assign(new Thumbnail("/posty"), { blurred: true });
-	const native = Object.assign(new Thumbnail("/posty"), { nativeVideo: true });
-	for (const thumbnail of [new Thumbnail("/videos/123", false), new Thumbnail("/videos/123"), blurred, native]) {
+	for (const thumbnail of [new Thumbnail("/videos/123", false), new Thumbnail("/videos/123"), blurred]) {
+		hover(thumbnail);
+		expect(playing()).toEqual([]);
+	}
+});
+
+test("never starts while Twitch plays its own preview", () => {
+	const states: ((thumbnail: Thumbnail) => void)[] = [
+		({ twitchTile }) => (twitchTile.memoizedProps.phase = "previewing"),
+		({ twitchTile }) => (twitchTile.alternate = { memoizedProps: { phase: "previewing" } }),
+		(thumbnail) => (thumbnail.twitchVideo = true),
+	];
+	for (const setState of states) {
+		const { hover, playing } = setup();
+		const thumbnail = new Thumbnail("/posty");
+		setState(thumbnail);
 		hover(thumbnail);
 		expect(playing()).toEqual([]);
 	}
@@ -149,7 +168,7 @@ test("stops when Twitch changes the tile below a resting pointer", () => {
 	const changes: ((thumbnail: Thumbnail) => void)[] = [
 		(thumbnail) => thumbnail.remove(),
 		(thumbnail) => (thumbnail.href = "/other"),
-		(thumbnail) => (thumbnail.nativeVideo = true),
+		(thumbnail) => (thumbnail.twitchVideo = true),
 	];
 	for (const change of changes) {
 		const { hover, update, playing } = setup();

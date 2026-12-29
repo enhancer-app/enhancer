@@ -284,6 +284,7 @@ export default class SettingsModule extends TwitchModule {
 				id: "followingHoverPreviewEnabled",
 				title: t("settings.followingHoverPreview.title"),
 				description: t("settings.followingHoverPreview.description"),
+				hint: t("settings.followingHoverPreview.hint"),
 				type: "toggle",
 				categoryId: CATEGORY.FOLLOWS,
 				tags: ["Hover preview", "Live thumbnails", "Video preview"],

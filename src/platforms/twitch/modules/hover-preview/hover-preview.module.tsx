@@ -10,6 +10,7 @@ const THUMBNAIL_SELECTOR = 'a[data-a-target="preview-card-image-link"]';
 const LIVE_BADGE_SELECTOR = ".tw-channel-status-text-indicator";
 // Twitch blurs thumbnails with sexual themes. A preview would show what the blur hides.
 const BLURRED_SELECTOR = ".blurred-preview-card-image";
+// Longer than the 250 ms of Twitch, so that its own preview goes first.
 const HOVER_DELAY_MS = 300;
 
 export default class HoverPreviewModule extends TwitchModule {
@@ -103,7 +104,7 @@ export default class HoverPreviewModule extends TwitchModule {
 		host.remove();
 	}
 
-	// Twitch can remove the tile below a resting pointer, reuse it, or start a preview of its own.
+	// Twitch can remove or reuse the tile below a resting pointer.
 	private isPreviewCurrent(): boolean {
 		const { hovered, preview } = this;
 		return !!hovered && !!preview?.host.isConnected && this.readLiveLogin(hovered) === preview.login;
@@ -111,8 +112,16 @@ export default class HoverPreviewModule extends TwitchModule {
 
 	private readLiveLogin(thumbnail: Element): string | null {
 		if (!thumbnail.querySelector(LIVE_BADGE_SELECTOR) || thumbnail.closest(BLURRED_SELECTOR)) return null;
-		if (thumbnail.querySelector(`video:not(#${this.getId()} video)`)) return null;
+		if (this.hasTwitchPreview(thumbnail)) return null;
 		return getLoginFromHref(thumbnail.getAttribute("href"));
+	}
+
+	private hasTwitchPreview(thumbnail: Element): boolean {
+		// The video check still works when Twitch renames its internal state.
+		return (
+			this.twitchUtils().isPlayingOwnPreview(thumbnail) ||
+			!!thumbnail.querySelector(`video:not(#${this.getId()} video)`)
+		);
 	}
 
 	private readonly resolveUrl = async (platform: PlatformType, login: string): Promise<string | null> =>
