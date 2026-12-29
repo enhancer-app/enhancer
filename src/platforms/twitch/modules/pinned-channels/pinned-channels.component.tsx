@@ -99,12 +99,28 @@ export function PinnedChannelsComponent({
 	);
 }
 
+// The sizes are those of Twitch's own tiles, which stand right above and below this row.
 const Row = styled.section`
 	--tile-title: var(--color-text-base);
 	--tile-name: var(--color-text-alt-2);
 	--tile-muted: var(--color-text-alt-2);
 	--tile-subtle: var(--color-text-alt-2);
 	--tile-hover: var(--color-background-interactable-hover);
+	--tile-gap: 8px;
+	--tile-radius: 0;
+	--tile-shade: none;
+	--tile-live-top: 10px;
+	--tile-live-padding: 1px 5px;
+	--tile-live-weight: 600;
+	--tile-live-spacing: normal;
+	--tile-stat-size: 14px;
+	--tile-stat-numbers: normal;
+	--tile-stat-padding: 0 4px;
+	--tile-stat-radius: 2px;
+	--tile-stat-background: rgba(0, 0, 0, 0.6);
+	--tile-text-size: 14px;
+	--tile-text-gap: 0;
+	--tile-title-height: 1.4;
 	display: flex;
 	flex-direction: column;
 	gap: 20px;
