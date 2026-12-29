@@ -10,6 +10,7 @@ import { rich, t, textDirection } from "$shared/i18n/i18n.ts";
 import { searchLinkCandidates } from "$shared/utils/follows-links.utils.ts";
 import type {
 	ChannelContextMenuProps,
+	ChannelMenuProps,
 	LinkChannelDialogProps,
 	SidebarChannel,
 } from "$types/shared/components/cross-platform-follows.component.types.ts";
@@ -55,19 +56,7 @@ function useDismiss(ref: { current: HTMLElement | null }, onClose: () => void, a
 	}, [onClose]);
 }
 
-export function ChannelContextMenu({
-	channel,
-	anchor,
-	x,
-	y,
-	host,
-	pinsEnabled,
-	onTogglePin,
-	onLink,
-	onPrefer,
-	onUnlink,
-	onClose,
-}: ChannelContextMenuProps) {
+export function ChannelMenu({ title, anchor, x, y, host, onClose, children }: ChannelMenuProps) {
 	const menuRef = useRef<HTMLDivElement>(null);
 	useDismiss(menuRef, onClose, anchor);
 
@@ -78,11 +67,6 @@ export function ChannelContextMenu({
 		menu.style.top = `${Math.min(y, window.innerHeight - menu.offsetHeight - VIEWPORT_MARGIN)}px`;
 		menu.focus();
 	}, [x, y]);
-
-	const run = (action: () => void) => {
-		onClose();
-		action();
-	};
 
 	const moveFocus = (event: KeyboardEvent) => {
 		if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -98,11 +82,35 @@ export function ChannelContextMenu({
 			dir={textDirection()}
 			role="menu"
 			tabIndex={-1}
-			aria-label={channel.displayName}
+			aria-label={title}
 			$theme={host}
 			onKeyDown={moveFocus}
 		>
-			<MenuTitle dir="auto">{channel.displayName}</MenuTitle>
+			<MenuTitle dir="auto">{title}</MenuTitle>
+			{children}
+		</Menu>,
+		document.body,
+	);
+}
+
+export function ChannelContextMenu({
+	channel,
+	host,
+	pinsEnabled,
+	onTogglePin,
+	onLink,
+	onPrefer,
+	onUnlink,
+	onClose,
+	...position
+}: ChannelContextMenuProps) {
+	const run = (action: () => void) => {
+		onClose();
+		action();
+	};
+
+	return (
+		<ChannelMenu {...position} title={channel.displayName} host={host} onClose={onClose}>
 			{pinsEnabled && (
 				<MenuItem type="button" role="menuitem" $theme={host} onClick={() => run(() => onTogglePin(channel))}>
 					{channel.pinned ? t("follows.pin.unpinChannel") : t("follows.pin.pinChannel")}
@@ -138,8 +146,7 @@ export function ChannelContextMenu({
 					{t("follows.menu.linkWithPlatform", { platform: PLATFORM_NAMES[otherPlatform(channel.platform)] })}
 				</MenuItem>
 			)}
-		</Menu>,
-		document.body,
+		</ChannelMenu>
 	);
 }
 
@@ -303,7 +310,7 @@ const MenuSeparator = styled.hr`
 	border-top: 1px solid rgba(255, 255, 255, 0.08);
 `;
 
-const MenuItem = styled.button<ThemeProps>`
+export const MenuItem = styled.button<ThemeProps>`
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
