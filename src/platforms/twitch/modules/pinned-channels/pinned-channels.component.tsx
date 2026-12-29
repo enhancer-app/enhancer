@@ -124,9 +124,10 @@ const Heading = styled.h3`
 	line-height: 1.1;
 `;
 
+// Twitch counts the 10px gap as part of its 300px columns.
 const LiveGrid = styled.div`
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
 	gap: 20px 10px;
 `;
 
