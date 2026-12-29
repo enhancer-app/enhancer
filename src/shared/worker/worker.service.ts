@@ -29,7 +29,7 @@ export default class WorkerService {
 		this.setupBroadcastListener();
 	}
 
-	/** Stays false after the extension was reloaded. Check it before sending on a timer. */
+	/** Stays false after the extension was reloaded. From then on, every message fails without reaching the bridge. */
 	get isConnected(): boolean {
 		return this.connected;
 	}
@@ -142,6 +142,7 @@ export default class WorkerService {
 		action: T,
 		...args: WorkerApiActions[T]["payload"] extends never ? [] : [WorkerApiActions[T]["payload"]]
 	): Promise<WorkerApiActions[T]["response"] | null> {
+		if (!this.connected) throw new Error(CONTEXT_LOST_ERROR);
 		return new Promise((resolve, reject) => {
 			const messageId = crypto.randomUUID();
 			const timeout = window.setTimeout(() => {

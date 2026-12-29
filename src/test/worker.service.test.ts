@@ -58,8 +58,18 @@ test("stops the ping without an error once the extension was reloaded", async ()
 
 	expect(actions).toEqual(["ping", "ping"]);
 	expect(service.isConnected).toBe(false);
-	expect(service.send("getGlobalSettings", {})).rejects.toThrow("Extension context invalidated");
 	expect(console.error).not.toHaveBeenCalled();
+	service.stop();
+});
+
+test("sends nothing to the bridge anymore once the extension was reloaded", async () => {
+	reply = () => ({ error: "Extension context invalidated." });
+	const service = await startService();
+	expect(actions).toEqual(["ping"]);
+
+	await expect(service.send("getGlobalSettings", {})).rejects.toThrow("Extension context invalidated");
+
+	expect(actions).toEqual(["ping"]);
 	service.stop();
 });
 
@@ -67,7 +77,7 @@ test("still reports other worker errors and keeps the connection", async () => {
 	reply = (action) => (action === "ping" ? { data: { instanceId: "a" } } : { error: "Database is broken" });
 	const service = await startService();
 
-	expect(service.send("getGlobalSettings", {})).rejects.toThrow("Database is broken");
+	await expect(service.send("getGlobalSettings", {})).rejects.toThrow("Database is broken");
 	jest.advanceTimersByTime(5000);
 
 	expect(actions).toEqual(["ping", "getGlobalSettings", "ping"]);
