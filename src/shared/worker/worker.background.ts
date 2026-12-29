@@ -52,6 +52,7 @@ export default class WorkerBackground {
 		this.sharedDatabase,
 		this.watchtimeDatabase,
 		this.credentialVault,
+		this.settingsDatabase,
 	);
 	private readonly enhancerAccountDatabase = new EnhancerAccountDatabase();
 	private readonly enhancerAccountService = new EnhancerAccountService(

@@ -15,7 +15,7 @@ afterEach(() => {
 	(globalThis as { chrome?: unknown }).chrome = originalChrome;
 });
 
-function setup(pins: string[] = []) {
+function setup(pins: string[] = [], pinnedStreamersEnabled = true) {
 	const checkedAt = Date.now() - 6 * HOUR;
 	let record: CrossPlatformFollowsRecord = {
 		platform: "twitch",
@@ -74,6 +74,7 @@ function setup(pins: string[] = []) {
 		database as never,
 		{ getPlatformWatchtime: async () => [] } as never,
 		{ hasCredential: async () => false } as never,
+		{ getGlobalSettings: async () => ({ pinnedStreamersEnabled }) } as never,
 	);
 	const settle = async () => {
 		await Promise.all(refresher["inFlight"].values());
@@ -223,13 +224,31 @@ test("drops a Twitch channel the user does not follow as soon as it is unpinned"
 	expect(channels.map((channel) => channel.login).sort()).toEqual(["now_live", "old_live"]);
 });
 
-test("refreshes after a new pin only when the user does not follow the channel", async () => {
-	const { refresher, settle } = setup(["pinned_only", "now_live"]);
+function recordRequests(): string[][] {
 	const requests: string[][] = [];
 	globalThis.fetch = (async (_url: string, init: { body: string }) => {
 		requests.push(JSON.parse(init.body).variables.logins);
 		return Response.json({ data: { users: TWITCH_USERS } });
 	}) as unknown as typeof fetch;
+	return requests;
+}
+
+test("asks Twitch only for followed channels while pinning is turned off", async () => {
+	const { refresher, settle } = setup(["pinned_only"], false);
+	const requests = recordRequests();
+
+	await refresher.refreshNewPin("twitch", "pinned_only");
+	await settle();
+	expect(requests).toEqual([]);
+
+	await refresher.refreshIfStale("twitch");
+	await settle();
+	expect(requests).toEqual([["old_live", "now_live"]]);
+});
+
+test("refreshes after a new pin only when the user does not follow the channel", async () => {
+	const { refresher, settle } = setup(["pinned_only", "now_live"]);
+	const requests = recordRequests();
 
 	await refresher.refreshNewPin("twitch", "now_live");
 	await refresher.refreshNewPin("kick", "pinned_only");

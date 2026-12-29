@@ -41,12 +41,15 @@ function setup(channels: unknown[] = []) {
 		getPins: async () => [],
 		deleteStatus: async (platform: string, login: string) => void deletedStatuses.push(`${platform}:${login}`),
 	};
-	const settingsDatabase = { getGlobalSettings: async () => ({ crossPlatformFollowsSyncEnabled: true }) };
+	const settingsDatabase = {
+		getGlobalSettings: async () => ({ crossPlatformFollowsSyncEnabled: true, pinnedStreamersEnabled: true }),
+	};
 	const refresher = new CrossPlatformFollowsRefresher(
 		logger,
 		database as never,
 		{ getPlatformWatchtime: async () => [] } as never,
 		{ hasCredential: async () => false } as never,
+		settingsDatabase as never,
 	);
 	(refresher as any).startRefresh = () => {};
 	return {

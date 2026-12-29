@@ -7,6 +7,7 @@ import {
 	fetchTwitchStatuses,
 } from "$shared/worker/cross-platform-follows/cross-platform-follows.fetchers.ts";
 import type { WatchtimeDatabase } from "$shared/worker/watchtime/watchtime.database.ts";
+import type { SettingsDatabase } from "$shared/worker/settings/settings.database.ts";
 import { isStatusRefreshDue } from "$shared/utils/follows-freshness.utils.ts";
 import type { PlatformType } from "$types/shared/platform.types.ts";
 import type {
@@ -32,6 +33,7 @@ export class CrossPlatformFollowsRefresher {
 		private readonly database: SharedDatabase,
 		private readonly watchtimeDatabase: WatchtimeDatabase,
 		private readonly vault: CredentialVault,
+		private readonly settingsDatabase: SettingsDatabase,
 	) {}
 
 	async snapshot(platform: PlatformType): Promise<CrossPlatformFollowsSnapshot> {
@@ -141,7 +143,7 @@ export class CrossPlatformFollowsRefresher {
 	}
 
 	async refreshNewPin(platform: PlatformType, login: string): Promise<void> {
-		if (platform !== "twitch") return;
+		if (!(await this.shouldTrackPins(platform))) return;
 		const record = await this.database.getFollows(platform);
 		if (!record || record.channels.some((channel) => channel.login === login)) return;
 		await this.refreshNow(platform);
@@ -201,8 +203,12 @@ export class CrossPlatformFollowsRefresher {
 		this.logger.info(`Synced ${result.channels.length} Kick follows`);
 	}
 
+	private async shouldTrackPins(platform: PlatformType): Promise<boolean> {
+		return platform === "twitch" && (await this.settingsDatabase.getGlobalSettings()).pinnedStreamersEnabled;
+	}
+
 	private async getTrackedChannels(platform: PlatformType, follows: FollowedChannel[]): Promise<FollowedChannel[]> {
-		if (platform !== "twitch") return follows;
+		if (!(await this.shouldTrackPins(platform))) return follows;
 		const followed = new Set(follows.map((channel) => channel.login));
 		const pins = await this.database.getPins(platform);
 		const missing = pins.filter((pin) => !followed.has(pin.login));
