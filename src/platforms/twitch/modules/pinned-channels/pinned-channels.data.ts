@@ -1,5 +1,5 @@
 import { compareFollowedChannels } from "$shared/components/cross-platform-follows/platform.shared.tsx";
-import { formatLocale } from "$shared/i18n/i18n.ts";
+import { getLanguage } from "$shared/i18n/i18n.ts";
 import { createSidebarChannel } from "$shared/utils/sidebar-channel.utils.ts";
 import type { PinnedChannelUser } from "$types/platforms/twitch/twitch.api.types.ts";
 import type { FollowsHomeChannel } from "$types/shared/components/follows-home.component.types.ts";
@@ -10,7 +10,7 @@ function parseTime(value: string | null | undefined): number | null {
 
 /** Shortens like Twitch, which depends on the language: "1.8K" in English, "1.764" in German. */
 export function formatViewerCount(viewers: number): string {
-	return viewers.toLocaleString(formatLocale(), {
+	return viewers.toLocaleString(getLanguage(), {
 		notation: "compact",
 		maximumFractionDigits: 1,
 		useGrouping: true,
