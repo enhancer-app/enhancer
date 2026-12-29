@@ -15,7 +15,7 @@ afterEach(() => {
 	(globalThis as { chrome?: unknown }).chrome = originalChrome;
 });
 
-function setup() {
+function setup(pins: string[] = []) {
 	const checkedAt = Date.now() - 6 * HOUR;
 	let record: CrossPlatformFollowsRecord = {
 		platform: "twitch",
@@ -57,7 +57,7 @@ function setup() {
 			writes.replaceStatuses++;
 			statuses = next;
 		},
-		getPins: async () => [],
+		getPins: async () => pins.map((login) => ({ login })),
 	};
 	const broadcasts: CrossPlatformFollowsSnapshot[] = [];
 	(globalThis as { chrome?: unknown }).chrome = {
@@ -182,4 +182,61 @@ test("keeps writing refresh results started after the follows were cleared", asy
 
 	expect(writes).toEqual({ putFollows: 1, replaceStatuses: 1 });
 	expect(getRecord().statusCheckedAt).toBeGreaterThan(checkedAt);
+});
+
+const PINNED_USER = {
+	login: "pinned_only",
+	displayName: "Pinned Only",
+	profileImageURL: null,
+	stream: null,
+	lastBroadcast: null,
+};
+
+test("lists pinned Twitch channels the user does not follow, even when they are offline", async () => {
+	const { refresher, settle, broadcasts, getRecord } = setup(["pinned_only", "now_live"]);
+	respondWithTwitch([...TWITCH_USERS, PINNED_USER]);
+
+	await refresher.refreshIfStale("twitch");
+	await settle();
+
+	const channels = broadcasts.at(-1)?.channels ?? [];
+	expect(channels.find((channel) => channel.login === "pinned_only")).toMatchObject({
+		displayName: "Pinned Only",
+		live: false,
+		pinned: true,
+		pinnedOnly: true,
+	});
+	expect(channels.find((channel) => channel.login === "now_live")?.pinnedOnly).toBeUndefined();
+	expect(getRecord().channels.map((channel) => channel.login)).toEqual(["old_live", "now_live"]);
+});
+
+test("drops a Twitch channel the user does not follow as soon as it is unpinned", async () => {
+	const pins = ["pinned_only"];
+	const { refresher, settle } = setup(pins);
+	respondWithTwitch([...TWITCH_USERS, PINNED_USER]);
+	await refresher.refreshIfStale("twitch");
+	await settle();
+
+	pins.length = 0;
+
+	const { channels } = await refresher.snapshot("twitch");
+	expect(channels.map((channel) => channel.login).sort()).toEqual(["now_live", "old_live"]);
+});
+
+test("refreshes after a new pin only when the user does not follow the channel", async () => {
+	const { refresher, settle } = setup(["pinned_only", "now_live"]);
+	const requests: string[][] = [];
+	globalThis.fetch = (async (_url: string, init: { body: string }) => {
+		requests.push(JSON.parse(init.body).variables.logins);
+		return Response.json({ data: { users: TWITCH_USERS } });
+	}) as unknown as typeof fetch;
+
+	await refresher.refreshNewPin("twitch", "now_live");
+	await refresher.refreshNewPin("kick", "pinned_only");
+	await settle();
+	expect(requests).toEqual([]);
+
+	await refresher.refreshNewPin("twitch", "pinned_only");
+	await settle();
+	expect(requests).toEqual([["old_live", "now_live", "pinned_only"]]);
 });

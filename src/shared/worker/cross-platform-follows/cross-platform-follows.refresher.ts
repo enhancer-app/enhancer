@@ -72,12 +72,14 @@ export class CrossPlatformFollowsRefresher {
 			});
 		}
 		for (const status of statusByLogin.values()) {
-			if (!status.live) continue;
+			// Kick reports live channels before they reach the stored follows. Twitch only has extra statuses for pins.
+			const pinnedOnly = platform === "twitch";
+			if (pinnedOnly ? !pinned.has(status.login) : !status.live) continue;
 			channels.push({
 				login: status.login,
 				displayName: status.displayName ?? status.login,
 				avatarUrl: status.avatarUrl,
-				live: true,
+				live: status.live,
 				viewers: status.viewers,
 				title: status.title,
 				category: status.category,
@@ -86,6 +88,7 @@ export class CrossPlatformFollowsRefresher {
 				lastLiveAt: status.lastLiveAt,
 				checked: true,
 				pinned: pinned.has(status.login),
+				pinnedOnly,
 				...watchFields(status.login),
 			});
 		}
@@ -135,6 +138,13 @@ export class CrossPlatformFollowsRefresher {
 	async refreshNow(platform: PlatformType): Promise<void> {
 		await this.inFlight.get(platform);
 		this.startRefresh(platform);
+	}
+
+	async refreshNewPin(platform: PlatformType, login: string): Promise<void> {
+		if (platform !== "twitch") return;
+		const record = await this.database.getFollows(platform);
+		if (!record || record.channels.some((channel) => channel.login === login)) return;
+		await this.refreshNow(platform);
 	}
 
 	private startRefresh(platform: PlatformType): void {
@@ -191,6 +201,14 @@ export class CrossPlatformFollowsRefresher {
 		this.logger.info(`Synced ${result.channels.length} Kick follows`);
 	}
 
+	private async getTrackedChannels(platform: PlatformType, follows: FollowedChannel[]): Promise<FollowedChannel[]> {
+		if (platform !== "twitch") return follows;
+		const followed = new Set(follows.map((channel) => channel.login));
+		const pins = await this.database.getPins(platform);
+		const missing = pins.filter((pin) => !followed.has(pin.login));
+		return [...follows, ...missing.map(({ login }) => ({ login, displayName: login, avatarUrl: null }))];
+	}
+
 	private async refresh(platform: PlatformType): Promise<void> {
 		const generation = this.generation(platform);
 		if (platform === "kick" && (await this.isKickFollowsSyncDue(await this.database.getFollows(platform)))) {
@@ -199,10 +217,9 @@ export class CrossPlatformFollowsRefresher {
 		const record = await this.database.getFollows(platform);
 		if (!record) return;
 
+		const tracked = await this.getTrackedChannels(platform, record.channels);
 		const result =
-			platform === "kick"
-				? await fetchKickStatuses(this.vault, record.channels)
-				: await fetchTwitchStatuses(record.channels);
+			platform === "kick" ? await fetchKickStatuses(this.vault, tracked) : await fetchTwitchStatuses(tracked);
 		const now = Date.now();
 
 		if (!result.ok) {
@@ -214,7 +231,7 @@ export class CrossPlatformFollowsRefresher {
 		const previous = new Map(
 			(await this.database.getStatuses(platform)).map((status) => [status.login, status] as const),
 		);
-		const followed = new Set(record.channels.map((channel) => channel.login));
+		const followed = new Set(tracked.map((channel) => channel.login));
 		const next = new Map<string, ChannelStatusRecord>();
 
 		for (const update of result.statuses) {

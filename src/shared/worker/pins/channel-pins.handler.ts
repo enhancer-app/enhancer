@@ -60,6 +60,7 @@ export class SetChannelPinnedHandler extends MessageHandler {
 		await this.database.setPins(payload.platform, [login], payload.pinned === true);
 		await broadcastChannelPins(this.database, payload.platform);
 		await this.refresher.broadcast(payload.platform);
+		if (payload.pinned === true) await this.refresher.refreshNewPin(payload.platform, login);
 		return { success: true };
 	}
 }

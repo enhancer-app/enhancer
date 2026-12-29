@@ -33,6 +33,35 @@ export const UsersByIdsQuery = `query EnhancerUsersByIds($ids: [ID!]) {
     }
 }`;
 
+export const SidebarChannelsQuery = `query EnhancerSidebarChannels($logins: [String!]) {
+    users(logins: $logins) {
+        __typename
+        id
+        login
+        displayName
+        profileImageURL(width: 70)
+        primaryColorHex
+        broadcastSettings {
+            __typename
+            id
+            title
+        }
+        stream {
+            __typename
+            id
+            type
+            viewersCount
+            game {
+                __typename
+                id
+                slug
+                name
+                displayName
+            }
+        }
+    }
+}`;
+
 export const VideoCreatedAtQuery = `query GetVideoCreatedAt($id: ID!) {
     video(id: $id) {
         createdAt

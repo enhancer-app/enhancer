@@ -169,6 +169,7 @@ export function CrossPlatformFollowsComponent({
 			[sourceSnapshot, sourceStatus],
 		] as const) {
 			for (const channel of snapshot?.channels ?? []) {
+				if (channel.pinnedOnly && !pinsEnabled) continue;
 				list.push({
 					...channel,
 					pinned: pinsEnabled && channel.pinned,

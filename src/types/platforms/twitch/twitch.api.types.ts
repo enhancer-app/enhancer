@@ -1,3 +1,5 @@
+import type { FollowedSectionStream, FollowedSectionUser } from "$types/platforms/twitch/twitch.utils.types.ts";
+
 export type GQLResponse<T> = {
 	data: T;
 };
@@ -51,6 +53,14 @@ export type VideoCreatedAtResponse = {
 
 export type UsersByIdsResponse = {
 	users: ({ id: string; login: string } | null)[] | null;
+};
+
+export type SidebarChannelUser = FollowedSectionUser & {
+	stream: Omit<FollowedSectionStream, "broadcaster" | "hasHypeTrain" | "costreamDetails"> | null;
+};
+
+export type SidebarChannelsResponse = {
+	users: (SidebarChannelUser | null)[] | null;
 };
 
 export type AddRecommendationFeedbackResponse = {

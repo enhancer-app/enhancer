@@ -209,6 +209,7 @@ export function FollowsHomeComponent() {
 			if (!snapshot) continue;
 			const stale = getFollowsStatusState(snapshot, now) !== "fresh";
 			for (const channel of snapshot.channels) {
+				if (channel.pinnedOnly && !pinsEnabled) continue;
 				const pinned = pinsEnabled && channel.pinned;
 				all.push({ ...channel, pinned, platform, checkedAt: snapshot.checkedAt, stale });
 			}
