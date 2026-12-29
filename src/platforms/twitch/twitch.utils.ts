@@ -20,6 +20,8 @@ import type {
 	PersistentPlayerComponent,
 	RootComponent,
 	ScrollableChatComponent,
+	SidebarRecommendationComponent,
+	SidebarSectionsContext,
 	StreamInfoTwitchStreamData,
 	TwitchChatCommand,
 	VideoInfoComponent,
@@ -116,6 +118,24 @@ export default class TwitchUtils {
 			(n) => !!n?.stateNode?.props?.section,
 			100,
 		)?.stateNode;
+	}
+
+	getSidebarRecommendation(link: Element) {
+		return this.reactUtils.findReactParents<never, SidebarRecommendationComponent>(
+			this.reactUtils.getReactInstance(link),
+			(n) => n.memoizedProps["data-test-selector"] === "recommended-channel" && !!n.memoizedProps.stream.user.id,
+			30,
+		)?.memoizedProps.stream;
+	}
+
+	refetchSidebarSections() {
+		this.reactUtils
+			.findReactParents<never, SidebarSectionsContext>(
+				this.reactUtils.getReactInstance(document.querySelector("#side-nav .side-nav-section")),
+				(n) => typeof n.memoizedProps.value.refetchSections === "function",
+				50,
+			)
+			?.memoizedProps.value.refetchSections();
 	}
 
 	getPersistentPlayer() {

@@ -13,7 +13,6 @@ export default class ChatMessageGroupingModule extends KickModule {
 	private static readonly SELECTORS: ChatMessageGroupingSelectors = {
 		header: [ChatMessageGroupingModule.HEADER_SELECTOR],
 		separator: [`${ChatMessageGroupingModule.HEADER_SELECTOR} > div + span`],
-		body: [`${ChatMessageGroupingModule.HEADER_SELECTOR} + span`],
 		line: ["div[style*='padding-block']"],
 	};
 

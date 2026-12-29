@@ -335,6 +335,22 @@ export type ApolloClient = {
 		variables?: Record<string, any>;
 		fetchPolicy?: ApolloClientFetchPolicy;
 	}) => Promise<Record<string, any>>;
+	mutate: (params: {
+		mutation: ReturnType<typeof gql>;
+		variables?: Record<string, any>;
+	}) => Promise<Record<string, any>>;
+};
+
+export type SidebarRecommendationComponent = {
+	"data-test-selector"?: string;
+	stream: {
+		modelTrackingID: string | null;
+		user: { id: string; login: string; displayName: string | null };
+	};
+};
+
+export type SidebarSectionsContext = {
+	value: { refetchSections: () => void };
 };
 
 interface StreamInfoGame {

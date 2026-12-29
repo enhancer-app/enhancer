@@ -5,6 +5,7 @@ import type {
 	FollowsPlatformFilter,
 	FollowsSortOrder,
 } from "$types/shared/worker/cross-platform-follows-worker.types.ts";
+import type { ComponentChildren } from "preact";
 
 export type CrossPlatformFollowsComponentProps = {
 	hostPlatform: PlatformType;
@@ -32,6 +33,13 @@ export type LinkedChannels = {
 };
 
 export type ChannelMenuState = { channel: SidebarChannel; anchor: Element; x: number; y: number };
+
+export type ChannelMenuProps = Omit<ChannelMenuState, "channel"> & {
+	title: string;
+	host: PlatformType;
+	onClose: () => void;
+	children: ComponentChildren;
+};
 
 export type ChannelContextMenuProps = ChannelMenuState & {
 	host: PlatformType;

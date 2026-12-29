@@ -61,11 +61,15 @@ export class ChatMessageGroupingHelper {
 		const { header, separator, body, line } = this.selectors;
 		const message = `.${ChatMessageGroupingHelper.MESSAGE_CLASS}`;
 		const grouped = `.${ChatMessageGroupingHelper.GROUPED_CLASS}`;
+		// Kick has one inline-flex header. Give it its own line so 7TV can keep the original message hidden.
+		const layout = body
+			? `${message} :is(${body.join(", ")}) { display: block !important; }`
+			: `${message} :is(${header.join(", ")}) { display: flex; }`;
 		const style = document.createElement("style");
 		style.id = "enhancer-chat-message-grouping";
 		style.textContent = `
 			${message} :is(${separator.join(", ")}) { display: none !important; }
-			${message} :is(${body.join(", ")}) { display: block !important; }
+			${layout}
 			${grouped} :is(${header.join(", ")}) { display: none !important; }
 			${grouped}:is(${line.join(", ")}), ${grouped} :is(${line.join(", ")}) { padding-top: 0 !important; }
 		`;

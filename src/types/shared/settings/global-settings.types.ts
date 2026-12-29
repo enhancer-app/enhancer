@@ -21,6 +21,7 @@ export type GlobalSettings = {
 	whatsNewEnabled: boolean;
 	lastSeenChangelogId: string | null;
 	onboardingNoticeSeen: boolean;
+	trustedImageSites: string[];
 };
 
 export type GlobalSettingsEvents = {

@@ -12,13 +12,15 @@ of these are true for its last commit:
 - [ ] Every setup in `docs/testing.md` for the affected platform is PASS or BLOCKED with a reason.
 - [ ] Before and after screenshots are visible in the description, and the difference is obvious at a glance.
 - [ ] The performance check shows no `regression`, and its table is in the description.
+- [ ] Every new text is translated in a linked pull request in `enhancer-app/i18n`.
 - [ ] CI is green, tidy says `✅ Ready to merge`, and no review thread is open.
 
 Read `AGENTS.md` and `docs/testing.md` first. They hold the project rules.
 
 Taking a request includes permission to push the branch, open the pull request, upload its screenshots to a secret gist,
-embed them in the description, and answer and resolve tidy's threads. It does not include merging. When the user wants
-to see the change first, or says there should be no pull request yet, stop after step 5 and show them the result.
+embed them in the description, open the matching pull request with translations, and answer and resolve tidy's threads.
+It does not include merging. When the user wants to see the change first, or says there should be no pull request yet,
+stop after step 5 and show them the result.
 
 The steps name no specific tools. Use what you have for worktrees, sessions and the browser, and load the skill of your
 browser tool if there is one.
@@ -115,6 +117,8 @@ Pause your own builds and other browsers while it measures.
    - What you did not test.
    - The line with your model, as `AGENTS.md` describes.
 4. Open the pull request into `master`. Without write access, push to a fork.
+5. When the change adds texts, open the matching pull request in `enhancer-app/i18n`. Follow
+   [Translate new texts](../../../docs/development.md#translate-new-texts).
 
 ## 7. Work through tidy's review
 
@@ -141,6 +145,7 @@ with new screenshots. If tidy repeats a point you already answered, or stops rev
 Write a short report in the user's language:
 
 - the link, and whether the pull request is ready
+- the link to the translations, and that they are merged after the extension pull request
 - what changed for people who use Enhancer
 - the performance result in one line
 - what tidy found and what you did about it

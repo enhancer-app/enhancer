@@ -131,6 +131,16 @@ export default class SettingsModule extends TwitchModule {
 				categoryId: CATEGORY.GENERAL,
 				section: t(SETTING_SECTION.SIDEBAR),
 			},
+			{
+				id: "sidebarNotInterestedEnabled",
+				title: t("settings.sidebarNotInterested.title"),
+				description: t("settings.sidebarNotInterested.description"),
+				hint: t("settings.sidebarNotInterested.hint"),
+				type: "toggle",
+				categoryId: CATEGORY.GENERAL,
+				section: t(SETTING_SECTION.SIDEBAR),
+				tags: ["Hide recommended channels", "Right-click menu"],
+			},
 			channelSectionSetting(CATEGORY.GENERAL),
 			{
 				id: "xayoWatchtimeEnabled",
@@ -154,7 +164,7 @@ export default class SettingsModule extends TwitchModule {
 				options: watchtimePeriodOptions(),
 			},
 			performancePatchesSetting(CATEGORY.EXPERIMENTAL, t("settings.performancePatches.twitchDescription")),
-			...chatImagesSettings(CATEGORY.CHAT),
+			...chatImagesSettings(CATEGORY.CHAT, this.settingsCache()),
 			chatMessageGroupingSetting(CATEGORY.CHAT),
 			{
 				id: "chatJoinLeaveEnabled",

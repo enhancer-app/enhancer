@@ -110,7 +110,10 @@ export type ArraySettingDefinition<T = any> = {
 
 export type TextSettingDefinition<T = any> = {
 	type: "text";
-	content: () => h.JSX.Element;
+	/** Call `onChange` when the content changes something `foldLabel` shows. */
+	content: (props: { onChange: () => void }) => h.JSX.Element;
+	/** Text of the button that unfolds the content under the row. Without it, the content sits in the row. */
+	foldLabel?: () => string;
 } & CommonSettingDefinition<T>;
 
 export type FileSettingDefinition<T = any> = {
