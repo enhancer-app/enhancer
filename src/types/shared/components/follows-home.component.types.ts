@@ -22,9 +22,10 @@ export interface FollowsHomeTileProps {
 	onContextMenu?: (event: MouseEvent, channel: FollowsHomeChannel) => void;
 	resolvePreviewUrl?: StreamPreviewComponentProps["resolveUrl"];
 	hidePlatform?: boolean;
+	formatViewerCount?: (viewers: number) => string;
 }
 
-export type FollowsHomeOfflineProps = Omit<FollowsHomeTileProps, "resolvePreviewUrl">;
+export type FollowsHomeOfflineProps = Omit<FollowsHomeTileProps, "resolvePreviewUrl" | "formatViewerCount">;
 
 export type FollowsHomeMessage =
 	| { source: "enhancer-follows-home"; type: "navigate"; url: string }

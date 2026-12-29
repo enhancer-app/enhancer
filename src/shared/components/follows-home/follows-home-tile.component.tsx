@@ -63,6 +63,7 @@ export function FollowsHomeTileComponent({
 	onContextMenu,
 	resolvePreviewUrl = requestPreviewUrl,
 	hidePlatform = false,
+	formatViewerCount = formatViewers,
 }: FollowsHomeTileProps) {
 	const [hovered, setHovered] = useState(false);
 	const [pointerInside, setPointerInside] = useState(false);
@@ -164,7 +165,7 @@ export function FollowsHomeTileComponent({
 					</PinButton>
 				)}
 				<Stat $side="start">
-					{t("follows.status.viewers", { count: channel.viewers, viewers: formatViewers(channel.viewers) })}
+					{t("follows.status.viewers", { count: channel.viewers, viewers: formatViewerCount(channel.viewers) })}
 				</Stat>
 				{channel.startedAt && <Stat $side="end">{formatUptime(channel.startedAt, now)}</Stat>}
 			</Media>

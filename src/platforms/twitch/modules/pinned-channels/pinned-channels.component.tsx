@@ -3,6 +3,7 @@ import { FollowsHomeTileComponent } from "$shared/components/follows-home/follow
 import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { ACCENT } from "$shared/theme/accent.ts";
 import type { ChannelPinsHelper } from "$shared/module/helpers/channel-pins.helper.ts";
+import { formatViewerCount } from "$twitch/modules/pinned-channels/pinned-channels.data.ts";
 import type {
 	FollowsHomeChannel,
 	FollowsHomeTileProps,
@@ -81,6 +82,7 @@ export function PinnedChannelsComponent({
 							key={channel.login}
 							channel={channel}
 							resolvePreviewUrl={resolvePreviewUrl}
+							formatViewerCount={formatViewerCount}
 							{...shared}
 						/>
 					))}

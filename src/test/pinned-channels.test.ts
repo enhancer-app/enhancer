@@ -1,10 +1,12 @@
 import { afterEach, expect, jest, spyOn, test } from "bun:test";
 import * as preact from "preact";
+import * as i18n from "$shared/i18n/i18n.ts";
 import { loadInChunks } from "$shared/utils/chunk.utils.ts";
 import type { PinnedChannelUser } from "$types/platforms/twitch/twitch.api.types.ts";
 
 (globalThis as { __channel__?: string }).__channel__ = "canary";
-const { getUnfollowedChannels } = await import("$twitch/modules/pinned-channels/pinned-channels.data.ts");
+const { formatViewerCount, getUnfollowedChannels } =
+	await import("$twitch/modules/pinned-channels/pinned-channels.data.ts");
 const { default: PinnedChannelsModule } = await import("$twitch/modules/pinned-channels/pinned-channels.module.tsx");
 delete (globalThis as { __channel__?: string }).__channel__;
 
@@ -59,6 +61,16 @@ test("lists only pinned channels the user does not follow, live ones with most v
 		pinned: true,
 		checkedAt: 1234,
 	});
+});
+
+test("shortens viewer counts the way Twitch does in each language", () => {
+	const format = (locale: string) => {
+		spyOn(i18n, "formatLocale").mockReturnValue(locale);
+		return [23, 1764, 38104, 1_250_000].map(formatViewerCount);
+	};
+
+	expect(format("de-DE")).toEqual(["23", "1.764", "38.104", "1,3\u00a0Mio."]);
+	expect(format("en-US")).toEqual(["23", "1.8K", "38.1K", "1.3M"]);
 });
 
 test("loads long lists in chunks and keeps the order", async () => {
