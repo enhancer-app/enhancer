@@ -12,7 +12,8 @@ import gql from "graphql-tag";
 import { render } from "preact";
 
 const OVERVIEW_PATH = /^\/directory\/following\/?$/;
-const CONTENT_SELECTOR = "#following-page-main-content > div";
+// Twitch replaces the whole page with its error box when it cannot load the channels.
+const CONTENT_SELECTOR = "#following-page-main-content > div:not(.core-error)";
 const LIVE_HEADER_SELECTOR = 'header [data-a-target="live-channels-header"]';
 
 export default class PinnedChannelsModule extends TwitchModule {
