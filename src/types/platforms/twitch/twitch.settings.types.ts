@@ -44,6 +44,7 @@ export type TwitchSettings = {
 	chattersEnabled: boolean;
 	performancePatchesEnabled: boolean;
 	hideStories: boolean;
+	sidebarNotInterestedEnabled: boolean;
 };
 
 export type TwitchSettingsEvents = {

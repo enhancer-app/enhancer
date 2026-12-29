@@ -16,6 +16,7 @@ import SidebarChannelHoverModule from "$twitch/modules/cross-platform-follows/si
 import EmoteBarModule from "$twitch/modules/emote-bar/emote-bar.module.tsx";
 import FollowsHomeModule from "$twitch/modules/follows-home/follows-home.module.ts";
 import LocalWatchtimeCounterModule from "$twitch/modules/local-watchtime-counter/local-watchtime-counter.module.tsx";
+import NotInterestedModule from "$twitch/modules/not-interested/not-interested.module.tsx";
 import PerformancePatchesModule from "$twitch/modules/performance-patches/performance-patches.module.ts";
 import PinStreamerModule from "$twitch/modules/pin-streamer/pin-streamer.module.tsx";
 import RealVideoTimeModule from "$twitch/modules/real-video-time/real-video-time.module.tsx";
@@ -80,6 +81,7 @@ export default class TwitchPlatform extends Platform<TwitchModule, TwitchEvents,
 			new PinStreamerModule(...dependencies),
 			new ChattersModule(...dependencies),
 			new HideStoriesModule(...dependencies),
+			new NotInterestedModule(...dependencies),
 			new WatchTimeModule(...dependencies),
 			new ChatMessagePopupModule(...dependencies),
 			new RealVideoTimeModule(...dependencies),
