@@ -45,10 +45,11 @@ export class ChannelDismissal {
 	}
 
 	private async undo(channel: RecommendedChannel, feedback: Promise<string | null>): Promise<void> {
+		const session = this.session;
 		const id = await feedback;
 		if (!id) return;
 		const removed = await this.dependencies.remove(id).catch(() => false);
-		if (!removed) this.dependencies.notify({ kind: "undoFailed", channel });
+		if (!removed && session === this.session) this.dependencies.notify({ kind: "undoFailed", channel });
 	}
 
 	private scheduleRefresh(): void {

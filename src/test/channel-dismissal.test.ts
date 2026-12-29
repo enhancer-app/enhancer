@@ -107,4 +107,12 @@ test("does nothing more after the feature is turned off", async () => {
 	failing.dismissal.stop();
 	await done;
 	expect(failing.shown.map(({ kind }) => kind)).toEqual(["hidden"]);
+
+	const undoing = setup({ remove: async () => false });
+	await undoing.dismissal.dismiss(channel("posty"));
+	undoing.shown[0].onUndo?.();
+	undoing.dismissal.stop();
+	await flush();
+	expect(undoing.removed).toEqual(["feedback"]);
+	expect(undoing.shown.map(({ kind }) => kind)).toEqual(["hidden"]);
 });

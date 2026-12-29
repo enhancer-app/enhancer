@@ -57,6 +57,7 @@ const slideIn = keyframes`
 const Toast = styled.div`
 	position: fixed;
 	bottom: 16px;
+	/* Next to the sidebar, which Twitch keeps on the left. On the right it would cover the chat input. */
 	left: 16px;
 	z-index: 10000;
 	display: flex;
