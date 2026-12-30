@@ -6,6 +6,7 @@ const DISCORD_HEADINGS = {
 	"Minor Changes": "New",
 	"Patch Changes": "Fixes and improvements",
 };
+const CREDIT_PATTERN = / \((?=\[#\d+\]|by \[@)(?:\[#\d+\]\([^)\s]+\))? ?(?:by \[@.+?\]\([^)\s]+\))?\)$/;
 
 const isChangesetFile = (path) => /^\.changeset\/[^/]+\.md$/.test(path) && path !== ".changeset/README.md";
 
@@ -44,12 +45,43 @@ const renderChangesets = (changesets) =>
 		.filter(Boolean)
 		.join("\n\n");
 
-const toDiscord = (section) =>
-	section
-		.replace(/^### (.+)$/gm, (_, heading) => `**${DISCORD_HEADINGS[heading] ?? heading}**`)
-		.replace(/\]\((https?:\/\/[^)\s]+)\)/g, "](<$1>)")
-		.replace(/\n{3,}/g, "\n\n")
-		.trim();
+const parseGroups = (section) => {
+	const groups = [];
+	for (const line of section.split("\n")) {
+		const heading = line.match(/^### (.+)$/)?.[1];
+		const entries = groups.at(-1)?.entries;
+		if (heading) groups.push({ heading, entries: [] });
+		else if (line.startsWith("- ")) entries?.push(line.replace(CREDIT_PATTERN, ""));
+		else if (line.trim() && entries?.length) entries.push(`${entries.pop()}\n${line}`);
+	}
+	return groups;
+};
+
+const countEntries = (groups) => groups.reduce((count, { entries }) => count + entries.length, 0);
+
+const renderGroups = (groups, total) => {
+	const text = groups
+		.filter(({ entries }) => entries.length)
+		.map(({ heading, entries }) => `**${DISCORD_HEADINGS[heading] ?? heading}**\n\n${entries.join("\n")}`)
+		.join("\n\n")
+		.replace(/\]\((https?:\/\/[^)\s]+)\)/g, "](<$1>)");
+	const hidden = total - countEntries(groups);
+	return hidden ? `${text}\n- ...and ${hidden} more`.trim() : text;
+};
+
+// Drops whole entries from the end, because a message cut inside a link embeds a wrong page.
+const toDiscord = (section, { maxLength = Infinity, maxFixes = Infinity } = {}) => {
+	const groups = parseGroups(section);
+	const total = countEntries(groups);
+	const fixes = groups.find(({ heading }) => heading === "Patch Changes");
+	if (fixes) fixes.entries = fixes.entries.slice(0, maxFixes);
+	let text = renderGroups(groups, total);
+	while (text.length > maxLength && countEntries(groups)) {
+		groups.findLast(({ entries }) => entries.length).entries.pop();
+		text = renderGroups(groups, total);
+	}
+	return text;
+};
 
 module.exports = {
 	isChangesetFile,

@@ -20,6 +20,8 @@ Group consecutive chat messages from the same user.
 - Write one short sentence for users, in English, in the imperative mood. Prefix it with `Twitch:` or `Kick:`
   when it applies to only one platform.
 - A changeset added in a later PR can credit the original one: start the text with a `pr: 123` line.
+- When you change something that is not on `stable` yet, edit its changeset instead of adding a second line, and add
+  an empty changeset for CI. Otherwise the changelog describes steps that stable users never saw.
 - The stable release bot runs `changeset version` on the changes ticked in the `release(stable)` PR. It bumps
   `package.json` to the highest level, writes the section in `CHANGELOG.md` and deletes the used changesets.
 
