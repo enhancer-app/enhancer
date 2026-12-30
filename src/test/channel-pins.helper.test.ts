@@ -25,3 +25,9 @@ test("takes a pin back when it was not saved", async () => {
 		expect(shown).toEqual([["streamer"], []]);
 	}
 });
+
+test("shows the saved state when a pin and a quick unpin both fail", async () => {
+	const { helper } = setup(async () => null);
+	await Promise.all([helper.setPinned("streamer", true), helper.setPinned("streamer", false)]);
+	expect(helper.isPinned("streamer")).toBe(false);
+});

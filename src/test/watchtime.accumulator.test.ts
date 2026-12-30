@@ -29,8 +29,8 @@ function setup() {
 	const database = new WatchtimeDatabase();
 	const accumulator = new WatchtimeAccumulator(database);
 	accumulator.initialize();
-	const tick = async () => {
-		now += 5000;
+	const tick = async (elapsed = 5000) => {
+		now += elapsed;
 		await update();
 	};
 	const time = async (platform: "twitch" | "kick", login: string) =>
@@ -92,6 +92,16 @@ test("a batch that was saved without an answer does not count again after an out
 
 	idb.unavailable.clear();
 	await tick();
+
+	expect(await time("twitch", "streamer")).toBe(10);
+});
+
+test("counts both batches when the clock did not move between them", async () => {
+	const { accumulator, tick, time } = setup();
+	accumulator.watchChannel("twitch", "streamer");
+	await tick();
+	accumulator.watchChannel("twitch", "streamer");
+	await tick(0);
 
 	expect(await time("twitch", "streamer")).toBe(10);
 });

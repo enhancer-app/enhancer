@@ -10,6 +10,7 @@ export class WatchtimeAccumulator {
 	private watchedChannels = new Set<string>();
 	private unsavedSeconds = new Map<string, number>();
 	private batch: WatchtimeBatch | null = null;
+	private lastBatchAt = 0;
 	private saving = false;
 	private updateInterval: ReturnType<typeof setInterval> | null = null;
 
@@ -69,6 +70,7 @@ export class WatchtimeAccumulator {
 		});
 		this.unsavedSeconds.clear();
 		this.logger.debug(`Adding watchtime for: ${entries.map((entry) => entry.username).join(", ")}`);
-		return { at: Date.now(), entries };
+		this.lastBatchAt = Math.max(Date.now(), this.lastBatchAt + 1);
+		return { at: this.lastBatchAt, entries };
 	}
 }

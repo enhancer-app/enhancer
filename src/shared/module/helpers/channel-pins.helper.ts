@@ -7,6 +7,7 @@ export class ChannelPinsHelper {
 	readonly pins = signal<ReadonlySet<string>>(new Set());
 	private readonly listeners = new Set<(pins: ReadonlySet<string>) => void>();
 	private loaded: Promise<void> | null = null;
+	private saved: ReadonlySet<string> = new Set();
 
 	constructor(
 		private readonly platform: PlatformType,
@@ -38,7 +39,7 @@ export class ChannelPinsHelper {
 		const saved = await this.workerService
 			.send("setChannelPinned", { platform: this.platform, login: normalized, pinned })
 			.catch(() => null);
-		if (!saved) this.show(normalized, !pinned);
+		if (!saved) this.show(normalized, this.saved.has(normalized));
 	}
 
 	onChange(listener: (pins: ReadonlySet<string>) => void): void {
@@ -54,7 +55,8 @@ export class ChannelPinsHelper {
 
 	private apply(payload: ChannelPinsPayload): void {
 		if (payload.platform !== this.platform) return;
-		this.update(new Set(payload.logins.map((login) => login.toLowerCase())));
+		this.saved = new Set(payload.logins.map((login) => login.toLowerCase()));
+		this.update(this.saved);
 	}
 
 	private update(next: ReadonlySet<string>): void {
