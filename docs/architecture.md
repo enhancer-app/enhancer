@@ -122,6 +122,11 @@ Background data lives in IndexedDB, with one database per area. Each one extends
 `src/shared/worker/database/database.ts`, which opens it, upgrades it and wraps transactions. Settings are also kept in
 `chrome.storage.local`, so they survive when IndexedDB is not available.
 
+`LocalBackup` in `src/shared/worker/local-backup/` keeps the last two copies of watch time, pins and channel links in
+`chrome.storage.local`. When the browser deleted a database, it is filled from the newest valid copy in the same
+transaction that creates it, so nothing can write to it before. A new method that changes this data must call
+`notifyChange()`, or its change is copied only after the next start of the background.
+
 `WatchtimeAccumulator` collects the watched channels and writes five seconds of watch time for each of them every five
 seconds.
 

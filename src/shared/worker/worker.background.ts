@@ -15,6 +15,7 @@ import { EnhancerProfileService } from "$shared/worker/enhancer-account/enhancer
 import { AggregateSnapshotDatabase } from "$shared/worker/enhancer-api/aggregate-snapshot.database.ts";
 import { EnhancerApiService } from "$shared/worker/enhancer-api/enhancer-api.service.ts";
 import { HandlerRegistry } from "$shared/worker/handler.registry.ts";
+import { LocalBackup } from "$shared/worker/local-backup/local-backup.ts";
 import { openWelcomeOnFirstInstall } from "$shared/worker/onboarding/onboarding.ts";
 import { WELCOME_PAGE_PATH } from "$shared/worker/onboarding/open-welcome-page.handler.ts";
 import { SettingsDatabase } from "$shared/worker/settings/settings.database.ts";
@@ -45,6 +46,7 @@ export default class WorkerBackground {
 		this.aggregateSnapshotDatabase,
 	);
 	private readonly sharedDatabase = new SharedDatabase();
+	private readonly localBackup = new LocalBackup(this.watchtimeDatabase, this.sharedDatabase);
 	private readonly credentialDatabase = new CredentialDatabase();
 	private readonly credentialVault = new CredentialVault(this.credentialDatabase);
 	private readonly crossPlatformFollowsRefresher = new CrossPlatformFollowsRefresher(
@@ -127,6 +129,7 @@ export default class WorkerBackground {
 		this.logger.info("Background worker started");
 
 		await this.processQueuedMessages();
+		this.localBackup.start();
 	}
 
 	async handleInstalled(reason: string): Promise<void> {

@@ -7,7 +7,7 @@ import type { WatchtimeChannel, WatchtimeRecord } from "$types/shared/worker/wor
 export class WatchtimeDatabase extends Database {
 	protected readonly dbName = "enhancer_watchtime";
 	protected readonly dbVersion = 4;
-	private readonly storeName = "watchtime";
+	readonly storeName = "watchtime";
 
 	private readonly migrator = new WatchtimeDatabaseMigrator(this.storeName, this.logger);
 
@@ -45,7 +45,10 @@ export class WatchtimeDatabase extends Database {
 					store.put(watchtime);
 				};
 			}
-			tx.oncomplete = () => resolve();
+			tx.oncomplete = () => {
+				this.notifyChange();
+				resolve();
+			};
 			tx.onerror = () => {
 				this.logger.error("Database batch update failed:", tx.error);
 				reject(tx.error);
@@ -90,5 +93,6 @@ export class WatchtimeDatabase extends Database {
 
 	async setWatchtime(watchtime: WatchtimeRecord): Promise<void> {
 		await this.request<void>(this.storeName, "readwrite", (store) => store.put(watchtime));
+		this.notifyChange();
 	}
 }
