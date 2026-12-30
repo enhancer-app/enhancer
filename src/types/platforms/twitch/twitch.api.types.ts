@@ -53,6 +53,14 @@ export type UsersByIdsResponse = {
 	users: ({ id: string; login: string } | null)[] | null;
 };
 
+export type AddRecommendationFeedbackResponse = {
+	addRecommendationFeedback: { recommendationFeedback: { id: string } | null } | null;
+};
+
+export type DeleteRecommendationFeedbackResponse = {
+	deleteRecommendationFeedback: { feedbackID: string } | null;
+};
+
 type FollowMutationPayload = {
 	follow?: { user?: { login?: string; displayName?: string } | null } | null;
 	error?: unknown;

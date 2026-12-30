@@ -1,10 +1,11 @@
 import {
 	channelThumbnailUrl,
-	formatAgo,
+	formatLastLive,
 	formatViewers,
 	PlatformLabel,
 } from "$shared/components/cross-platform-follows/platform.shared.tsx";
 import { StreamPreviewComponent } from "$shared/components/stream-preview/stream-preview.component.tsx";
+import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { getPlaylistFetcher } from "$shared/utils/playlist-proxy.utils.ts";
 import type { ChannelTooltipContentProps } from "$types/shared/components/cross-platform-follows.component.types.ts";
 import { useState } from "preact/hooks";
@@ -16,7 +17,7 @@ export function ChannelTooltipContent({ channel, now, resolvePreviewUrl }: Chann
 	const thumbnail = channel.live ? channelThumbnailUrl(channel.platform, channel, now) : null;
 
 	return (
-		<TooltipContent>
+		<TooltipContent dir={textDirection()}>
 			{channel.live && (
 				<TooltipPreview>
 					{thumbnail && <img src={thumbnail} alt="" />}
@@ -32,21 +33,29 @@ export function ChannelTooltipContent({ channel, now, resolvePreviewUrl }: Chann
 				</TooltipPreview>
 			)}
 			<TooltipHeading>
-				<strong>{channel.displayName}</strong>
+				<strong dir="auto">{channel.displayName}</strong>
 				<PlatformLabel platform={channel.platform} />
 			</TooltipHeading>
-			{channel.live && channel.title && <TooltipTitle>{channel.title}</TooltipTitle>}
+			{channel.live && channel.title && (
+				<TooltipTitle>
+					<bdi>{channel.title}</bdi>
+				</TooltipTitle>
+			)}
 			{channel.live ? (
 				<TooltipMeta>
-					<span>{channel.category ?? "Live"}</span>
+					<span dir="auto">{channel.category ?? t("follows.status.live")}</span>
 					{channel.viewers > 0 ? (
-						<TooltipViewers>{formatViewers(channel.viewers)} viewers</TooltipViewers>
+						<TooltipViewers>
+							{t("follows.status.viewers", { count: channel.viewers, viewers: formatViewers(channel.viewers) })}
+						</TooltipViewers>
 					) : (
-						channel.category && <TooltipViewers>Live</TooltipViewers>
+						channel.category && <TooltipViewers>{t("follows.status.live")}</TooltipViewers>
 					)}
 				</TooltipMeta>
 			) : (
-				<TooltipMeta>{channel.lastLiveAt ? `Live ${formatAgo(channel.lastLiveAt, now)}` : "Offline"}</TooltipMeta>
+				<TooltipMeta>
+					{channel.lastLiveAt ? formatLastLive(channel.lastLiveAt, now) : t("follows.status.offline")}
+				</TooltipMeta>
 			)}
 		</TooltipContent>
 	);

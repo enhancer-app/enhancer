@@ -168,6 +168,7 @@ export function isViewerBilling(value: unknown): value is EnhancerViewerBilling 
 		typeof style.fontAllowed === "boolean" &&
 		typeof style.nicknameAllowed === "boolean" &&
 		typeof style.nicknameCooldownDays === "number" &&
+		(style.styleCooldownMinutes === undefined || typeof style.styleCooldownMinutes === "number") &&
 		Array.isArray(style.fonts) &&
 		style.fonts.every((font) => typeof font === "string") &&
 		value.accounts.every(isChatAccountStyle)

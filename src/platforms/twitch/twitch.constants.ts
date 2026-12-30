@@ -43,4 +43,5 @@ export const TWITCH_DEFAULT_SETTINGS: TwitchSettings = {
 	chattersEnabled: true,
 	performancePatchesEnabled: false,
 	hideStories: false,
+	sidebarNotInterestedEnabled: true,
 };

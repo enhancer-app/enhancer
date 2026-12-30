@@ -2,10 +2,12 @@ import { ACCENT, accentAlpha } from "$shared/theme/accent.ts";
 import {
 	AvatarPlatformDot,
 	LinkedPlatformIcon,
-	formatAgo,
+	formatLastLive,
 	getFollowsComparator,
+	getFollowsSortLabels,
 	getFollowsSortOptions,
 	getVisibleProblem,
+	interfaceTextAlign,
 	PinIcon,
 	PLATFORM_NAMES,
 	PLATFORM_URLS,
@@ -16,6 +18,7 @@ import {
 	LinkChannelDialog,
 } from "$shared/components/cross-platform-follows/link-channel.component.tsx";
 import { PlatformFilterComponent } from "$shared/components/platform-filter/platform-filter.component.tsx";
+import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
 import { SortMenuComponent } from "$shared/components/sort-menu/sort-menu.component.tsx";
 import { FollowsHomeTileComponent } from "$shared/components/follows-home/follows-home-tile.component.tsx";
 import { HOME_ANIMATION_KEY, useFollowsHomeAnimation } from "$shared/utils/follows-home-animation.utils.ts";
@@ -23,7 +26,8 @@ import { useChannelLinks } from "$shared/utils/channel-links.utils.ts";
 import { filterFollowsByPlatform } from "$shared/utils/follows-filter.utils.ts";
 import { getFollowsStatusState } from "$shared/utils/follows-freshness.utils.ts";
 import { getFollowEntryKey, getPinTargets, mergeLinkedChannels } from "$shared/utils/follows-links.utils.ts";
-import { FOLLOWS_SORT_LABELS, parseFollowsSort } from "$shared/utils/follows-sort.utils.ts";
+import { parseFollowsSort } from "$shared/utils/follows-sort.utils.ts";
+import { rich, t } from "$shared/i18n/i18n.ts";
 import type { GlobalSettings } from "$types/shared/settings/global-settings.types.ts";
 import type {
 	ChannelMenuState,
@@ -213,6 +217,7 @@ export function FollowsHomeComponent() {
 	}, [snapshots, pinsEnabled, channelLinks.links, now]);
 
 	const sortOptions = getFollowsSortOptions(channels);
+	const sortLabels = getFollowsSortLabels();
 	const activeSort: FollowsHomeSort = sortOptions.includes(sort) ? sort : "viewers-desc";
 	const compare = getFollowsComparator(activeSort, now);
 	const visible = filterFollowsByPlatform(channels, filter);
@@ -231,7 +236,7 @@ export function FollowsHomeComponent() {
 	};
 	const emptyFilterText =
 		filter !== "all" && visible.length === 0 && snapshots[filter]?.synced
-			? `You don't follow anyone on ${PLATFORM_NAMES[filter]} yet.`
+			? t("follows.notice.noFollowsOnPlatform", { platform: PLATFORM_NAMES[filter] })
 			: null;
 	const unsynced = PLATFORMS.filter((platform) => loaded && !snapshots[platform]?.synced);
 	const problems = PLATFORMS.filter((platform) => getVisibleProblem(snapshots[platform]));
@@ -282,14 +287,13 @@ export function FollowsHomeComponent() {
 							<SortMenuComponent
 								value={activeSort}
 								options={sortOptions}
-								labels={FOLLOWS_SORT_LABELS}
+								labels={sortLabels}
 								onChange={changeSort}
 								theme="home"
-								label="Sort followed channels"
+								label={t("follows.sort.label")}
 								renderTrigger={(open) => (
 									<>
-										<span>Sort by</span>
-										<strong>{FOLLOWS_SORT_LABELS[activeSort]}</strong>
+										{rich("follows.sort.current", { order: <strong>{sortLabels[activeSort]}</strong> })}
 										<Chevron $open={open} width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
 											<path
 												d="m6 9 6 6 6-6"
@@ -308,7 +312,7 @@ export function FollowsHomeComponent() {
 				</Filters>
 				{embedded && (
 					<OriginalButton
-						title={`Show the original ${PLATFORM_NAMES[HOST_PLATFORM]} home page`}
+						title={t("follows.home.showOriginalTitle", { platform: PLATFORM_NAMES[HOST_PLATFORM] })}
 						onClick={() => postToHost({ source: "enhancer-follows-home", type: "show-original" })}
 					>
 						<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
@@ -321,7 +325,7 @@ export function FollowsHomeComponent() {
 								stroke-linejoin="round"
 							/>
 						</svg>
-						Original {PLATFORM_NAMES[HOST_PLATFORM]} home
+						{t("follows.home.showOriginal", { platform: PLATFORM_NAMES[HOST_PLATFORM] })}
 					</OriginalButton>
 				)}
 			</Header>
@@ -330,8 +334,10 @@ export function FollowsHomeComponent() {
 				<Notice key={platform}>
 					<PlatformIcon platform={platform} size={16} />
 					<span>
-						Open {platform === "kick" ? "kick.com" : "twitch.tv"} once while logged in to load your{" "}
-						{PLATFORM_NAMES[platform]} follows.
+						{t("follows.notice.openSiteToLoadFollows", {
+							site: platform === "kick" ? "kick.com" : "twitch.tv",
+							platform: PLATFORM_NAMES[platform],
+						})}
 					</span>
 				</Notice>
 			))}
@@ -340,15 +346,15 @@ export function FollowsHomeComponent() {
 					<PlatformIcon platform={platform} size={16} />
 					<span>
 						{getVisibleProblem(snapshots[platform]) === "session-missing"
-							? `Live status for ${PLATFORM_NAMES[platform]} is paused. Open ${PLATFORM_NAMES[platform]} while logged in to resume it.`
-							: `Could not refresh ${PLATFORM_NAMES[platform]} right now. Showing the last known status.`}
+							? t("follows.home.statusPaused", { platform: PLATFORM_NAMES[platform] })
+							: t("follows.home.refreshFailed", { platform: PLATFORM_NAMES[platform] })}
 					</span>
 				</Notice>
 			))}
 
 			{loaded && emptyFilterText && <Empty>{emptyFilterText}</Empty>}
 			{loaded && !emptyFilterText && live.length === 0 && channels.length > 0 && (
-				<Empty>Nobody you follow is live right now.</Empty>
+				<Empty>{t("follows.home.nobodyLive")}</Empty>
 			)}
 
 			{live.length > 0 && (
@@ -369,7 +375,7 @@ export function FollowsHomeComponent() {
 			{offline.length > 0 && (
 				<Section>
 					<SectionTitle>
-						Offline <span>{offline.length}</span>
+						{t("follows.home.offlineHeading")} <span>{offline.length}</span>
 					</SectionTitle>
 					<OfflineGrid>
 						{shownOffline.map((channel) => {
@@ -394,23 +400,25 @@ export function FollowsHomeComponent() {
 											$linked={!!channel.linked}
 											$size={12}
 											$border="var(--page-background)"
-											title={channel.linked ? "Linked Twitch and Kick channels" : PLATFORM_NAMES[channel.platform]}
+											title={channel.linked ? t("follows.link.linkedBadge") : PLATFORM_NAMES[channel.platform]}
 										>
 											{channel.linked && <LinkedPlatformIcon />}
 										</AvatarPlatformDot>
 									</OfflineAvatar>
 									<OfflineText>
 										<OfflineName>
-											<strong>{channel.displayName}</strong>
+											<strong dir="auto">{channel.displayName}</strong>
 										</OfflineName>
-										<small>{channel.lastLiveAt ? `Live ${formatAgo(channel.lastLiveAt, now)}` : "Offline"}</small>
+										<small>
+											{channel.lastLiveAt ? formatLastLive(channel.lastLiveAt, now) : t("follows.status.offline")}
+										</small>
 									</OfflineText>
 									{pinsEnabled && (
 										<OfflinePin
 											type="button"
 											$pinned={channel.pinned}
-											aria-label={channel.pinned ? "Unpin channel" : "Pin channel"}
-											title={channel.pinned ? "Unpin channel" : "Pin channel"}
+											aria-label={channel.pinned ? t("follows.pin.unpinChannel") : t("follows.pin.pinChannel")}
+											title={channel.pinned ? t("follows.pin.unpinChannel") : t("follows.pin.pinChannel")}
 											onClick={(event) => {
 												event.preventDefault();
 												event.stopPropagation();
@@ -427,9 +435,13 @@ export function FollowsHomeComponent() {
 					{offline.length > OFFLINE_COLLAPSED_COUNT && (
 						<OfflineActions>
 							{offline.length > shownOffline.length && (
-								<GhostButton onClick={() => setOfflinePages(offlinePages + 1)}>Show more</GhostButton>
+								<GhostButton onClick={() => setOfflinePages(offlinePages + 1)}>
+									{t("follows.list.showMore")}
+								</GhostButton>
 							)}
-							{offlinePages > 1 && <GhostButton onClick={() => setOfflinePages(1)}>Show less</GhostButton>}
+							{offlinePages > 1 && (
+								<GhostButton onClick={() => setOfflinePages(1)}>{t("follows.list.showLess")}</GhostButton>
+							)}
 						</OfflineActions>
 					)}
 				</Section>
@@ -466,7 +478,7 @@ const GlobalStyle = createGlobalStyle<{ $background: string }>`
 		margin: 0;
 		background: var(--page-background);
 		color: white;
-		font-family: Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif;
+		font-family: ${SETTINGS_FONT};
 		color-scheme: dark;
 	}
 	body::-webkit-scrollbar { width: 10px; }
@@ -494,7 +506,7 @@ const Filters = styled.div`
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
-	margin-right: auto;
+	margin-inline-end: auto;
 `;
 
 const buttonBase = css`
@@ -517,7 +529,8 @@ const SortSelect = styled.div`
 	> button {
 		gap: 6px;
 		height: 36px;
-		padding: 0 12px 0 14px;
+		padding-block: 0;
+		padding-inline: 14px 12px;
 		border-radius: 999px;
 		background: rgba(255, 255, 255, 0.05);
 		color: #a6a6a6;
@@ -542,7 +555,7 @@ const SortSelect = styled.div`
 `;
 
 const Chevron = styled.svg<{ $open: boolean }>`
-	margin-left: 2px;
+	margin-inline-start: 2px;
 	transform: rotate(${(props) => (props.$open ? "180deg" : "0deg")});
 	transition: transform 0.15s ease;
 `;
@@ -561,6 +574,10 @@ const OriginalButton = styled.button`
 	&:hover {
 		background: rgba(255, 255, 255, 0.06);
 		color: white;
+	}
+
+	[dir="rtl"] & svg {
+		transform: scaleX(-1);
 	}
 `;
 
@@ -618,7 +635,7 @@ const SectionTitle = styled.h2`
 	font-weight: 700;
 
 	span {
-		margin-left: 6px;
+		margin-inline-start: 6px;
 		color: #565656;
 	}
 `;
@@ -679,6 +696,7 @@ const OfflineText = styled.span`
 		color: #ccc;
 		font-size: 13px;
 		font-weight: 600;
+		text-align: ${interfaceTextAlign};
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -686,6 +704,7 @@ const OfflineText = styled.span`
 	small {
 		color: #565656;
 		font-size: 12px;
+		white-space: nowrap;
 	}
 `;
 
@@ -696,7 +715,7 @@ const OfflinePin = styled.button<{ $pinned: boolean }>`
 	flex-shrink: 0;
 	width: 24px;
 	height: 24px;
-	margin-left: auto;
+	margin-inline-start: auto;
 	padding: 0;
 	border: none;
 	border-radius: 6px;

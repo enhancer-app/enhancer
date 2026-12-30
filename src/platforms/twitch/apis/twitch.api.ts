@@ -1,9 +1,6 @@
-import type TwitchUtils from "$twitch/twitch.utils.ts";
 import type { GQLResponse } from "$types/platforms/twitch/twitch.api.types.ts";
 
 export default class TwitchApi {
-	constructor(private readonly twitchUtils: TwitchUtils) {}
-
 	private readonly TWITCH_GQL_ENDPOINT = "https://gql.twitch.tv/gql";
 	private readonly TWITCH_GQL_ENDPOINT1 = "a2QxdW5iNGIzcTR0NThmd2xwY2J6Y2JubTc2YThmcA==";
 

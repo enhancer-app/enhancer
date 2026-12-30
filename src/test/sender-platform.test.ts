@@ -38,6 +38,10 @@ test("a Twitch page gets its own watch history even when it asks for Kick", asyn
 			requested.push(platform);
 			return [];
 		},
+		countWatchtime: async (platform: string) => {
+			requested.push(platform);
+			return 0;
+		},
 	};
 	const handler = new GetPaginatedWatchtimeHandler(
 		{ debug() {}, info() {}, warn() {}, error() {} } as never,
@@ -53,7 +57,7 @@ test("a Twitch page gets its own watch history even when it asks for Kick", asyn
 	expect(payload).toEqual({ platform: "twitch", page: 1, pageSize: 100000 });
 	await handler.handle(payload as never);
 
-	expect(requested).toEqual(["twitch"]);
+	expect(requested).toEqual(["twitch", "twitch"]);
 });
 
 test("background logs are only available on extension pages", () => {

@@ -29,6 +29,7 @@ export type CommonSettingDefinition<T = any> = {
 	section?: string;
 	hideInfo?: boolean;
 	requiresRefreshToDisable?: boolean;
+	requiresRefresh?: boolean;
 	dependsOn?: SettingDependency;
 };
 
@@ -100,12 +101,19 @@ export type ArraySettingDefinition<T = any> = {
 	defaultValue?: unknown[];
 	variables?: string[];
 	addLabel?: string;
-	itemLabel?: string;
+	emptyLabel?: string;
+	removeLabel?: string;
+	removeTitle?: string;
+	removeMessage?: (itemTitle: string) => string;
+	resetTitle?: string;
 } & CommonSettingDefinition<T>;
 
 export type TextSettingDefinition<T = any> = {
 	type: "text";
-	content: () => h.JSX.Element;
+	/** Call `onChange` when the content changes something `foldLabel` shows. */
+	content: (props: { onChange: () => void }) => h.JSX.Element;
+	/** Text of the button that unfolds the content under the row. Without it, the content sits in the row. */
+	foldLabel?: () => string;
 } & CommonSettingDefinition<T>;
 
 export type FileSettingDefinition<T = any> = {

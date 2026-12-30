@@ -1,10 +1,12 @@
 import "./tw-emotebar.css";
 
-import { locale, ui } from "./locale";
+import { t } from "$shared/i18n/i18n.ts";
+import { useState } from "react";
+import { localizedFixtures } from "./fixtures";
 import { Cursor, Stage, useLoop } from "./scene";
 
 import type { ReactNode } from "react";
-import type { SceneLocale } from "./locale";
+import type { LocalizedFixtures } from "$types/welcome/welcome.types.ts";
 import type { SceneProps } from "./scene";
 
 const WIDTH = 340;
@@ -201,7 +203,7 @@ interface Chatter {
 const COLORS = ["#ff69b4", "#1e90ff", "#00d27a", "#daa520", "#ff7f50", "#9acd32", "#b464ff"];
 
 // Fictional chatters; `me` sends the emotes.
-const CHAT: Record<SceneLocale, { me: string; lines: [string, string][] }> = {
+const CHAT: LocalizedFixtures<{ me: string; lines: [string, string][] }> = {
 	en: {
 		me: "Mizkiwi",
 		lines: [
@@ -242,14 +244,20 @@ const CHAT: Record<SceneLocale, { me: string; lines: [string, string][] }> = {
 	},
 };
 
-const { me, lines: chatLines } = CHAT[locale];
-const users = [...new Set([me, ...chatLines.map(([name]) => name)])];
-const chatterOf = (name: string): Chatter => ({
-	name,
-	color: COLORS[users.indexOf(name) % COLORS.length] ?? "#b19cff",
-});
-const ME = chatterOf(me);
-const OTHERS: [Chatter, string][] = chatLines.map(([name, text]) => [chatterOf(name), text]);
+interface Chat {
+	me: Chatter;
+	others: [Chatter, string][];
+}
+
+function createChat(): Chat {
+	const { me, lines } = localizedFixtures(CHAT);
+	const users = [...new Set([me, ...lines.map(([name]) => name)])];
+	const chatterOf = (name: string): Chatter => ({
+		name,
+		color: COLORS[users.indexOf(name) % COLORS.length] ?? "#b19cff",
+	});
+	return { me: chatterOf(me), others: lines.map(([name, text]) => [chatterOf(name), text]) };
+}
 
 // Frecency order of the stored entries (score, then last use); only the first ones fit the bar.
 const BASE: EmoteName[] = [
@@ -330,18 +338,18 @@ const sentBefore = STEPS.map((_, index) =>
 const VISIBLE_LINES = 6;
 const mod = (value: number, size: number) => ((value % size) + size) % size;
 
-function messageAt(index: number): [Chatter, string] {
+function messageAt({ me, others }: Chat, index: number): [Chatter, string] {
 	const loop = Math.floor(index / perLoop);
 	const position = mod(index, perLoop);
 	const entry = template[position];
-	if (entry?.kind === "self") return [ME, SENDS[entry.send]?.emote ?? "glimLOL"];
+	if (entry?.kind === "self") return [me, SENDS[entry.send]?.emote ?? "glimLOL"];
 	const ordinal = template.slice(0, position).filter((item) => item.kind === "other").length;
-	return OTHERS[mod(loop * othersPerLoop + ordinal, OTHERS.length)] ?? OTHERS[0]!;
+	return others[mod(loop * othersPerLoop + ordinal, others.length)] ?? others[0]!;
 }
 
-function ChatLine({ chatter, text }: { chatter: Chatter; text: string }) {
+function ChatLine({ chatter, text, isMe }: { chatter: Chatter; text: string; isMe: boolean }) {
 	return (
-		<div className={`twe-line${chatter === ME ? " is-me" : ""}`}>
+		<div className={`twe-line${isMe ? " is-me" : ""}`}>
 			<span className="twe-name" style={{ color: chatter.color }}>
 				{chatter.name}
 			</span>
@@ -357,6 +365,7 @@ function ChatLine({ chatter, text }: { chatter: Chatter; text: string }) {
 }
 
 export function TwEmoteBarScene({ playing, fit }: SceneProps) {
+	const [chat] = useState(createChat);
 	const { step, tick } = useLoop(durations, playing, 5);
 	const current = STEPS[step] ?? STEPS[0]!;
 	const loop = Math.floor(tick / durations.length);
@@ -388,17 +397,12 @@ export function TwEmoteBarScene({ playing, fit }: SceneProps) {
 	const chatHover = current.phase === "pressChat" || current.phase === "settle";
 
 	return (
-		<Stage
-			width={WIDTH}
-			height={HEIGHT}
-			fit={fit}
-			label="Live chat with the Enhancer emote bar above the chat input. Clicking an emote in the bar puts it in the input, the message is sent, and the bar reorders by how often and how recently each emote was used."
-		>
+		<Stage width={WIDTH} height={HEIGHT} fit={fit} label={t("welcome.scene.emoteBarAlt")}>
 			<div className="twe">
 				<div className="twe-log">
 					{lines.map((index) => {
-						const [chatter, text] = messageAt(index);
-						return <ChatLine key={index} chatter={chatter} text={text} />;
+						const [chatter, text] = messageAt(chat, index);
+						return <ChatLine key={index} chatter={chatter} text={text} isMe={chatter === chat.me} />;
 					})}
 				</div>
 				<div className="twe-input-area">
@@ -410,10 +414,12 @@ export function TwEmoteBarScene({ playing, fit }: SceneProps) {
 						))}
 					</div>
 					<div className="twe-input">
-						<span className={typed ? "twe-input-text" : "twe-input-placeholder"}>{typed || ui.input}</span>
+						<span className={typed ? "twe-input-text" : "twe-input-placeholder"}>
+							{typed || t("welcome.scene.chatInput")}
+						</span>
 					</div>
 					<div className="twe-buttons">
-						<span className={`twe-chat${chatHover ? " is-hover" : ""}`}>{ui.chat}</span>
+						<span className={`twe-chat${chatHover ? " is-hover" : ""}`}>{t("welcome.scene.chatSendButton")}</span>
 					</div>
 				</div>
 			</div>

@@ -1,8 +1,11 @@
 import "./tw-attachments.css";
 
-import { locale, ui } from "./locale";
+import { t } from "$shared/i18n/i18n.ts";
+import { useState } from "react";
+import { localizedFixtures } from "./fixtures";
 import { Cursor, Stage, useLoop, useTyping } from "./scene";
 
+import type { LocalizedFixtures } from "$types/welcome/welcome.types.ts";
 import type { SceneProps } from "./scene";
 
 type Kind = "chat" | "react" | "mine";
@@ -12,13 +15,20 @@ interface Line {
 	text: string;
 }
 
+interface ChatFixture {
+	me: string;
+	typed: string;
+	chat: Line[];
+	react: Line[];
+}
+
 const WIDTH = 340;
 const HEIGHT = 480;
 const LINK = "https://i.imgur.com/Xq7mB2k.png";
 const LOOPS_KEPT = 3;
 const COLORS = ["#9acd32", "#1e90ff", "#ff7f50", "#ff69b4", "#daa520", "#00d27a", "#b464ff"];
 
-const CHAT = {
+const CHAT: LocalizedFixtures<ChatFixture> = {
 	en: {
 		me: "Mizkiwi",
 		typed: "desk setup done ",
@@ -59,11 +69,14 @@ const CHAT = {
 			{ name: "Pathyk", text: "też chcę takie" },
 		],
 	},
-}[locale];
+};
 
-const TYPED = CHAT.typed;
-const users = [...new Set([CHAT.me, ...[...CHAT.chat, ...CHAT.react].map((line) => line.name)])];
-const colorOf = (name: string) => COLORS[users.indexOf(name) % COLORS.length] ?? COLORS[0];
+function createChat() {
+	const fixture = localizedFixtures(CHAT);
+	const users = [...new Set([fixture.me, ...[...fixture.chat, ...fixture.react].map((line) => line.name)])];
+	const colorOf = (name: string) => COLORS[users.indexOf(name) % COLORS.length] ?? COLORS[0];
+	return { fixture, colorOf };
+}
 
 // Chat lines that arrive in each loop; the sender's own message arrives at step 7.
 const events: { step: number; kind: Kind }[] = [
@@ -79,10 +92,10 @@ const events: { step: number; kind: Kind }[] = [
 const perLoop = (kind: Kind) => events.filter((event) => event.kind === kind).length;
 
 /** Picks the line for an event; pools rotate across loops so the history keeps changing. */
-function lineFor(loop: number, index: number): Line {
+function lineFor(fixture: ChatFixture, loop: number, index: number): Line {
 	const kind = events[index]?.kind ?? "chat";
-	if (kind === "mine") return { name: CHAT.me, text: TYPED.trim() };
-	const pool = kind === "react" ? CHAT.react : CHAT.chat;
+	if (kind === "mine") return { name: fixture.me, text: fixture.typed.trim() };
+	const pool = kind === "react" ? fixture.react : fixture.chat;
 	const ordinal = events.slice(0, index).filter((event) => event.kind === kind).length;
 	const position = (((loop * perLoop(kind) + ordinal) % pool.length) + pool.length) % pool.length;
 	return pool[position] ?? pool[0]!;
@@ -99,12 +112,13 @@ function DeskImage() {
 }
 
 export function TwAttachmentsScene({ playing, fit }: SceneProps) {
+	const [{ fixture, colorOf }] = useState(createChat);
 	const { step, tick } = useLoop(durations, playing, STILL_STEP);
 	const loop = Math.floor(tick / durations.length);
 
 	const focused = step >= 2 && step <= 6;
-	const typed = useTyping(TYPED, step === 3, step > 3 && step <= 6, Math.floor(600 / TYPED.length));
-	const draft = step >= 4 && step <= 6 ? `${TYPED}${LINK}` : typed;
+	const typed = useTyping(fixture.typed, step === 3, step > 3 && step <= 6, Math.floor(600 / fixture.typed.length));
+	const draft = step >= 4 && step <= 6 ? `${fixture.typed}${LINK}` : typed;
 	const preview = step >= 5 && step <= 8;
 	const secondsLeft = 7 - Math.min(step, 7);
 
@@ -122,19 +136,14 @@ export function TwAttachmentsScene({ playing, fit }: SceneProps) {
 	const cursor = [rest, input, input, input, input, input, chat, chat, chat, rest, rest, rest][step] ?? rest;
 
 	return (
-		<Stage
-			width={WIDTH}
-			height={HEIGHT}
-			fit={fit}
-			label="Live chat with Enhancer: a viewer pastes an image link, Enhancer shows an image preview above the input, and after sending the image appears inline in chat."
-		>
+		<Stage width={WIDTH} height={HEIGHT} fit={fit} label={t("welcome.scene.attachmentsAlt")}>
 			<div className="twa">
 				<div className="twa-head"></div>
 
 				<div className="twa-list">
 					<div className="twa-lines">
 						{lines.map(({ key, event, current, index }) => {
-							const line = lineFor(current, index);
+							const line = lineFor(fixture, current, index);
 							const name = (
 								<span className="twa-name" style={{ color: colorOf(line.name) }}>
 									{line.name}
@@ -165,13 +174,15 @@ export function TwAttachmentsScene({ playing, fit }: SceneProps) {
 					{preview && (
 						<div key={loop} className="twa-popup">
 							<div className="twa-popup-head">
-								<strong>{ui.imagePreview}</strong>
-								<span className="twa-popup-timer">({secondsLeft}s)</span>
+								<strong>{t("welcome.scene.imagePreview")}</strong>
+								<span className="twa-popup-timer" dir="auto">
+									{t("welcome.scene.imagePreviewTimer", { seconds: secondsLeft })}
+								</span>
 								<span className="twa-popup-close">✕</span>
 								<span className="twa-popup-progress" />
 							</div>
 							<div className="twa-popup-body">
-								<div>{ui.imageNote}</div>
+								<div dir="auto">{t("welcome.scene.imagePreviewNote")}</div>
 								<DeskImage />
 							</div>
 						</div>
@@ -181,13 +192,13 @@ export function TwAttachmentsScene({ playing, fit }: SceneProps) {
 				<div className={`twa-input${focused ? " is-focused" : ""}`}>
 					<span className={`twa-input-text${draft ? "" : " is-empty"}`}>
 						{focused && !draft && <i className="twa-caret" />}
-						{draft || ui.input}
+						{draft || t("welcome.scene.chatInput")}
 						{focused && draft && <i className="twa-caret" />}
 					</span>
 				</div>
 
 				<div className="twa-actions">
-					<span className={`twa-chat${step === 7 ? " is-pressed" : ""}`}>{ui.chat}</span>
+					<span className={`twa-chat${step === 7 ? " is-pressed" : ""}`}>{t("welcome.scene.chatSendButton")}</span>
 				</div>
 			</div>
 			<Cursor x={cursor.x} y={cursor.y} duration={cursorMoves[step] ?? 0} pressed={step === 2 || step === 7} />

@@ -1,6 +1,9 @@
 import { LoadingComponent } from "$shared/components/loading/loading.component.tsx";
+import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
+import { rich, t, textDirection } from "$shared/i18n/i18n.ts";
 import { formatWatchTime } from "$shared/utils/watchtime.utils.ts";
 import type { EnhancerStreamerWatchTimeData, XayoWatchtimePeriod } from "$types/apis/enhancer.apis.ts";
+import type { TranslationKey } from "$types/shared/i18n/i18n.types.ts";
 import type { PlatformType } from "$types/shared/platform.types.ts";
 import type { Signal } from "@preact/signals";
 import styled from "styled-components";
@@ -9,10 +12,10 @@ interface PlatformStyleProps {
 	$platform: PlatformType;
 }
 
-const PERIOD_OPTIONS: { value: XayoWatchtimePeriod; label: string }[] = [
-	{ value: "30d", label: "30d" },
-	{ value: "365d", label: "1y" },
-	{ value: "all", label: "All time" },
+const PERIOD_OPTIONS: { value: XayoWatchtimePeriod; labelKey: TranslationKey }[] = [
+	{ value: "30d", labelKey: "stream.watchtime.period.days30" },
+	{ value: "365d", labelKey: "stream.watchtime.period.year" },
+	{ value: "all", labelKey: "stream.watchtime.period.allTime" },
 ];
 
 const WatchTimeItem = styled.a<PlatformStyleProps>`
@@ -43,7 +46,7 @@ const TotalWatchTimeItem = styled(WatchTimeItem)<PlatformStyleProps>`
 	font-weight: 600;
 	color: ${({ $platform }) => ($platform === "kick" ? "#53fc18" : "#bf94ff")};
 	border-bottom: none;
-	padding-left: 4px;
+	padding-inline-start: 4px;
 
 	&:hover {
 		text-decoration: none;
@@ -72,18 +75,19 @@ const WatchTimeDisplay = ({ watchTime, username, platform }: WatchTimeDisplayPro
 					target="_blank"
 					rel="noopener noreferrer"
 				>
-					<span>{item.streamerName}</span>
+					<span dir="auto">{item.streamerName}</span>
 					<span>{formatWatchTime(item.minutes)}</span>
 				</WatchTimeItem>
 			))}
 			<TotalWatchTimeItem href={profileUrl} $platform={platform} target="_blank" rel="noopener noreferrer">
-				Total watch time: {formatWatchTime(totalCount)}
+				{t("stream.watchtime.total", { duration: formatWatchTime(totalCount) })}
 			</TotalWatchTimeItem>
 		</>
 	);
 };
 
 const UserCardWrapper = styled.div<PlatformStyleProps>`
+	font-family: ${SETTINGS_FONT};
 	background-color: ${({ $platform }) => ($platform === "kick" ? "transparent" : "var(--color-background-base, #18181b)")};
 	border: none;
 	border-radius: 4px;
@@ -115,7 +119,7 @@ const HeaderControlsWrapper = styled.div`
 	display: flex;
 	align-items: center;
 	gap: 4px;
-	margin-left: auto;
+	margin-inline-start: auto;
 	flex-shrink: 0;
 `;
 
@@ -221,17 +225,22 @@ export const WatchTimeUserCard = ({
 				$platform={platform}
 				value={period.value}
 				disabled={isLoading.value}
-				aria-label="Watchtime period"
+				aria-label={t("stream.watchtime.period.label")}
 				onMouseDown={(event) => event.stopPropagation()}
 				onChange={(event) => onPeriodChange((event.target as HTMLSelectElement).value as XayoWatchtimePeriod)}
 			>
 				{PERIOD_OPTIONS.map((option) => (
 					<option key={option.value} value={option.value}>
-						{option.label}
+						{t(option.labelKey)}
 					</option>
 				))}
 			</PeriodSelect>
-			<CollapseButton $platform={platform} type="button" aria-label="Hide watchtime" onClick={onToggleCollapse}>
+			<CollapseButton
+				$platform={platform}
+				type="button"
+				aria-label={t("stream.watchtime.hide")}
+				onClick={onToggleCollapse}
+			>
 				×
 			</CollapseButton>
 		</HeaderControlsWrapper>
@@ -239,11 +248,11 @@ export const WatchTimeUserCard = ({
 
 	if (isCollapsed.value) {
 		return (
-			<UserCardWrapper $platform={platform}>
+			<UserCardWrapper $platform={platform} dir={textDirection()}>
 				<Actions>
 					{onFetch && (
 						<ActionButton $platform={platform} onClick={onFetch}>
-							Click to see {username} watchtime
+							{rich("stream.watchtime.show", { username: <bdi>{username}</bdi> })}
 						</ActionButton>
 					)}
 				</Actions>
@@ -253,29 +262,29 @@ export const WatchTimeUserCard = ({
 
 	if (isLoading.value) {
 		return (
-			<UserCardWrapper $platform={platform}>
+			<UserCardWrapper $platform={platform} dir={textDirection()}>
 				<WatchTimeHeader>
-					<HeaderTitle>Watchtime of {username}:</HeaderTitle>
+					<HeaderTitle>{rich("stream.watchtime.title", { username: <bdi>{username}</bdi> })}</HeaderTitle>
 					{headerControls}
 				</WatchTimeHeader>
-				<LoadingComponent text="Fetching data from xayo.pl..." />
+				<LoadingComponent text={t("stream.watchtime.loading")} />
 			</UserCardWrapper>
 		);
 	}
 
 	if (isError.value) {
 		return (
-			<UserCardWrapper $platform={platform}>
+			<UserCardWrapper $platform={platform} dir={textDirection()}>
 				<WatchTimeHeader>
-					<HeaderTitle>Watchtime of {username}:</HeaderTitle>
+					<HeaderTitle>{rich("stream.watchtime.title", { username: <bdi>{username}</bdi> })}</HeaderTitle>
 					{headerControls}
 				</WatchTimeHeader>
-				<p>An unexpected error occurred and we are sorry about that :(</p>
-				<p>Please try again later.</p>
+				<p>{t("stream.watchtime.error")}</p>
+				<p>{t("stream.watchtime.tryAgainLater")}</p>
 				{onFetch && (
 					<Actions>
 						<ActionButton $platform={platform} onClick={onFetch}>
-							Retry
+							{t("common.retry")}
 						</ActionButton>
 					</Actions>
 				)}
@@ -286,11 +295,11 @@ export const WatchTimeUserCard = ({
 	const watchTime = data.value;
 	if (watchTime === undefined) {
 		return (
-			<UserCardWrapper $platform={platform}>
+			<UserCardWrapper $platform={platform} dir={textDirection()}>
 				<Actions>
 					{onFetch && (
 						<ActionButton $platform={platform} onClick={onFetch}>
-							Click to see {username} watchtime
+							{rich("stream.watchtime.show", { username: <bdi>{username}</bdi> })}
 						</ActionButton>
 					)}
 				</Actions>
@@ -299,13 +308,13 @@ export const WatchTimeUserCard = ({
 	}
 
 	return (
-		<UserCardWrapper $platform={platform}>
+		<UserCardWrapper $platform={platform} dir={textDirection()}>
 			<WatchTimeHeader>
-				<HeaderTitle>Watchtime of {username}:</HeaderTitle>
+				<HeaderTitle>{rich("stream.watchtime.title", { username: <bdi>{username}</bdi> })}</HeaderTitle>
 				{headerControls}
 			</WatchTimeHeader>
 			{watchTime.length === 0 ? (
-				<NoDataMessage>No watchtime data available.</NoDataMessage>
+				<NoDataMessage>{t("stream.watchtime.cardEmpty")}</NoDataMessage>
 			) : (
 				<WatchTimeDisplay watchTime={watchTime} username={username} platform={platform} />
 			)}
@@ -314,7 +323,7 @@ export const WatchTimeUserCard = ({
 };
 
 export const WatchTimePopupLoadingMessage = () => {
-	return <LoadingComponent text="Fetching data from xayo.pl..." />;
+	return <LoadingComponent text={t("stream.watchtime.loading")} />;
 };
 
 const PopupErrorText = styled.div`
@@ -325,8 +334,8 @@ const PopupErrorText = styled.div`
 export const WatchTimePopupErrorMessage = () => {
 	return (
 		<PopupErrorText>
-			An unexpected error occurred and we are sorry about that :( <br />
-			Please try again later.
+			{t("stream.watchtime.error")} <br />
+			{t("stream.watchtime.tryAgainLater")}
 		</PopupErrorText>
 	);
 };
@@ -345,7 +354,7 @@ interface WatchTimePopupProps {
 
 export const WatchTimePopupMessage = ({ username, watchTime, platform = "twitch" }: WatchTimePopupProps) => {
 	if (!watchTime || watchTime.length === 0) {
-		return <PopupNoDataMessage>No watchtime data available</PopupNoDataMessage>;
+		return <PopupNoDataMessage>{t("stream.watchtime.popupEmpty")}</PopupNoDataMessage>;
 	}
 
 	return <WatchTimeDisplay watchTime={watchTime} username={username} platform={platform} />;

@@ -10,6 +10,7 @@ import type {
 	ChatInfoComponent,
 	ChatInputComponent,
 	ChatMessageSenderComponent,
+	ChatScrollerComponent,
 	ChatSentMessageTrackerComponent,
 	CurrentLiveStatusComponent,
 	FollowedSectionComponenet,
@@ -19,6 +20,8 @@ import type {
 	PersistentPlayerComponent,
 	RootComponent,
 	ScrollableChatComponent,
+	SidebarRecommendationComponent,
+	SidebarSectionsContext,
 	StreamInfoTwitchStreamData,
 	TwitchChatCommand,
 	VideoInfoComponent,
@@ -63,7 +66,9 @@ export default class TwitchUtils {
 
 	getMediaPlayerNode() {
 		const isDirect = this.isDirectTwitchPlayer();
-		const selector = isDirect ? '[data-a-target="player-overlay-click-handler"]' : ".persistent-player";
+		const selector = isDirect
+			? '[data-a-target="player-overlay-click-handler"]'
+			: ".persistent-player, .modview-player-widget .video-player__default-player";
 
 		const element = document.querySelector(selector);
 		if (!element) return undefined;
@@ -113,6 +118,24 @@ export default class TwitchUtils {
 			(n) => !!n?.stateNode?.props?.section,
 			100,
 		)?.stateNode;
+	}
+
+	getSidebarRecommendation(link: Element) {
+		return this.reactUtils.findReactParents<never, SidebarRecommendationComponent>(
+			this.reactUtils.getReactInstance(link),
+			(n) => n.memoizedProps["data-test-selector"] === "recommended-channel" && !!n.memoizedProps.stream.user.id,
+			30,
+		)?.memoizedProps.stream;
+	}
+
+	refetchSidebarSections() {
+		this.reactUtils
+			.findReactParents<never, SidebarSectionsContext>(
+				this.reactUtils.getReactInstance(document.querySelector("#side-nav .side-nav-section")),
+				(n) => typeof n.memoizedProps.value.refetchSections === "function",
+				50,
+			)
+			?.memoizedProps.value.refetchSections();
 	}
 
 	getPersistentPlayer() {
@@ -243,6 +266,13 @@ export default class TwitchUtils {
 		)?.stateNode.props;
 		if (!props) return;
 		return { element, props };
+	}
+
+	getChatScroller(messageList: Element | null) {
+		return this.reactUtils.findReactParents<ChatScrollerComponent>(
+			this.reactUtils.getReactInstance(messageList),
+			(n) => typeof n?.stateNode?.maybeScrollToBottom === "function",
+		)?.stateNode;
 	}
 
 	unstuckScroll() {

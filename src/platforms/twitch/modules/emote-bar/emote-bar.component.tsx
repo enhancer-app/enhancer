@@ -1,3 +1,4 @@
+import { t } from "$shared/i18n/i18n.ts";
 import type {
 	EmoteBarClickAction,
 	EmoteBarEntry,
@@ -7,7 +8,7 @@ import type {
 	EmoteCatalog,
 } from "$types/platforms/twitch/twitch.emote-bar.types.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import { EMOTE_BAR_RECENT_WINDOW, selectVisible } from "./emote-bar.frecency.ts";
 import { getEmoteClickAction, getEmoteClickHint, isMacPlatform } from "./emote-bar.send.ts";
 
@@ -125,7 +126,9 @@ export function EmoteBarComponent({
 						type="button"
 						$removal={removalState}
 						title={
-							removalState === "none" ? `${entry.name} (${clickHint})` : `${entry.name} (right-click again to remove)`
+							removalState === "none"
+								? `${entry.name} (${clickHint})`
+								: t("stream.emoteBar.confirmRemoval", { emote: entry.name })
 						}
 						aria-label={entry.name}
 						onClick={(event) =>
@@ -153,6 +156,17 @@ export function EmoteBarComponent({
 	);
 }
 
+// Twitch draws an open tray and the input as one card that sticks out by 4px on both sides.
+const OPEN_TRAY_STYLES = css`
+	.chat-input-tray__open--web-nonpersistent + * > & {
+		margin: 0 calc(-1 * var(--space-05, 4px));
+		padding: 6px var(--space-05, 4px);
+		background: var(--color-background-base);
+		box-shadow: 0 0 2px var(--color-border-base);
+		clip-path: inset(0 -2px);
+	}
+`;
+
 const Bar = styled.div<{ $empty: boolean; $full: boolean }>`
 	display: flex;
 	flex-wrap: nowrap;
@@ -165,6 +179,7 @@ const Bar = styled.div<{ $empty: boolean; $full: boolean }>`
 	padding-top: ${({ $empty }) => ($empty ? "0" : "6px")};
 	margin-bottom: ${({ $empty }) => ($empty ? "0" : "6px")};
 	border-top: ${({ $empty }) => ($empty ? "none" : "1px solid rgba(255, 255, 255, 0.1)")};
+	${({ $empty }) => !$empty && OPEN_TRAY_STYLES}
 `;
 
 const REMOVAL_BACKGROUNDS: Record<EmoteBarRemovalState, string> = {

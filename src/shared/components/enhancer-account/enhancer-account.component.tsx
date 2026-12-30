@@ -14,6 +14,7 @@ import { DiscordIcon } from "$shared/components/settings/about.component.tsx";
 import { ChatStyleCard } from "$shared/components/enhancer-account/chat-style.component.tsx";
 import { LegalAcceptanceScreen } from "$shared/components/enhancer-account/legal-acceptance.component.tsx";
 import { ENHANCER_ENDPOINTS } from "$shared/enhancer-environment.ts";
+import { formatLocale, rich, t } from "$shared/i18n/i18n.ts";
 import { getEnhancerAccountStore } from "$shared/enhancer-account/enhancer-account.store.ts";
 import { pickBadgeImage } from "$shared/utils/badge-image.utils.ts";
 import type {
@@ -116,7 +117,8 @@ const Chip = styled.span`
 	align-items: center;
 	gap: 6px;
 	height: 24px;
-	padding: 0 9px 0 8px;
+	padding-block: 0;
+	padding-inline: 8px 9px;
 	border-radius: 7px;
 	font-size: 12px;
 	font-weight: 500;
@@ -154,7 +156,7 @@ const HeadingRow = styled.div`
 `;
 
 const TitleCount = styled.span`
-	margin-left: 8px;
+	margin-inline-start: 8px;
 	font-size: 12px;
 	font-weight: 400;
 	color: var(--settings-text-muted);
@@ -267,7 +269,7 @@ const Table = styled.table`
 	font-size: 12.5px;
 
 	th {
-		text-align: left;
+		text-align: start;
 		font-size: 11px;
 		font-weight: 600;
 		color: var(--settings-text-muted);
@@ -373,7 +375,7 @@ const AccountPage = styled.div`
 
 const AccountTitle = styled.h1`
 	margin: 0 0 28px;
-	padding-right: 32px;
+	padding-inline-end: 32px;
 	font-size: 24px;
 	line-height: 1.15;
 	font-weight: 600;
@@ -481,8 +483,7 @@ const LoginHint = styled.p<{ $error?: boolean }>`
 
 const LoginFooter = styled.div`
 	position: absolute;
-	left: 0;
-	right: 0;
+	inset-inline: 0;
 	bottom: 0;
 	display: flex;
 	justify-content: center;
@@ -509,7 +510,7 @@ function formatSince(iso: string): string {
 	const date = new Date(iso);
 	return Number.isNaN(date.getTime())
 		? "—"
-		: date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+		: date.toLocaleDateString(formatLocale(), { day: "numeric", month: "short", year: "numeric" });
 }
 
 function LoginScreen({ logoUrl, busy, error, onLogin }: LoginScreenProps) {
@@ -521,24 +522,24 @@ function LoginScreen({ logoUrl, busy, error, onLogin }: LoginScreenProps) {
 						<img src={logoUrl} alt="" />
 					</LoginMark>
 				)}
-				<LoginTitle>Enhancer Account</LoginTitle>
-				<LoginSubtitle>Log in to pick your badges and change how your name looks in chat.</LoginSubtitle>
+				<LoginTitle>{t("account.name")}</LoginTitle>
+				<LoginSubtitle>{t("account.login.description")}</LoginSubtitle>
 				<LoginButton type="button" onClick={onLogin} disabled={busy}>
-					{busy ? "Waiting for login…" : "Log in"}
+					{busy ? t("account.login.waiting") : t("account.logIn")}
 				</LoginButton>
 				<LoginHint $error={error !== null}>
-					{error ?? "Optional. The rest of Enhancer works the same without an account."}
+					{error === null ? t("account.login.optional") : <bdi>{error}</bdi>}
 				</LoginHint>
 			</LoginMain>
 			<LoginFooter>
 				<a href={`${DOCUMENTS_URL}/terms-of-service`} target="_blank" rel="noopener noreferrer">
-					Terms of Service
+					{t("account.documents.terms")}
 				</a>
 				<a href={`${DOCUMENTS_URL}/privacy-policy`} target="_blank" rel="noopener noreferrer">
-					Privacy Policy
+					{t("account.documents.privacy")}
 				</a>
 				<a href={`${DOCUMENTS_URL}/cookie-policy`} target="_blank" rel="noopener noreferrer">
-					Cookie Policy
+					{t("account.documents.cookies")}
 				</a>
 			</LoginFooter>
 		</LoginPage>
@@ -556,13 +557,17 @@ function BadgeSlotEditor({ group, onSave }: BadgeSlotEditorProps) {
 	const cooldown = cooldownMinutesLeft(group.cooldownUntil);
 	const dirty = !sameIds(visible, group.visibleAssignmentIds);
 	const locked = cooldown > 0 || saving;
-	const channelName = group.channelDisplayName ?? group.channelLogin ?? "Channel";
-	const title = group.scope === "GLOBAL" ? "Global badges" : channelName;
+	const knownChannelName = group.channelDisplayName ?? group.channelLogin;
+	const channelName = knownChannelName ?? t("account.badges.unknownChannel");
+	const isGlobal = group.scope === "GLOBAL";
+	const title = isGlobal ? t("account.badges.globalTitle") : channelName;
 	const description = group.multi
-		? "Extras from admin can be shown next to one regular badge."
-		: group.scope === "GLOBAL"
-			? "One global badge is shown in chat."
-			: `One badge from ${channelName} is shown on that channel.`;
+		? t("account.badges.description.extras")
+		: isGlobal
+			? t("account.badges.description.global")
+			: knownChannelName === null
+				? t("account.badges.description.unknownChannel")
+				: rich("account.badges.description.channel", { channel: <bdi>{knownChannelName}</bdi> });
 	const rows = [...group.badges].sort((a, b) => a.name.localeCompare(b.name));
 	const inputName = `slot-${group.key}`;
 	const inputType = group.multi ? "checkbox" : "radio";
@@ -584,34 +589,36 @@ function BadgeSlotEditor({ group, onSave }: BadgeSlotEditorProps) {
 	const hint =
 		error ??
 		(cooldown > 0
-			? `You can change this badge again in ${cooldown} min.`
+			? t("account.badges.cooldown", { count: cooldown })
 			: dirty
-				? "Unsaved changes. Badges can be changed once every 15 minutes."
-				: "Badges can be changed once every 15 minutes.");
+				? t("account.badges.unsavedLimit")
+				: t("account.badges.limit"));
 
 	return (
 		<Card>
 			<CardHeader>
-				{group.scope === "CHANNEL" &&
+				{!isGlobal &&
 					(group.channelAvatarUrl ? (
 						<Avatar $size={36} src={group.channelAvatarUrl} alt="" />
 					) : (
 						<AvatarFallback $size={36}>{channelName.charAt(0).toUpperCase()}</AvatarFallback>
 					))}
 				<RowMain>
-					<RowTitle>{title}</RowTitle>
+					<RowTitle>
+						<bdi>{title}</bdi>
+					</RowTitle>
 					<Muted>{description}</Muted>
 				</RowMain>
 				<Button type="button" $primary={dirty} disabled={!dirty || locked} onClick={save}>
-					{saving ? "…" : "Save"}
+					{saving ? "…" : t("common.save")}
 				</Button>
 			</CardHeader>
 			<Table>
 				<thead>
 					<tr>
-						<th>Badge</th>
-						<th>Status</th>
-						<th>Since</th>
+						<th>{t("account.badges.column.badge")}</th>
+						<th>{t("account.badges.column.status")}</th>
+						<th>{t("account.badges.column.since")}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -630,13 +637,17 @@ function BadgeSlotEditor({ group, onSave }: BadgeSlotEditorProps) {
 											onChange={() => choose(badge.assignmentId)}
 										/>
 										{image && <img src={image} alt="" />}
-										{badge.name}
+										<bdi>{badge.name}</bdi>
 									</BadgeCell>
 								</td>
 								<td>
 									<StatusList>
-										{shown ? <Status $tone="success">Shown</Status> : <Status $tone="neutral">Hidden</Status>}
-										{badge.forced && <Status $tone="info">Extra from admin</Status>}
+										{shown ? (
+											<Status $tone="success">{t("account.badges.status.shown")}</Status>
+										) : (
+											<Status $tone="neutral">{t("account.badges.status.hidden")}</Status>
+										)}
+										{badge.forced && <Status $tone="info">{t("account.badges.status.extra")}</Status>}
 									</StatusList>
 								</td>
 								<td>
@@ -655,10 +666,10 @@ function BadgeSlotEditor({ group, onSave }: BadgeSlotEditorProps) {
 									disabled={locked}
 									onChange={() => setVisible(new Set())}
 								/>
-								None
+								{t("account.badges.none")}
 							</BadgeCell>
 						</td>
-						<td>{visible.size === 0 && <Status $tone="neutral">No badge shown</Status>}</td>
+						<td>{visible.size === 0 && <Status $tone="neutral">{t("account.badges.status.noBadge")}</Status>}</td>
 						<td>
 							<Muted>—</Muted>
 						</td>
@@ -666,7 +677,9 @@ function BadgeSlotEditor({ group, onSave }: BadgeSlotEditorProps) {
 				</tbody>
 			</Table>
 			<CardFooter>
-				<Muted $error={error !== null}>{hint}</Muted>
+				<Muted $error={error !== null}>
+					<bdi>{hint}</bdi>
+				</Muted>
 			</CardFooter>
 		</Card>
 	);
@@ -729,7 +742,7 @@ export function EnhancerAccountComponent({ workerService, platform, logoUrl }: E
 
 	return (
 		<AccountPage>
-			<AccountTitle>Account</AccountTitle>
+			<AccountTitle>{t("account.page.title")}</AccountTitle>
 			<Container>
 				<Row>
 					{user?.avatarUrl ? (
@@ -739,11 +752,13 @@ export function EnhancerAccountComponent({ workerService, platform, logoUrl }: E
 					)}
 					<RowMain>
 						<RowTitle>
-							{displayName ?? <NameSkeleton aria-label="Loading account" />}
+							{displayName === null ? (
+								<NameSkeleton aria-label={t("account.page.loading")} />
+							) : (
+								<bdi>{displayName}</bdi>
+							)}
 							{badgeCount !== null && (
-								<TitleCount>
-									{badgeCount} {badgeCount === 1 ? "badge" : "badges"} collected
-								</TitleCount>
+								<TitleCount>{t("account.page.badgesCollected", { count: badgeCount })}</TitleCount>
 							)}
 						</RowTitle>
 						{profile && profile.identities.length > 0 && (
@@ -756,7 +771,11 @@ export function EnhancerAccountComponent({ workerService, platform, logoUrl }: E
 								))}
 							</Chips>
 						)}
-						{error && <Muted $error>{error}</Muted>}
+						{error && (
+							<Muted $error>
+								<bdi>{error}</bdi>
+							</Muted>
+						)}
 					</RowMain>
 					<RowActions>
 						<LinkButton
@@ -764,15 +783,15 @@ export function EnhancerAccountComponent({ workerService, platform, logoUrl }: E
 							target="_blank"
 							rel="noopener noreferrer"
 						>
-							Manage account
+							{t("account.page.manage")}
 						</LinkButton>
 						<Button type="button" onClick={logout} disabled={busy}>
-							{busy ? "…" : "Log out"}
+							{busy ? "…" : t("account.logOut")}
 						</Button>
 					</RowActions>
 				</Row>
 				{chatAccounts.length > 1 && (
-					<AccountTabs role="tablist" aria-label="Linked accounts">
+					<AccountTabs role="tablist" aria-label={t("account.page.linkedAccounts")}>
 						{chatAccounts.map((item) => (
 							<AccountTab
 								key={item.accountId}
@@ -785,7 +804,8 @@ export function EnhancerAccountComponent({ workerService, platform, logoUrl }: E
 									setQuery("");
 								}}
 							>
-								<PlatformIcon platform={item.platform === "KICK" ? "kick" : "twitch"} size={12} />@{item.login}
+								<PlatformIcon platform={item.platform === "KICK" ? "kick" : "twitch"} size={12} />
+								<span dir="ltr">@{item.login}</span>
 							</AccountTab>
 						))}
 					</AccountTabs>
@@ -801,10 +821,10 @@ export function EnhancerAccountComponent({ workerService, platform, logoUrl }: E
 						onClearNickname={(accountId) => store.clearNickname(accountId)}
 					/>
 				) : billingFailed ? (
-					<Muted $error>Could not load your chat style.</Muted>
+					<Muted $error>{t("account.chatStyle.loadFailed")}</Muted>
 				) : null}
 				<HeadingRow>
-					<Heading>Badges</Heading>
+					<Heading>{t("account.badges.title")}</Heading>
 					{groups.length > 0 && (
 						<Search>
 							<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -813,8 +833,9 @@ export function EnhancerAccountComponent({ workerService, platform, logoUrl }: E
 							</svg>
 							<input
 								type="search"
-								placeholder="Search channels"
-								aria-label="Search channels"
+								placeholder={t("account.badges.searchChannels")}
+								aria-label={t("account.badges.searchChannels")}
+								dir={query ? "auto" : undefined}
 								value={query}
 								onInput={(event) => setQuery(event.currentTarget.value)}
 							/>
@@ -822,11 +843,13 @@ export function EnhancerAccountComponent({ workerService, platform, logoUrl }: E
 					)}
 				</HeadingRow>
 				{badges === null ? (
-					<Muted $error={badgesFailed}>{badgesFailed ? "Could not load your badges." : "Loading badges…"}</Muted>
+					<Muted $error={badgesFailed}>
+						{badgesFailed ? t("account.badges.loadFailed") : t("account.badges.loading")}
+					</Muted>
 				) : groups.length === 0 ? (
-					<Muted>{activeAccount ? "No badges on this account yet." : "No badges on this platform yet."}</Muted>
+					<Muted>{activeAccount ? t("account.badges.emptyAccount") : t("account.badges.emptyPlatform")}</Muted>
 				) : visibleGroups.length === 0 ? (
-					<Muted>No channels match "{query.trim()}".</Muted>
+					<Muted>{rich("account.badges.noMatch", { query: <bdi>{query.trim()}</bdi> })}</Muted>
 				) : (
 					visibleGroups.map((group) => <BadgeSlotEditor key={group.key} group={group} onSave={saveSlot} />)
 				)}

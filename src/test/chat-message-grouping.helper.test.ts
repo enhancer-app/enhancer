@@ -1,20 +1,40 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import KickGrouping from "$kick/modules/chat-message-grouping/chat-message-grouping.module.ts";
 import { ChatMessageGroupingHelper } from "$shared/module/helpers/chat-message-grouping.helper.ts";
+import ReactUtils from "$shared/utils/react.utils.ts";
 import TwitchGrouping from "$twitch/modules/chat-message-grouping/chat-message-grouping.module.ts";
+import TwitchUtils from "$twitch/twitch.utils.ts";
 
 const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+const originalRequestAnimationFrame = Object.getOwnPropertyDescriptor(globalThis, "requestAnimationFrame");
+let frames: (() => void)[] = [];
+
+beforeEach(() => {
+	frames = [];
+	Object.defineProperty(globalThis, "requestAnimationFrame", {
+		configurable: true,
+		value: (callback: () => void) => frames.push(callback),
+	});
+});
 
 afterEach(() => {
 	if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
 	else Reflect.deleteProperty(globalThis, "document");
+	if (originalRequestAnimationFrame)
+		Object.defineProperty(globalThis, "requestAnimationFrame", originalRequestAnimationFrame);
+	else Reflect.deleteProperty(globalThis, "requestAnimationFrame");
 });
 
 function showRows(rows: Element[]) {
 	Object.defineProperty(globalThis, "document", {
 		configurable: true,
 		value: {
-			head: { appendChild() {} },
+			head: {
+				textContent: "",
+				appendChild(style: HTMLStyleElement) {
+					this.textContent += style.textContent;
+				},
+			},
 			createElement: () => ({ remove() {} }),
 			querySelectorAll: () => rows,
 		},
@@ -157,7 +177,7 @@ function startGrouping(Grouping: typeof TwitchGrouping | typeof KickGrouping, ro
 		{} as never,
 		{} as never,
 		{} as never,
-		{} as never,
+		new TwitchUtils(new ReactUtils()) as never,
 		{} as never,
 	);
 	module.initialize();
@@ -167,6 +187,26 @@ function startGrouping(Grouping: typeof TwitchGrouping | typeof KickGrouping, ro
 	if (!handler) throw new Error("Missing chat message handler");
 	return (element: Element, message: object) => handler.callback({ element, message } as never);
 }
+
+test("Kick puts the header on its own line without revealing the message hidden by 7TV", () => {
+	startGrouping(KickGrouping, []);
+	const css = document.head.textContent;
+	const header = "div:has(> div > button[data-prevent-expand='true'])";
+
+	expect(css).not.toContain(`${header} + span`);
+	expect(css).toContain(`.enhancer-chat-group-message :is(${header}) { display: flex; }`);
+	expect(css).toContain(`.enhancer-chat-grouped :is(${header}) { display: none !important; }`);
+});
+
+test("Twitch puts native and 7TV message bodies on their own line", () => {
+	startGrouping(TwitchGrouping, []);
+	const rules = document.head.textContent?.split("}") ?? [];
+
+	for (const selector of ["[data-a-target='chat-line-message-body']", ".seventv-chat-message-body"]) {
+		const rule = rules.find((entry) => entry.includes(selector));
+		expect(rule).toContain("display: block !important");
+	}
+});
 
 test("a Twitch notice without an author breaks the group when it replaces a message", () => {
 	const rows = [createRow(), createRow(), createRow()];
@@ -189,6 +229,32 @@ test("a Twitch notice without an author breaks the group when it replaces a mess
 	expect(notice.getAttribute(ChatMessageGroupingHelper.AUTHOR_ATTRIBUTE)).toBeNull();
 	expect(isGrouped(notice)).toBe(false);
 	expect(isGrouped(rows[2])).toBe(false);
+});
+
+test("Twitch chat follows the newest message once per frame, after grouping changed its height", () => {
+	const rows = [createRow(), createRow()];
+	const markedRowsAtScroll: number[] = [];
+	const chatScroller = {
+		maybeScrollToBottom: () =>
+			markedRowsAtScroll.push(
+				rows.filter((row) => row.classList.contains(ChatMessageGroupingHelper.MESSAGE_CLASS)).length,
+			),
+	};
+	const list = { matches: () => true, __reactFiber$test: { return: { stateNode: chatScroller } } };
+	for (const [index, row] of rows.entries()) {
+		Object.assign(row, {
+			parentElement: list,
+			previousElementSibling: rows[index - 1],
+			nextElementSibling: rows[index + 1],
+			closest: () => null,
+			querySelector: () => null,
+		});
+	}
+	const send = startGrouping(TwitchGrouping, rows);
+	for (const row of rows) send(row, { user: { userID: "123" } });
+	for (const frame of frames) frame();
+
+	expect(markedRowsAtScroll).toEqual([2]);
 });
 
 test("Kick groups a batch by index and drops the previous author when a row is reused", async () => {

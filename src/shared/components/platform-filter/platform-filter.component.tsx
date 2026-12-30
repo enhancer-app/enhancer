@@ -1,5 +1,6 @@
 import { PLATFORM_NAMES, PlatformIcon } from "$shared/components/cross-platform-follows/platform.shared.tsx";
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
+import { t } from "$shared/i18n/i18n.ts";
 import { FOLLOWS_PLATFORM_FILTERS } from "$shared/utils/follows-filter.utils.ts";
 import type {
 	PlatformFilterComponentProps,
@@ -14,8 +15,10 @@ export function PlatformFilterComponent({
 	liveCounts,
 	children,
 }: PlatformFilterComponentProps) {
+	const allLabel = theme === "home" ? t("follows.filter.allPlatforms") : t("follows.filter.allPlatformsShort");
+
 	return (
-		<FilterBar role="group" aria-label="Filter followed channels by platform" $theme={theme}>
+		<FilterBar role="group" aria-label={t("follows.filter.label")} $theme={theme}>
 			{FOLLOWS_PLATFORM_FILTERS.map((option) => {
 				const button = (
 					<FilterButton
@@ -29,7 +32,7 @@ export function PlatformFilterComponent({
 						$counted={!!liveCounts}
 						onClick={() => option !== value && onChange(option)}
 					>
-						{option === "all" ? "All" : <PlatformIcon platform={option} size={14} />}
+						{option === "all" ? allLabel : <PlatformIcon platform={option} size={14} />}
 						{liveCounts && <LiveCount>{liveCounts[option]}</LiveCount>}
 					</FilterButton>
 				);
@@ -76,7 +79,8 @@ const FilterButton = styled.button<ThemeProps & { $active: boolean; $icon: boole
 				gap: 8px;
 				height: 36px;
 				min-width: 36px;
-				padding: ${$counted ? `0 8px 0 ${$icon ? "12px" : "14px"}` : $icon ? "0" : "0 14px"};
+				padding-block: 0;
+				padding-inline: ${$counted ? `${$icon ? "12px" : "14px"} 8px` : $icon ? "0" : "14px"};
 				border-radius: 999px;
 				font-size: 13px;
 				color: ${$active ? "#fff" : "#a6a6a6"};

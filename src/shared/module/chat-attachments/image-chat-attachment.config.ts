@@ -1,3 +1,4 @@
+import type { ImageSiteTrust } from "$shared/module/chat-attachments/image-site-trust.ts";
 import type WorkerService from "$shared/worker/worker.service.ts";
 import type { PlatformSettings } from "$types/shared/worker/settings-worker.types.ts";
 import { type Signal, signal } from "@preact/signals";
@@ -13,6 +14,7 @@ export class ImageChatAttachmentConfig {
 		settings: PlatformSettings,
 		private workerService: WorkerService,
 		callback: () => Promise<void> | void,
+		readonly siteTrust: ImageSiteTrust,
 	) {
 		this.callback = callback;
 		this.maxFileSize.value = settings.chatImagesSize;

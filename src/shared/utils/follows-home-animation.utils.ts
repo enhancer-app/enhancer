@@ -16,7 +16,7 @@ const SWITCH_IN_MS = 150;
 
 type Box = { x: number; y: number; width: number; height: number; element: HTMLElement };
 
-export function useFollowsHomeAnimation(containerRef: RefObject<HTMLElement>, keys: string[]) {
+export function useFollowsHomeAnimation(containerRef: RefObject<HTMLElement | null>, keys: string[]) {
 	const boxesRef = useRef(new Map<string, Box>());
 	const initializedRef = useRef(false);
 	const switchingRef = useRef(false);

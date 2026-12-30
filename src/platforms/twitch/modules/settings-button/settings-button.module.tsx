@@ -2,6 +2,7 @@ import { ChangelogNotifier } from "$shared/changelog/changelog.notifier.ts";
 import { ChangelogDot, changelogButtonLabel } from "$shared/components/changelog/changelog-dot.component.tsx";
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
+import { t } from "$shared/i18n/i18n.ts";
 import type { SettingsButtonComponentProps } from "$types/shared/components/changelog.component.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
 import { render } from "preact";
@@ -40,7 +41,7 @@ export default class SettingsButtonModule extends TwitchModule {
 		const logo = await this.commonUtils().getAssetFile(this.workerService(), "enhancer/logo-gray.svg");
 		wrappers.forEach((element) => {
 			render(
-				<TooltipComponent content={`Open ${EXTENSION_NAME} settings`} position="bottom">
+				<TooltipComponent content={t("stream.openSettings", { extension: EXTENSION_NAME })} position="bottom">
 					<SettingsButtonComponent
 						onClick={this.openSettings.bind(this)}
 						logoUrl={logo}
@@ -61,7 +62,7 @@ export default class SettingsButtonModule extends TwitchModule {
 			wrapper.classList.add(this.getId());
 			target.prepend(wrapper);
 			render(
-				<TooltipComponent content={`Open ${EXTENSION_NAME} settings`} position="bottom">
+				<TooltipComponent content={t("stream.openSettings", { extension: EXTENSION_NAME })} position="bottom">
 					<SettingsButtonComponent
 						onClick={this.openSettings.bind(this)}
 						logoUrl={logo}
@@ -130,7 +131,10 @@ const StyledSettingsButton = styled.button`
 function SettingsButtonComponent({ onClick, logoUrl, notifier }: SettingsButtonComponentProps) {
 	return (
 		<StyledSettingsButton onClick={onClick}>
-			<img src={logoUrl} alt={changelogButtonLabel(notifier, `${EXTENSION_NAME} Settings`)} />
+			<img
+				src={logoUrl}
+				alt={changelogButtonLabel(notifier, t("stream.settingsButton.alt", { extension: EXTENSION_NAME }))}
+			/>
 			<ChangelogDot notifier={notifier} />
 		</StyledSettingsButton>
 	);

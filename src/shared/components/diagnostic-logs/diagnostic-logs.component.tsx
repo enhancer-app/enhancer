@@ -1,3 +1,4 @@
+import { t } from "$shared/i18n/i18n.ts";
 import { Logger } from "$shared/logger/logger.ts";
 import type { DiagnosticLogsComponentProps } from "$types/shared/components/about.component.types.ts";
 import { useEffect, useState } from "preact/hooks";
@@ -40,7 +41,7 @@ const Status = styled.div<{ $error: boolean }>`
 	margin-top: 6px;
 	color: ${(props) => (props.$error ? "var(--settings-danger)" : "#4ade80")};
 	font-size: 12px;
-	text-align: right;
+	text-align: end;
 `;
 
 export function DiagnosticLogsComponent({ platform, workerService }: DiagnosticLogsComponentProps) {
@@ -59,9 +60,9 @@ export function DiagnosticLogsComponent({ platform, workerService }: DiagnosticL
 		try {
 			const result = await workerService.send("exportDiagnosticLogs", { platform, logs: Logger.getLogs() });
 			if (!result?.success) throw new Error();
-			setStatus({ message: "Download started", error: false });
+			setStatus({ message: t("panel.logs.downloadStarted"), error: false });
 		} catch {
-			setStatus({ message: "Failed to export logs", error: true });
+			setStatus({ message: t("panel.logs.exportFailed"), error: true });
 		} finally {
 			setLoading(false);
 		}
@@ -70,7 +71,7 @@ export function DiagnosticLogsComponent({ platform, workerService }: DiagnosticL
 	return (
 		<div>
 			<Button type="button" data-enhancer-export-logs onClick={exportLogs} disabled={loading}>
-				{loading ? "Exporting..." : "Export logs"}
+				{loading ? t("panel.logs.exporting") : t("panel.logs.export")}
 			</Button>
 			{status && (
 				<Status role="status" $error={status.error}>

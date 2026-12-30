@@ -38,3 +38,17 @@ export const VideoCreatedAtQuery = `query GetVideoCreatedAt($id: ID!) {
         createdAt
     }
 }`;
+
+export const AddRecommendationFeedbackMutation = `mutation EnhancerAddRecommendationFeedback($input: AddRecommendationFeedbackInput!) {
+    addRecommendationFeedback(input: $input) {
+        recommendationFeedback {
+            id
+        }
+    }
+}`;
+
+export const DeleteRecommendationFeedbackMutation = `mutation EnhancerDeleteRecommendationFeedback($input: DeleteRecommendationFeedbackInput!) {
+    deleteRecommendationFeedback(input: $input) {
+        feedbackID
+    }
+}`;

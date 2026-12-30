@@ -1,3 +1,4 @@
+import { t } from "$shared/i18n/i18n.ts";
 import type { EnhancerAccountFrameProps } from "$types/shared/components/enhancer-account.component.types.ts";
 import { useState } from "preact/hooks";
 import styled from "styled-components";
@@ -20,5 +21,5 @@ function accountPageUrl({ platform, logoUrl }: EnhancerAccountFrameProps): strin
 
 export function EnhancerAccountFrame(props: EnhancerAccountFrameProps) {
 	const [src] = useState(() => accountPageUrl(props));
-	return <Frame src={src} title="Enhancer Account" />;
+	return <Frame src={src} title={t("account.name")} />;
 }
