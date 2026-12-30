@@ -115,7 +115,8 @@ export default class EmoteBarModule extends TwitchModule {
 		const inputBox = element
 			.closest(".chat-input")
 			?.querySelector(EmoteBarModule.INPUT_BUTTONS_SELECTOR)?.previousElementSibling;
-		return inputBox?.contains(element) ? inputBox : element;
+		// Twitch renders notices such as "Message Not Sent" as a sibling right before the input row.
+		return [...(inputBox?.children ?? [])].find((row) => row.contains(element)) ?? element;
 	}
 
 	private setChannel(channelId: string) {
