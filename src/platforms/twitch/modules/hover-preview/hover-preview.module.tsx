@@ -9,6 +9,7 @@ const FOLLOWING_PATH = /^\/directory\/following(\/|$)/;
 const THUMBNAIL_SELECTOR = 'a[data-a-target="preview-card-image-link"]';
 const LIVE_BADGE_SELECTOR = ".tw-channel-status-text-indicator";
 // Twitch blurs thumbnails with sexual themes. A preview would show what the blur hides.
+// The class is on a wrapper around the link, not on something inside it.
 const BLURRED_SELECTOR = ".blurred-preview-card-image";
 // Longer than the 250 ms of Twitch, so that its own preview goes first.
 const HOVER_DELAY_MS = 300;

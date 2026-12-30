@@ -31,6 +31,10 @@ class FakeElement {
 		return this.parent ? this.parent.isConnected : this.connected;
 	}
 
+	closest(_selector: string): FakeElement | null {
+		return null;
+	}
+
 	append(child: FakeElement) {
 		child.parent = this;
 	}
@@ -136,6 +140,20 @@ test("plays one stream at a time and stops when the pointer leaves", () => {
 	expect(playing()).toEqual(["second"]);
 	leaveWindow();
 	expect(playing()).toEqual([]);
+	jest.advanceTimersByTime(1000);
+	expect(playing()).toEqual([]);
+});
+
+test("stops when the pointer moves from a thumbnail to another part of the page", () => {
+	const { hover, over, playing } = setup();
+	hover(new Thumbnail("/posty"));
+	expect(playing()).toEqual(["posty"]);
+	over(new FakeElement());
+	expect(playing()).toEqual([]);
+
+	over(new Thumbnail("/posty"));
+	jest.advanceTimersByTime(299);
+	over(new FakeElement());
 	jest.advanceTimersByTime(1000);
 	expect(playing()).toEqual([]);
 });
