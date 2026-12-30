@@ -130,6 +130,7 @@ test("restores watch time into a deleted database and keeps counting from it", a
 	await waitForWrites("watchtime", 2);
 
 	deleteDatabases();
+	now += 5000;
 	const after = await startBackground();
 	await after.watchtime.addWatchtime([{ platform: "twitch", username: "alpha" }], 5);
 
@@ -230,7 +231,7 @@ test("does not create an empty database while the copy cannot be read, and resto
 	storageReadFails = true;
 	const watchtime = new WatchtimeDatabase();
 	const shared = new SharedDatabase();
-	new LocalBackup(watchtime, shared).start();
+	void new LocalBackup(watchtime, shared);
 	await expect(watchtime.initialize()).rejects.toThrow("storage unavailable");
 	storageReadFails = false;
 	await watchtime.initialize();
