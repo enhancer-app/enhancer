@@ -34,15 +34,22 @@ export class ChannelPinsHelper {
 	async setPinned(login: string, pinned: boolean): Promise<void> {
 		const normalized = login.toLowerCase();
 		if (!normalized || this.isPinned(normalized) === pinned) return;
-		const next = new Set(this.pins.value);
-		if (pinned) next.add(normalized);
-		else next.delete(normalized);
-		this.update(next);
-		await this.workerService.send("setChannelPinned", { platform: this.platform, login: normalized, pinned });
+		this.show(normalized, pinned);
+		const saved = await this.workerService
+			.send("setChannelPinned", { platform: this.platform, login: normalized, pinned })
+			.catch(() => null);
+		if (!saved) this.show(normalized, !pinned);
 	}
 
 	onChange(listener: (pins: ReadonlySet<string>) => void): void {
 		this.listeners.add(listener);
+	}
+
+	private show(login: string, pinned: boolean): void {
+		const next = new Set(this.pins.value);
+		if (pinned) next.add(login);
+		else next.delete(login);
+		this.update(next);
 	}
 
 	private apply(payload: ChannelPinsPayload): void {

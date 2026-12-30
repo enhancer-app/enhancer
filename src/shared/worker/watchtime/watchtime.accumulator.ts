@@ -1,11 +1,16 @@
 import { Logger } from "$shared/logger/logger.ts";
 import type { WatchtimeDatabase } from "$shared/worker/watchtime/watchtime.database.ts";
 import { createWatchtimeId } from "$shared/worker/watchtime/watchtime.utils.ts";
-import type { PlatformType, WatchtimeChannel } from "$types/shared/worker/worker.types.ts";
+import type { PlatformType, WatchtimeBatch } from "$types/shared/worker/worker.types.ts";
+
+const UPDATE_INTERVAL_SECONDS = 5;
 
 export class WatchtimeAccumulator {
 	private readonly logger = new Logger({ context: "watchtime-accumulator", source: "background" });
 	private watchedChannels = new Set<string>();
+	private unsavedSeconds = new Map<string, number>();
+	private batch: WatchtimeBatch | null = null;
+	private saving = false;
 	private updateInterval: ReturnType<typeof setInterval> | null = null;
 
 	constructor(private readonly database: WatchtimeDatabase) {}
@@ -31,28 +36,39 @@ export class WatchtimeAccumulator {
 		this.logger.info("Watchtime accumulator stopped");
 	}
 
-	private parseChannelKey(key: string): WatchtimeChannel {
-		const [platform, username] = key.split(":");
-		return { platform: platform as PlatformType, username };
-	}
-
 	private startUpdateInterval(): void {
 		this.updateInterval = setInterval(async () => {
-			if (this.watchedChannels.size === 0) return;
-
-			const channels = Array.from(this.watchedChannels);
-			this.watchedChannels.clear();
-			this.logger.debug(`Adding watchtime for: ${channels.join(", ")}`);
-
-			try {
-				await this.database.addWatchtime(
-					channels.map((channelKey) => this.parseChannelKey(channelKey)),
-					5,
-				);
-			} catch (error) {
-				for (const channelKey of channels) this.watchedChannels.add(channelKey);
-				this.logger.error("Failed to update watchtime:", error);
+			for (const channelKey of this.watchedChannels) {
+				this.unsavedSeconds.set(channelKey, (this.unsavedSeconds.get(channelKey) ?? 0) + UPDATE_INTERVAL_SECONDS);
 			}
-		}, 5000);
+			this.watchedChannels.clear();
+			await this.save();
+		}, UPDATE_INTERVAL_SECONDS * 1000);
+	}
+
+	// A failed batch may still have been saved, so it is repeated unchanged before any newer time is added.
+	private async save(): Promise<void> {
+		if (this.saving) return;
+		this.saving = true;
+		try {
+			for (this.batch ??= this.takeBatch(); this.batch; this.batch = this.takeBatch()) {
+				await this.database.addWatchtime(this.batch);
+			}
+		} catch (error) {
+			this.logger.error("Failed to update watchtime:", error);
+		} finally {
+			this.saving = false;
+		}
+	}
+
+	private takeBatch(): WatchtimeBatch | null {
+		if (this.unsavedSeconds.size === 0) return null;
+		const entries = [...this.unsavedSeconds].map(([channelKey, seconds]) => {
+			const [platform, username] = channelKey.split(":");
+			return { platform: platform as PlatformType, username, seconds };
+		});
+		this.unsavedSeconds.clear();
+		this.logger.debug(`Adding watchtime for: ${entries.map((entry) => entry.username).join(", ")}`);
+		return { at: Date.now(), entries };
 	}
 }

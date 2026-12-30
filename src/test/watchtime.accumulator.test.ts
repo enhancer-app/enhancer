@@ -1,56 +1,97 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { WatchtimeAccumulator } from "$shared/worker/watchtime/watchtime.accumulator.ts";
-import type { WatchtimeChannel } from "$types/shared/worker/worker.types.ts";
+import { WatchtimeDatabase } from "$shared/worker/watchtime/watchtime.database.ts";
+import { installIndexedDb } from "./helpers/indexed-db.ts";
 
 const originalSetInterval = globalThis.setInterval;
-const originalEnvironment = (globalThis as typeof globalThis & { __environment__?: string }).__environment__;
+const originalNow = Date.now;
+let idb: ReturnType<typeof installIndexedDb>;
+
+beforeEach(() => {
+	idb = installIndexedDb();
+});
 
 afterEach(() => {
 	globalThis.setInterval = originalSetInterval;
-	Object.defineProperty(globalThis, "__environment__", { configurable: true, value: originalEnvironment });
+	Date.now = originalNow;
+	idb.restore();
 });
 
 function setup() {
-	Object.defineProperty(globalThis, "__environment__", { configurable: true, value: "test" });
-	const totals = new Map<string, number>();
-	let tick: () => Promise<void> = async () => {};
+	let now = 1_000_000;
+	Date.now = () => now;
+	let update: () => Promise<void> = async () => {};
 	globalThis.setInterval = ((callback: () => Promise<void>, delay: number) => {
 		expect(delay).toBe(5000);
-		tick = callback;
+		update = callback;
 		return 0;
 	}) as unknown as typeof setInterval;
-	const database = {
-		addWatchtime: async (entries: WatchtimeChannel[], seconds: number) => {
-			for (const { platform, username } of entries) {
-				const key = `${platform}:${username}`;
-				totals.set(key, (totals.get(key) ?? 0) + seconds);
-			}
-		},
-	};
-	const accumulator = new WatchtimeAccumulator(database as never);
+	const database = new WatchtimeDatabase();
+	const accumulator = new WatchtimeAccumulator(database);
 	accumulator.initialize();
-	return { accumulator, totals, tick: () => tick() };
+	const tick = async () => {
+		now += 5000;
+		await update();
+	};
+	const time = async (platform: "twitch" | "kick", login: string) =>
+		(await database.getWatchtime(platform, login))?.time ?? 0;
+	return { accumulator, database, tick, time };
 }
 
 test("credits a channel once per tick even when several tabs watch it", async () => {
-	const { accumulator, totals, tick } = setup();
+	const { accumulator, tick, time } = setup();
 
-	await accumulator.watchChannel("twitch", "Streamer");
-	await accumulator.watchChannel("twitch", "streamer");
-	await accumulator.watchChannel("kick", "streamer");
+	accumulator.watchChannel("twitch", "Streamer");
+	accumulator.watchChannel("twitch", "streamer");
+	accumulator.watchChannel("kick", "streamer");
 	await tick();
 
-	expect(Object.fromEntries(totals)).toEqual({ "twitch:streamer": 5, "kick:streamer": 5 });
+	expect(await time("twitch", "streamer")).toBe(5);
+	expect(await time("kick", "streamer")).toBe(5);
 });
 
 test("stops crediting a channel once its tabs stop reporting", async () => {
-	const { accumulator, totals, tick } = setup();
+	const { accumulator, tick, time } = setup();
 
-	await accumulator.watchChannel("twitch", "streamer");
+	accumulator.watchChannel("twitch", "streamer");
 	await tick();
 	await tick();
-	await accumulator.watchChannel("twitch", "streamer");
+	accumulator.watchChannel("twitch", "streamer");
 	await tick();
 
-	expect(totals.get("twitch:streamer")).toBe(10);
+	expect(await time("twitch", "streamer")).toBe(10);
+});
+
+test("saves the time watched while the database was unavailable", async () => {
+	const { accumulator, tick, time } = setup();
+	idb.unavailable.add("enhancer_watchtime");
+	accumulator.watchChannel("twitch", "left");
+	accumulator.watchChannel("twitch", "stayed");
+	await tick();
+	for (let count = 0; count < 3; count++) {
+		accumulator.watchChannel("twitch", "stayed");
+		await tick();
+	}
+
+	idb.unavailable.clear();
+	await tick();
+
+	expect(await time("twitch", "left")).toBe(5);
+	expect(await time("twitch", "stayed")).toBe(20);
+});
+
+test("a batch that was saved without an answer does not count again after an outage", async () => {
+	const { accumulator, database, tick, time } = setup();
+	await database.initialize();
+	idb.loseNextCommitAnswer();
+	idb.unavailable.add("enhancer_watchtime");
+	accumulator.watchChannel("twitch", "streamer");
+	await tick();
+	accumulator.watchChannel("twitch", "streamer");
+	await tick();
+
+	idb.unavailable.clear();
+	await tick();
+
+	expect(await time("twitch", "streamer")).toBe(10);
 });

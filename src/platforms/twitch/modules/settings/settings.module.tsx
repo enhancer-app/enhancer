@@ -314,7 +314,7 @@ export default class SettingsModule extends TwitchModule {
 			{
 				id: "export-import",
 				title: t("settings.backup.title"),
-				description: t("settings.backup.description"),
+				description: t("settings.backup.contents"),
 				type: "text",
 				categoryId: CATEGORY.DATA,
 				tags: ["Export/Import Data"],

@@ -1,8 +1,9 @@
 import type { Logger } from "$shared/logger/logger.ts";
+import { isChannelLogin } from "$shared/utils/channel-login.utils.ts";
 import type { SharedDatabase } from "$shared/worker/database/shared.database.ts";
-import type { CrossPlatformFollowsRefresher } from "$shared/worker/cross-platform-follows/cross-platform-follows.refresher.ts";
 import { MessageHandler } from "$shared/worker/message.handler.ts";
 import type {
+	AddChannelPinsPayload,
 	ChannelPinsPayload,
 	GetChannelPinsPayload,
 	SetChannelPinnedPayload,
@@ -15,7 +16,7 @@ async function readChannelPins(database: SharedDatabase, platform: PlatformType)
 	return { platform, logins: pins.map((pin) => pin.login) };
 }
 
-async function broadcastChannelPins(database: SharedDatabase, platform: PlatformType): Promise<void> {
+export async function broadcastChannelPins(database: SharedDatabase, platform: PlatformType): Promise<void> {
 	const broadcast: WorkerBroadcast = {
 		type: "channel-pins-updated",
 		payload: await readChannelPins(database, platform),
@@ -46,7 +47,6 @@ export class SetChannelPinnedHandler extends MessageHandler {
 	constructor(
 		logger: Logger,
 		private readonly database: SharedDatabase,
-		private readonly refresher: CrossPlatformFollowsRefresher,
 	) {
 		super(logger);
 	}
@@ -59,7 +59,26 @@ export class SetChannelPinnedHandler extends MessageHandler {
 
 		await this.database.setPins(payload.platform, [login], payload.pinned === true);
 		await broadcastChannelPins(this.database, payload.platform);
-		await this.refresher.broadcast(payload.platform);
+		return { success: true };
+	}
+}
+
+export class AddChannelPinsHandler extends MessageHandler {
+	constructor(
+		logger: Logger,
+		private readonly database: SharedDatabase,
+	) {
+		super(logger);
+	}
+
+	async handle(payload: AddChannelPinsPayload): Promise<{ success: true }> {
+		if (!payload || !["kick", "twitch"].includes(payload.platform) || !Array.isArray(payload.logins)) {
+			throw new Error("Invalid payload for addChannelPins action. 'platform' and 'logins' are required.");
+		}
+		if (!payload.logins.every(isChannelLogin)) throw new Error("Invalid channel in 'logins'.");
+
+		await this.database.addPins(payload.platform, payload.logins);
+		await broadcastChannelPins(this.database, payload.platform);
 		return { success: true };
 	}
 }

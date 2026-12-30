@@ -102,7 +102,7 @@ export default class WorkerBackground {
 
 		await Promise.all([
 			this.settingsDatabase.initialize(),
-			this.watchtimeDatabase.initialize(),
+			this.watchtimeDatabase.initialize().catch((error) => this.logger.error("Watchtime database unavailable:", error)),
 			this.sharedDatabase.initialize().catch((error) => this.logger.error("Shared database unavailable:", error)),
 			this.aggregateSnapshotDatabase
 				.initialize()

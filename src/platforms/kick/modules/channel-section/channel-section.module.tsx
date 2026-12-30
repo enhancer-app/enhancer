@@ -91,7 +91,7 @@ export default class ChannelSectionModule extends KickModule {
 		wrapper.classList.add(this.getId());
 		this.placeWrapper(content, wrapper);
 		const username = signal(slug);
-		const panel = { wrapper, login: slug.toLowerCase(), watchTime: signal(0) };
+		const panel: KickChannelPanel = { wrapper, login: slug.toLowerCase(), watchTime: signal(undefined) };
 		this.panels.set(content, panel);
 		render(
 			<ChannelSectionComponent
@@ -160,9 +160,11 @@ export default class ChannelSectionModule extends KickModule {
 				platform: "kick",
 				channel: panel.login,
 			});
-			panel.watchTime.value = watchtime?.time ?? 0;
+			if (!watchtime) throw new Error("The background worker did not respond");
+			panel.watchTime.value = watchtime.time;
 		} catch (error) {
 			this.logger.error("Failed to fetch watch time:", error);
+			panel.watchTime.value ??= null;
 		}
 	}
 }

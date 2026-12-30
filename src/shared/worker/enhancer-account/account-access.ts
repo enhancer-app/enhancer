@@ -35,6 +35,8 @@ export const SENDER_PLATFORM_ACTIONS: ReadonlySet<WorkerAction> = new Set<Worker
 	"updateFollow",
 	"clearFollows",
 	"getChannelPins",
+	"addChannelPins",
+	"migrateLegacyPins",
 ]);
 
 const PLATFORM_HOSTS: Record<PlatformType, string> = { twitch: "twitch.tv", kick: "kick.com" };

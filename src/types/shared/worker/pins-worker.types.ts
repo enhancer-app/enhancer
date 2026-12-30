@@ -13,6 +13,22 @@ export interface SetChannelPinnedPayload {
 	pinned: boolean;
 }
 
+export interface AddChannelPinsPayload {
+	platform: PlatformType;
+	logins: string[];
+}
+
+export type LegacyPin = { id: string; login: string };
+
+export interface MigrateLegacyPinsPayload {
+	platform: PlatformType;
+	pins: LegacyPin[];
+}
+
+export interface MigrateLegacyPinsResponse {
+	migrated: number;
+}
+
 export interface GetChannelPinsPayload {
 	platform: PlatformType;
 }

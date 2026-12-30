@@ -43,8 +43,11 @@ import type {
 	SubmitEnhancerNicknamePayload,
 } from "$types/shared/worker/enhancer-account-worker.types.ts";
 import type {
+	AddChannelPinsPayload,
 	ChannelPinsPayload,
 	GetChannelPinsPayload,
+	MigrateLegacyPinsPayload,
+	MigrateLegacyPinsResponse,
 	SetChannelPinnedPayload,
 } from "$types/shared/worker/pins-worker.types.ts";
 import type { PlatformSettings } from "$types/shared/worker/settings-worker.types.ts";
@@ -97,6 +100,12 @@ export interface WatchtimeChannel {
 	username: string;
 }
 
+export interface WatchtimeBatch {
+	/** Also identifies the batch, so that repeating it adds nothing. */
+	at: number;
+	entries: (WatchtimeChannel & { seconds: number })[];
+}
+
 export interface AddWatchtimePayload {
 	platform: PlatformType;
 	channel: string;
@@ -114,6 +123,8 @@ export interface GetWatchtimePayload {
 	platform: PlatformType;
 	channel: string;
 }
+
+export type GetWatchtimeResponse = Pick<WatchtimeRecord, "time">;
 
 export interface WatchtimeResponse extends WatchtimeRecord {}
 
@@ -175,7 +186,7 @@ export interface WorkerApiActions {
 	};
 	getWatchtime: {
 		payload: GetWatchtimePayload;
-		response: WatchtimeResponse | null;
+		response: GetWatchtimeResponse;
 	};
 	getPaginatedWatchtime: {
 		payload: GetPaginatedWatchtimePayload;
@@ -288,6 +299,14 @@ export interface WorkerApiActions {
 	setChannelPinned: {
 		payload: SetChannelPinnedPayload;
 		response: { success: true };
+	};
+	addChannelPins: {
+		payload: AddChannelPinsPayload;
+		response: { success: true };
+	};
+	migrateLegacyPins: {
+		payload: MigrateLegacyPinsPayload;
+		response: MigrateLegacyPinsResponse;
 	};
 	getStreamPlaybackUrl: {
 		payload: GetStreamPlaybackUrlPayload;

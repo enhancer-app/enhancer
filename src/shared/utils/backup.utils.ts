@@ -1,4 +1,5 @@
-import type { BackupPage, BatchImportResult } from "$types/shared/utils/backup.types.ts";
+import { isChannelLogin } from "$shared/utils/channel-login.utils.ts";
+import type { BackupPage, BackupPins, BatchImportResult } from "$types/shared/utils/backup.types.ts";
 
 export async function fetchAllPages<T>(
 	fetchPage: (page: number) => Promise<BackupPage<T> | null>,
@@ -28,6 +29,21 @@ export async function importInBatches<T>(
 		}
 	}
 	return { imported, failed };
+}
+
+export function readBackupPins(pins: unknown[]): BackupPins {
+	const valid = pins.filter(isChannelLogin);
+	return { logins: [...new Set(valid.map((login) => login.toLowerCase()))], invalid: pins.length - valid.length };
+}
+
+/** Pins that still wait for the migration must survive an import, which replaces all settings. */
+export function keepLegacyPins(
+	imported: Record<string, unknown>,
+	current: { pinnedStreamers: string[] },
+): Record<string, unknown> {
+	const fromFile = Array.isArray(imported.pinnedStreamers) ? imported.pinnedStreamers : [];
+	const ids = fromFile.filter((id): id is string => typeof id === "string");
+	return { ...imported, pinnedStreamers: [...new Set([...current.pinnedStreamers, ...ids])] };
 }
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {

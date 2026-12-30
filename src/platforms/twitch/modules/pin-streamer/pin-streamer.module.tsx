@@ -11,6 +11,7 @@ import styled from "styled-components";
 import TwitchModule from "../../twitch.module.ts";
 
 const PINS_DISABLED_ATTRIBUTE = "data-enhancer-pins-disabled";
+const MIGRATION_RETRY_DELAYS_MS = [3000, 15_000, 60_000];
 const CHANNEL_LINK_SELECTOR = "a.side-nav-card__link[href], a.side-nav-card[href]";
 
 export default class PinStreamerModule extends TwitchModule {
@@ -204,32 +205,34 @@ export default class PinStreamerModule extends TwitchModule {
 	}
 
 	private async migrateLegacyPins() {
-		const legacy = this.settings().pinnedStreamers;
-		if (legacy.length === 0) return;
-		const client = this.twitchUtils().getApolloClient();
-		if (!client) return;
-		try {
-			const response = (await client.query({
-				query: gql(UsersByIdsQuery),
-				variables: { ids: legacy },
-				fetchPolicy: "network-only",
-			})) as { data?: UsersByIdsResponse };
-			const users = response.data?.users;
-			if (!users) return;
-			const found = new Set<string>();
-			for (const user of users) {
-				if (!user?.login) continue;
-				found.add(user.id);
-				await this.pins.setPinned(user.login, true);
+		for (const retryDelay of [...MIGRATION_RETRY_DELAYS_MS, null]) {
+			const legacy = this.settings().pinnedStreamers;
+			if (legacy.length === 0) return;
+			try {
+				await this.moveLegacyPins(legacy);
+				return;
+			} catch (error) {
+				this.logger.warn("Failed to migrate pinned streamers:", error);
 			}
-			await this.updateSetting(
-				"pinnedStreamers",
-				legacy.filter((id) => !found.has(id)),
-			);
-			this.logger.info(`Migrated ${found.size} pinned streamers`);
-		} catch (error) {
-			this.logger.warn("Failed to migrate pinned streamers:", error);
+			if (retryDelay !== null) await this.commonUtils().delay(retryDelay);
 		}
+	}
+
+	private async moveLegacyPins(ids: string[]) {
+		const client = this.twitchUtils().getApolloClient();
+		if (!client) throw new Error("Twitch is not ready");
+		const response = (await client.query({
+			query: gql(UsersByIdsQuery),
+			variables: { ids },
+			fetchPolicy: "network-only",
+		})) as { data?: UsersByIdsResponse };
+		const users = response.data?.users;
+		if (!users) throw new Error("Twitch did not return the channels");
+		const pins = users.flatMap((user) => (user?.login ? [{ id: user.id, login: user.login }] : []));
+		if (pins.length === 0) return;
+		const result = await this.workerService().send("migrateLegacyPins", { platform: "twitch", pins });
+		if (!result) throw new Error("The background worker did not respond");
+		this.logger.info(`Migrated ${result.migrated} pinned streamers`);
 	}
 
 	private registerPinButton(login: string, state: PinStreamerButtonState) {

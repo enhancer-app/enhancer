@@ -14,6 +14,7 @@ const GLOBALS = ["document"] as const;
 const originals = GLOBALS.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
 
 afterEach(() => {
+	jest.useRealTimers();
 	jest.restoreAllMocks();
 	for (const [name, descriptor] of originals) {
 		if (descriptor) Object.defineProperty(globalThis, name, descriptor);
@@ -148,4 +149,60 @@ test("leaves similar channels without a pin button in the collapsed sidebar", as
 	const { card } = await setup(channelLink("collapsed", "streamer"), [similarChannels]);
 	expect(card.querySelector(".pin-streamer-button")).not.toBeNull();
 	expect(similarChannels.querySelector(".pin-streamer-button")).toBeNull();
+});
+
+function setupMigration(
+	send: (attempt: number) => Promise<unknown>,
+	users: unknown[] | null = [{ id: "1", login: "one" }],
+) {
+	jest.useFakeTimers();
+	const settings = { pinnedStreamers: ["1", "2"] };
+	const requests: unknown[] = [];
+	const module = new PinStreamerModule(
+		{} as never,
+		{} as never,
+		{ get: () => settings } as never,
+		{ commonUtils: new CommonUtils() } as never,
+		{} as never,
+		{
+			send: (action: string, payload: unknown) => {
+				requests.push([action, payload]);
+				return send(requests.length);
+			},
+		} as never,
+		{} as never,
+		{ getApolloClient: () => (users ? { query: async () => ({ data: { users } }) } : undefined) } as never,
+		{} as never,
+	);
+	module["logger"] = { warn() {}, info() {} } as never;
+	const start = module.config.appliers.find((applier) => applier.key === "pin-streamer-migrate");
+	(start as unknown as { callback: () => void }).callback();
+	return { settings, requests };
+}
+
+const MIGRATION_REQUEST = ["migrateLegacyPins", { platform: "twitch", pins: [{ id: "1", login: "one" }] }];
+
+test("tries the pin migration again when the background does not answer", async () => {
+	const { requests } = setupMigration(async (attempt) => (attempt === 1 ? null : { migrated: 1 }));
+	await jest.advanceTimersByTimeAsync(10 * 60_000);
+
+	expect(requests).toEqual([MIGRATION_REQUEST, MIGRATION_REQUEST]);
+});
+
+test("stops trying the pin migration after a few failures", async () => {
+	const { requests } = setupMigration(async () => {
+		throw new Error("The database connection is closing.");
+	});
+	await jest.advanceTimersByTimeAsync(60 * 60_000);
+
+	expect(requests).toHaveLength(4);
+});
+
+test("skips the next try when another tab has moved the pins", async () => {
+	const { settings, requests } = setupMigration(async () => null);
+	await jest.advanceTimersByTimeAsync(1000);
+	settings.pinnedStreamers = [];
+	await jest.advanceTimersByTimeAsync(60 * 60_000);
+
+	expect(requests).toHaveLength(1);
 });

@@ -4,7 +4,10 @@ import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.t
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { formatWatchTime } from "$shared/utils/watchtime.utils.ts";
-import type { ChannelSectionComponentProps } from "$types/shared/components/channel-section.component.types.ts";
+import type {
+	ChannelSectionComponentProps,
+	WatchTimeValue,
+} from "$types/shared/components/channel-section.component.types.ts";
 import styled, { css } from "styled-components";
 
 export function ChannelSectionComponent({
@@ -43,7 +46,7 @@ export function ChannelSectionComponent({
 							<circle cx="12" cy="12" r="9" />
 							<path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round" />
 						</svg>
-						{t("stream.channel.watched", { duration: formatWatchTime(Math.floor(watchTime.value / 60)) })}
+						{getWatchTimeText(watchTime.value)}
 					</WatchTime>
 				</Details>
 			</ChannelInfo>
@@ -110,6 +113,12 @@ export function ChannelSectionComponent({
 	);
 }
 
+function getWatchTimeText(watchTime: WatchTimeValue): string {
+	if (watchTime === undefined) return "";
+	if (watchTime === null) return t("stream.channel.watchTimeUnavailable");
+	return t("stream.channel.watched", { duration: formatWatchTime(Math.floor(watchTime / 60)) });
+}
+
 const Container = styled.div`
 	${SETTINGS_THEME}
 	${SETTINGS_CARD}
@@ -162,6 +171,7 @@ const WatchTime = styled.div`
 	display: flex;
 	align-items: center;
 	gap: 5px;
+	min-height: 16px;
 	margin-top: 2px;
 	color: var(--settings-text-secondary);
 	font-size: 12px;

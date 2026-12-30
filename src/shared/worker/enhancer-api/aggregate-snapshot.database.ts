@@ -64,17 +64,13 @@ export class AggregateSnapshotDatabase extends Database {
 	}
 
 	private async prune(): Promise<void> {
-		const channels: StoredAggregateMeta[] = [];
-		await this.forEachCursor<StoredAggregateMeta>(
+		const snapshots = await this.readRange<StoredAggregateMeta>(
 			this.metaStore,
 			"by_lastUsedAt",
 			IDBKeyRange.lowerBound(0),
 			"prev",
-			(meta) => {
-				if (meta.scope === "CHANNEL") channels.push(meta);
-				return undefined;
-			},
 		);
+		const channels = snapshots.filter((meta) => meta.scope === "CHANNEL");
 		const cutoff = Date.now() - AggregateSnapshotDatabase.MAX_CHANNEL_AGE_MS;
 		const stale = channels.filter(
 			(meta, index) => index >= AggregateSnapshotDatabase.MAX_CHANNELS || meta.lastUsedAt < cutoff,
@@ -83,13 +79,8 @@ export class AggregateSnapshotDatabase extends Database {
 	}
 
 	private write(fn: (meta: IDBObjectStore, files: IDBObjectStore) => void): Promise<void> {
-		const db = this.requireDatabase();
-		return new Promise((resolve, reject) => {
-			const tx = db.transaction([this.metaStore, this.fileStore], "readwrite");
-			fn(tx.objectStore(this.metaStore), tx.objectStore(this.fileStore));
-			tx.oncomplete = () => resolve();
-			tx.onerror = () => reject(tx.error);
-			tx.onabort = () => reject(tx.error);
-		});
+		return this.transaction([this.metaStore, this.fileStore], "readwrite", (tx) =>
+			fn(tx.objectStore(this.metaStore), tx.objectStore(this.fileStore)),
+		);
 	}
 }
