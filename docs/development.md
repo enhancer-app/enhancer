@@ -127,6 +127,10 @@ change can go to stable without a Canary release first, although Canary is the p
 - **Skipping a version:** to release a higher version than the changesets give (for example `5.5.0` instead of
   `5.4.0`), run `gh variable set STABLE_MIN_VERSION --body 5.5.0`. The bot rebuilds the `release(stable)` PR with that
   version and renames its `CHANGELOG.md` section. A lower or equal value has no effect, so the variable can stay.
+- **Approving a stable release:** the build creates a draft GitHub release with the files and notes, and waits for an
+  approval of the `release` environment. Check the draft first. When both stores have accepted the build, the bot
+  publishes the release, which creates the tag, and then announces it on Discord. After a rejected approval, delete the
+  draft. The version stays free, so you can start **Release Stable** by hand on `stable` to try it again.
 - **Delayed Chrome release:** a stable release goes live on the Chrome Web Store as soon as it passes review. To
   publish it by hand instead, run `gh variable set RELEASE_MODE --body staged` before merging the `release(stable)`
   PR, then click **Publish** in the Chrome Web Store dashboard after review. Firefox and Discord are not delayed.
@@ -170,7 +174,8 @@ Finally run `bun run release:setup-secrets`. Both channels publish from one stor
 its webhook as `DISCORD_CHANGELOG_WEBHOOK` in the `release-announce-canary` environment, which only deploys from
 `canary`.
 
-Stable release notes and the stable Discord changelog use the version's section of `CHANGELOG.md`. Each line links
+Stable release notes and the stable Discord changelog use the version's section of `CHANGELOG.md`. Discord shows the
+first 5 fixes without credits and links the release for the rest. Each line in `CHANGELOG.md` links
 the pull request that added the changeset; cherry-picked commits are traced back to it through their `cherry picked
 from commit` line. A stable release without changesets lists its pull requests instead. Canary release notes list
 the pull requests merged since the previous Canary, and its Discord changelog lists the changesets added since then.
