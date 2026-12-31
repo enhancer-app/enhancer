@@ -49,6 +49,10 @@ export function installIndexedDb() {
 		closeAll() {
 			for (const db of connections.splice(0)) forceCloseDatabase(db as never);
 		},
+		/** Closes the connections without a `close` event, so only the next transaction can notice it. */
+		closeAllSilently() {
+			for (const db of connections.splice(0)) db.close();
+		},
 		/** The next transaction on each connection is undone after its first request. */
 		abortNextTransaction() {
 			interceptNextTransaction((tx) => {

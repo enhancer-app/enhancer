@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { CrossPlatformFollowsRefresher } from "$shared/worker/cross-platform-follows/cross-platform-follows.refresher.ts";
 import { SharedDatabase } from "$shared/worker/database/shared.database.ts";
 import { WatchtimeDatabase } from "$shared/worker/watchtime/watchtime.database.ts";
 import { installIndexedDb } from "./helpers/indexed-db.ts";
@@ -33,6 +34,25 @@ test("reads and writes again after the browser closes the connection", async () 
 	expect(await logins(database)).toEqual(["first"]);
 	await database.setPins("twitch", ["second"], true);
 	expect(await logins(database)).toEqual(["first", "second"]);
+});
+
+test("followed channels keep their watch time after both databases are closed", async () => {
+	const shared = new SharedDatabase();
+	await shared.initialize();
+	const watchtime = await watchtimeOf(["streamer", 123]);
+	const refresher = new CrossPlatformFollowsRefresher({} as never, shared, watchtime, {} as never);
+	const channel = { login: "streamer", displayName: "Streamer", avatarUrl: null };
+	await shared.putFollows({ platform: "twitch", syncedAt: 1, channels: [channel] } as never);
+
+	idb.closeAllSilently();
+
+	const { synced, channels } = await refresher.snapshot("twitch");
+	expect(synced).toBe(true);
+	expect(channels.map(({ login, watchtime }) => [login, watchtime])).toEqual([["streamer", 123]]);
+
+	idb.closeAllSilently();
+	await watchtime.addWatchtime({ at: 1000, entries: [{ platform: "twitch", username: "streamer", seconds: 5 }] });
+	expect((await watchtime.getWatchtime("twitch", "streamer"))?.time).toBe(128);
 });
 
 test("parallel calls share one new connection", async () => {
