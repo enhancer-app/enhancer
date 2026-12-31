@@ -10,6 +10,7 @@ import {
 import { WatchtimeDatabase } from "$shared/worker/watchtime/watchtime.database.ts";
 import type { ChannelLinkRecord } from "$types/shared/worker/channel-links-worker.types.ts";
 import type { WatchtimeRecord } from "$types/shared/worker/worker.types.ts";
+import { createExtensionStorage } from "./helpers/extension-storage.ts";
 
 const START = Date.UTC(2026, 0, 1);
 const LINK: ChannelLinkRecord = {
@@ -25,15 +26,11 @@ const originals = replacedGlobals.map((name) => [name, Object.getOwnPropertyDesc
 const originalNow = Date.now;
 
 let now = START;
-let stored: Map<string, string>;
-let storageReadFails = false;
-let writes: string[];
+let storage: ReturnType<typeof createExtensionStorage>;
 
 beforeEach(() => {
 	now = START;
-	stored = new Map();
-	writes = [];
-	storageReadFails = false;
+	storage = createExtensionStorage();
 	Date.now = () => now;
 	const realSetTimeout = globalThis.setTimeout;
 	setGlobal("setTimeout", (callback: () => void, delay?: number) =>
@@ -41,24 +38,7 @@ beforeEach(() => {
 	);
 	setGlobal("__environment__", "test");
 	setGlobal("IDBKeyRange", IDBKeyRange);
-	setGlobal("chrome", {
-		storage: {
-			local: {
-				get: async (keys: string[]) => {
-					if (storageReadFails) throw new Error("storage unavailable");
-					return Object.fromEntries(
-						keys.flatMap((key) => (stored.has(key) ? [[key, JSON.parse(stored.get(key) as string)]] : [])),
-					);
-				},
-				set: async (entries: Record<string, unknown>) => {
-					for (const [key, value] of Object.entries(entries)) {
-						stored.set(key, JSON.stringify(value));
-						writes.push(key);
-					}
-				},
-			},
-		},
-	});
+	setGlobal("chrome", { storage: { local: storage.area } });
 	deleteDatabases();
 });
 
@@ -89,7 +69,7 @@ async function startBackground() {
 
 async function waitForWrites(prefix: string, count: number) {
 	const deadline = performance.now() + 2000;
-	const matching = () => writes.filter((key) => key.startsWith(`enhancer.backup.${prefix}`)).length;
+	const matching = () => storage.writes.filter((key) => key.startsWith(`enhancer.backup.${prefix}.latest`)).length;
 	while (matching() < count) {
 		if (performance.now() > deadline) throw new Error(`Expected ${count} ${prefix} copies, got ${matching()}`);
 		await Bun.sleep(1);
@@ -102,9 +82,10 @@ async function settle() {
 	await Bun.sleep(50);
 }
 
-function damage(key: string) {
-	const copy = JSON.parse(stored.get(key) as string);
-	stored.set(key, JSON.stringify({ ...copy, data: copy.data.slice(0, -10) }));
+function damageCopies(...kinds: string[]) {
+	for (const key of storage.values.keys()) {
+		if (kinds.some((kind) => key.includes(`.${kind}`))) storage.damage(key);
+	}
 }
 
 function record(username: string, time: number, changes: Partial<WatchtimeRecord> = {}): WatchtimeRecord {
@@ -173,31 +154,32 @@ test("does not bring back a pin and a link that the user removed", async () => {
 	expect(await after.shared.getLinks()).toEqual([]);
 });
 
-test("restores the older copy when the newest is damaged, and does not write over it", async () => {
+test("restores a periodic copy when the latest one is damaged", async () => {
 	const before = await startBackground();
+	await before.watchtime.setWatchtime(record("alpha", 60));
 	await before.shared.setPins("twitch", ["alpha"], true);
+	await waitForWrites("watchtime", 1);
 	await waitForWrites("shared", 1);
+	now += WATCHTIME_COPY_INTERVAL;
+	await before.watchtime.setWatchtime(record("alpha", 90));
 	await before.shared.setPins("twitch", ["beta"], true);
+	await waitForWrites("watchtime", 2);
 	await waitForWrites("shared", 2);
-	const [olderKey, newestKey] = writes.filter((key) => key.includes("shared"));
-	damage(newestKey);
 
+	damageCopies("latest");
 	deleteDatabases();
 	const after = await startBackground();
-	expect((await after.shared.getPins("twitch")).map((pin) => pin.login)).toEqual(["alpha"]);
 
-	await after.shared.setPins("twitch", ["gamma"], true);
-	await waitForWrites("shared", 3);
-	expect(writes.at(-1)).toBe(newestKey);
-	expect(olderKey).not.toBe(newestKey);
+	expect((await after.watchtime.getWatchtime("twitch", "alpha"))?.time).toBe(60);
+	expect((await after.shared.getPins("twitch")).map((pin) => pin.login)).toEqual(["alpha"]);
 });
 
-test("starts empty on a new install and when both copies are damaged", async () => {
+test("starts empty on a new install and when every copy is damaged", async () => {
 	const first = await startBackground();
 	expect(await first.watchtime.countWatchtime("twitch")).toBe(0);
 	await first.watchtime.setWatchtime(record("alpha", 60));
 	await waitForWrites("watchtime", 1);
-	for (const key of stored.keys()) damage(key);
+	damageCopies("latest", "periodic");
 
 	deleteDatabases();
 	const second = await startBackground();
@@ -228,12 +210,12 @@ test("does not create an empty database while the copy cannot be read, and resto
 	await waitForWrites("watchtime", 1);
 
 	deleteDatabases();
-	storageReadFails = true;
+	storage.readFails = true;
 	const watchtime = new WatchtimeDatabase();
 	const shared = new SharedDatabase();
 	void new LocalBackup(watchtime, shared);
 	await expect(watchtime.initialize()).rejects.toThrow("storage unavailable");
-	storageReadFails = false;
+	storage.readFails = false;
 	await watchtime.initialize();
 
 	expect((await watchtime.getWatchtime("twitch", "alpha"))?.time).toBe(7200);
@@ -245,7 +227,7 @@ test("keeps the good copy when the database cannot be read", async () => {
 	await shared.setPins("twitch", ["alpha"], true);
 	await waitForWrites("watchtime", 1);
 	await waitForWrites("shared", 1);
-	const good = new Map(stored);
+	const good = new Map(storage.values);
 
 	watchtime.getPlatformWatchtime = () => Promise.reject(new Error("The database connection is closing"));
 	shared.getPins = () => Promise.reject(new Error("The database connection is closing"));
@@ -253,7 +235,7 @@ test("keeps the good copy when the database cannot be read", async () => {
 	backup.start();
 	await settle();
 
-	expect(stored).toEqual(good);
+	expect(storage.values).toEqual(good);
 });
 
 test("copies watch time once per interval, also across background restarts, and only when it changed", async () => {
@@ -322,4 +304,17 @@ test("a record with missing dates does not spoil the copy", async () => {
 
 	expect((await after.watchtime.getWatchtime("twitch", "alpha"))?.time).toBe(65);
 	expect((await after.watchtime.getWatchtime("twitch", "old"))?.time).toBe(30);
+});
+
+test("does not copy empty watch time over a good copy", async () => {
+	const { watchtime, backup } = await startBackground();
+	await watchtime.setWatchtime(record("alpha", 60));
+	await waitForWrites("watchtime", 1);
+
+	watchtime.getPlatformWatchtime = async () => [];
+	now += WATCHTIME_COPY_INTERVAL;
+	backup.start();
+	await settle();
+
+	await waitForWrites("watchtime", 1);
 });

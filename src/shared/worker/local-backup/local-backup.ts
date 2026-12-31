@@ -1,20 +1,19 @@
 import { Logger } from "$shared/logger/logger.ts";
 import type { RestoreCopy } from "$shared/worker/database/database.ts";
 import type { SharedDatabase } from "$shared/worker/database/shared.database.ts";
-import { type SharedContent, sharedCodec, watchtimeCodec } from "$shared/worker/local-backup/copy-codecs.ts";
+import { sharedCodec, watchtimeCodec } from "$shared/worker/local-backup/copy-codecs.ts";
 import { CopyStore } from "$shared/worker/local-backup/copy-store.ts";
 import type { WatchtimeDatabase } from "$shared/worker/watchtime/watchtime.database.ts";
-import type { WatchtimeRecord } from "$types/shared/worker/worker.types.ts";
 
-export const WATCHTIME_COPY_INTERVAL = 10 * 60 * 1000;
+export const WATCHTIME_COPY_INTERVAL = 60 * 60 * 1000;
 export const WATCHTIME_RETRY_DELAY = 60 * 1000;
 export const SHARED_COPY_DELAY = 1000;
 
 /** Copies watch time, pins and links to extension storage, which survives when the browser deletes IndexedDB. */
 export class LocalBackup {
 	private readonly logger = new Logger({ context: "local-backup", source: "background" });
-	private readonly watchtimeCopies = new CopyStore<WatchtimeRecord[]>("watchtime", watchtimeCodec, this.logger);
-	private readonly sharedCopies = new CopyStore<SharedContent>("shared", sharedCodec, this.logger);
+	readonly watchtimeCopies = new CopyStore("watchtime", watchtimeCodec, this.logger);
+	readonly sharedCopies = new CopyStore("shared", sharedCodec, this.logger);
 	private queue: Promise<void> = Promise.resolve();
 	private sharedCopyPlanned = false;
 	private watchtimePause = { since: 0, duration: 0 };
@@ -67,7 +66,7 @@ export class LocalBackup {
 	}
 
 	private async copyWatchtime(): Promise<void> {
-		const newest = await this.watchtimeCopies.readNewest();
+		const [newest] = await this.watchtimeCopies.list();
 		if (newest && isWithin(newest.savedAt, WATCHTIME_COPY_INTERVAL)) {
 			this.watchtimePause = { since: newest.savedAt, duration: WATCHTIME_COPY_INTERVAL };
 			return;
@@ -76,13 +75,15 @@ export class LocalBackup {
 			this.watchtimeDatabase.getPlatformWatchtime("twitch"),
 			this.watchtimeDatabase.getPlatformWatchtime("kick"),
 		]);
+		// Watch time cannot be cleared by hand, so an empty list is a new install or a loss. Neither is worth a copy.
+		if (twitch.length + kick.length === 0) return;
 		await this.watchtimeCopies.save([...twitch, ...kick]);
 		this.watchtimePause = { since: Date.now(), duration: WATCHTIME_COPY_INTERVAL };
 	}
 
 	private async loadWatchtime(): Promise<RestoreCopy | null> {
 		const copy = await this.watchtimeCopies.readNewest();
-		if (!copy || copy.content.length === 0) return null;
+		if (!copy) return null;
 		return (tx) => {
 			const store = tx.objectStore(this.watchtimeDatabase.storeName);
 			for (const record of copy.content) store.put(record);

@@ -11,13 +11,24 @@ export interface SharedContent {
 	links: ChannelLinkRecord[];
 }
 
+export interface WatchtimeSummary {
+	records: number;
+	/** Total watch time in seconds. */
+	time: number;
+}
+
+export interface SharedSummary {
+	pins: number;
+	links: number;
+}
+
 type WatchtimeRow = [username: string, time: number, firstUpdate: number, lastUpdate: number];
 type PinRow = [platform: PlatformType, login: string, pinnedAt: number];
 type LinkRow = [twitch: string, kick: string, primary: PlatformType, updatedAt: number];
 
 const PLATFORMS: PlatformType[] = ["twitch", "kick"];
 
-export const watchtimeCodec: CopyCodec<WatchtimeRecord[]> = {
+export const watchtimeCodec: CopyCodec<WatchtimeRecord[], WatchtimeSummary> = {
 	encode(records) {
 		const rows: Record<PlatformType, WatchtimeRow[]> = { twitch: [], kick: [] };
 		for (const { platform, username, time, firstUpdate, lastUpdate } of records) {
@@ -39,9 +50,12 @@ export const watchtimeCodec: CopyCodec<WatchtimeRecord[]> = {
 		}
 		return [...records.values()];
 	},
+	summarize(records) {
+		return { records: records.length, time: records.reduce((total, { time }) => total + time, 0) };
+	},
 };
 
-export const sharedCodec: CopyCodec<SharedContent> = {
+export const sharedCodec: CopyCodec<SharedContent, SharedSummary> = {
 	encode({ pins, links }) {
 		const pinRows = pins.map(({ platform, login, pinnedAt }) => [platform, login, toTimestamp(pinnedAt)]);
 		const linkRows = links.map(({ twitch, kick, primary, updatedAt }) => [
@@ -68,6 +82,9 @@ export const sharedCodec: CopyCodec<SharedContent> = {
 				updatedAt,
 			})),
 		};
+	},
+	summarize({ pins, links }) {
+		return { pins: pins.length, links: links.length };
 	},
 };
 
