@@ -36,6 +36,40 @@ test("keeps the nickname in place when the message is handled again", () => {
 	expect(name.data).toBe("Second");
 });
 
+test("turning off VOD cosmetics restores the original text nodes and font without overwriting a new author", () => {
+	const helper = new ChatNicknameCustomizationHelper();
+	const name = text("Viewer");
+	const login = text(" (viewer)");
+	const username = {
+		...element(element(name), login),
+		get textContent() {
+			return name.data + login.data;
+		},
+		style: { fontFamily: "Inter", removeProperty() {} },
+		dataset: {} as DOMStringMap,
+		querySelectorAll: () => [],
+	} as unknown as HTMLElement;
+	const account = { externalId: "1", customNickname: "Pixel", badgesIds: [], hasGlow: true, customFont: "Georgia" };
+	for (let i = 0; i < 2; i++) {
+		helper.prepareVodName(username, account);
+		helper.applyNickname(username, "Pixel", "Viewer");
+		helper.applyCustomFont(username, "Georgia", "Inter");
+		username.dataset.enhancerRealName = "@viewer";
+		username.dataset.enhancerNicknameGlow = "";
+	}
+	expect(username.textContent).toBe("Pixel");
+	helper.prepareVodName(username, null);
+	expect([name.data, login.data]).toEqual(["Viewer", " (viewer)"]);
+	expect(username.style.fontFamily).toBe("Inter");
+	expect(username.dataset).toEqual({});
+
+	helper.prepareVodName(username, account);
+	helper.applyNickname(username, "Pixel", "Viewer");
+	name.data = "Another viewer";
+	helper.prepareVodName(username, null);
+	expect(username.textContent).toBe("Another viewer");
+});
+
 test("falls back to the visible text when it differs from the display name", () => {
 	const padding = text(" ");
 	const name = text("viewer");

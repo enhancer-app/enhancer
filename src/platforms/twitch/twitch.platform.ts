@@ -45,6 +45,7 @@ export default class TwitchPlatform extends Platform<TwitchModule, TwitchEvents,
 			type: "twitch",
 			ignoredMutationSelectors: [
 				ChatModule.TWITCHTV_CHAT_SELECTOR,
+				ChatModule.VOD_CHAT_SELECTOR,
 				".seventv-chat-list",
 				"#enhancer-cross-platform-follows",
 				"#enhancer-follows-home",
