@@ -21,7 +21,8 @@ import { TwEmoteBarScene } from "./scenes/tw-emotebar.tsx";
 import { TwGroupingScene } from "./scenes/tw-grouping.tsx";
 import { TwHomeScene } from "./scenes/tw-home.tsx";
 import { TwLatencyScene } from "./scenes/tw-latency.tsx";
-import { KickIcon, TwitchFollowsScene, TwitchIcon } from "./scenes/twitch-follows.tsx";
+import { KickIcon, TwitchIcon } from "./scenes/channels.tsx";
+import { TwitchFollowsScene } from "./scenes/twitch-follows.tsx";
 import { features, followsSyncConfirmation, links } from "./welcome.content.ts";
 import { markTourSeen, readFeatureState, writeFeature, writeGlobalSettings } from "./welcome.settings.ts";
 
@@ -209,7 +210,7 @@ function FeatureSlide({ feature, state, onToggle }: FeatureSlideProps) {
 					</p>
 				)}
 			</div>
-			<div className="ob-stage">
+			<div className={`ob-stage ob-stage-${feature.id}`}>
 				<SceneSlot scene={scenes[feature.id]} />
 			</div>
 		</>

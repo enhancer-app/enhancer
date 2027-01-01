@@ -2,6 +2,7 @@ import "./tw-attachments.css";
 
 import { t } from "$shared/i18n/i18n.ts";
 import { useState } from "react";
+import { ChatBadge, ChatHeader, ChatText } from "./chat";
 import { localizedFixtures } from "./fixtures";
 import { Cursor, Stage, useLoop, useTyping } from "./scene";
 
@@ -30,8 +31,8 @@ const COLORS = ["#9acd32", "#1e90ff", "#ff7f50", "#ff69b4", "#daa520", "#00d27a"
 
 const CHAT: LocalizedFixtures<ChatFixture> = {
 	en: {
-		me: "Mizkiwi",
-		typed: "desk setup done ",
+		me: "maja",
+		typed: "my cat’s watching too ",
 		chat: [
 			{ name: "Ludvig", text: "that clutch was insane" },
 			{ name: "Tarek", text: "LETS GO" },
@@ -43,30 +44,30 @@ const CHAT: LocalizedFixtures<ChatFixture> = {
 			{ name: "sodapopper", text: "one more round" },
 		],
 		react: [
-			{ name: "Gaulez", text: "clean setup" },
-			{ name: "CaseOkay", text: "so cozy" },
-			{ name: "HasanAbby", text: "W setup" },
-			{ name: "Lyrik", text: "love those colours" },
+			{ name: "kuba", text: "peepoLove peepoLove" },
+			{ name: "igor", text: "what’s the cat’s name?" },
+			{ name: "HasanAbby", text: "one more viewer peepoHappy" },
+			{ name: "Lyrik", text: "those eyes!" },
 		],
 	},
 	pl: {
-		me: "kloczek___",
-		typed: "zobaczcie moje biurko ",
+		me: "maja",
+		typed: "mój kot też ogląda ",
 		chat: [
 			{ name: "wiktorkropkapl", text: "hejkaaaa!!!!" },
-			{ name: "mozewinka", text: "oo wkońcu zmiana gierki" },
+			{ name: "mozewinka", text: "oo w końcu zmiana gierki" },
 			{ name: "7isai", text: "to gta v ? XD" },
 			{ name: "GraczekTTV", text: "Siema Kamiś" },
 			{ name: "STASxSKK", text: "zrobisz jakąś fabułę?" },
-			{ name: "Niewyczochrana", text: "kupiłeś psa czy pożyczyłeś?" },
+			{ name: "Niewyczochrana", text: "kto jeszcze ogląda?" },
 			{ name: "Gambit_Florydy", text: "ŁEEEEEEEEE" },
-			{ name: "mozewinka", text: "wkoncu dobra gierka" },
+			{ name: "mozewinka", text: "w końcu dobra gierka" },
 		],
 		react: [
-			{ name: "Veniakk", text: "ale czysto" },
-			{ name: "oszust95", text: "ładne kolory" },
-			{ name: "Adamproxx", text: "XD" },
-			{ name: "Pathyk", text: "też chcę takie" },
+			{ name: "kuba", text: "peepoLove peepoLove" },
+			{ name: "igor", text: "jak ma na imię?" },
+			{ name: "Adamproxx", text: "widz więcej peepoHappy" },
+			{ name: "Pathyk", text: "ale ma oczy!" },
 		],
 	},
 };
@@ -74,7 +75,8 @@ const CHAT: LocalizedFixtures<ChatFixture> = {
 function createChat() {
 	const fixture = localizedFixtures(CHAT);
 	const users = [...new Set([fixture.me, ...[...fixture.chat, ...fixture.react].map((line) => line.name)])];
-	const colorOf = (name: string) => COLORS[users.indexOf(name) % COLORS.length] ?? COLORS[0];
+	const colorOf = (name: string) =>
+		name === fixture.me ? "#ff91bf" : (COLORS[users.indexOf(name) % COLORS.length] ?? COLORS[0]);
 	return { fixture, colorOf };
 }
 
@@ -104,11 +106,10 @@ function lineFor(fixture: ChatFixture, loop: number, index: number): Line {
 // idle, to input, focus, type, paste, preview 2s, to Chat 1s, send 0s, image loads, three replies
 const durations = [1000, 700, 350, 700, 650, 1000, 1000, 350, 650, 1300, 1200, 1200];
 const cursorMoves = [0, 700, 0, 0, 0, 0, 750, 0, 0, 900, 0, 0];
-const STILL_STEP = 8;
+const STILL_STEP = 9;
 
-/** Calm gradient block standing in for the linked image. */
-function DeskImage() {
-	return <span className="twa-art" />;
+function CatPhoto() {
+	return <img className="twa-art" src="/assets/welcome/cat.webp" width="592" height="333" alt="" />;
 }
 
 export function TwAttachmentsScene({ playing, fit }: SceneProps) {
@@ -119,7 +120,7 @@ export function TwAttachmentsScene({ playing, fit }: SceneProps) {
 	const focused = step >= 2 && step <= 6;
 	const typed = useTyping(fixture.typed, step === 3, step > 3 && step <= 6, Math.floor(600 / fixture.typed.length));
 	const draft = step >= 4 && step <= 6 ? `${fixture.typed}${LINK}` : typed;
-	const preview = step >= 5 && step <= 8;
+	const preview = step >= 5 && step < 7;
 	const secondsLeft = 7 - Math.min(step, 7);
 
 	const lines = [];
@@ -138,7 +139,7 @@ export function TwAttachmentsScene({ playing, fit }: SceneProps) {
 	return (
 		<Stage width={WIDTH} height={HEIGHT} fit={fit} label={t("welcome.scene.attachmentsAlt")}>
 			<div className="twa">
-				<div className="twa-head"></div>
+				<ChatHeader />
 
 				<div className="twa-list">
 					<div className="twa-lines">
@@ -152,7 +153,8 @@ export function TwAttachmentsScene({ playing, fit }: SceneProps) {
 							if (event.kind !== "mine") {
 								return (
 									<div key={key} className="twa-line">
-										{name}: {line.text}
+										<ChatBadge name={line.name} />
+										{name}: <ChatText text={line.text} />
 									</div>
 								);
 							}
@@ -164,7 +166,7 @@ export function TwAttachmentsScene({ playing, fit }: SceneProps) {
 										<span className="twa-url"> {LINK}</span>
 									) : (
 										<span className="twa-link">
-											<DeskImage />
+											<CatPhoto />
 										</span>
 									)}
 								</div>
@@ -183,7 +185,7 @@ export function TwAttachmentsScene({ playing, fit }: SceneProps) {
 							</div>
 							<div className="twa-popup-body">
 								<div dir="auto">{t("welcome.scene.imagePreviewNote")}</div>
-								<DeskImage />
+								<CatPhoto />
 							</div>
 						</div>
 					)}

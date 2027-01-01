@@ -520,6 +520,14 @@ body {
 	min-height: 0;
 }
 
+.ob-stage-follows {
+	max-height: 402px;
+}
+
+.ob-stage-emotebar {
+	max-height: 438px;
+}
+
 .ob-stage::before {
 	content: "";
 	position: absolute;
@@ -876,7 +884,16 @@ body {
 	}
 
 	.ob-stage {
-		height: 52vh;
+		height: min(52vh, 132vw);
+	}
+
+	.ob-stage-home {
+		height: min(52vh, 62vw);
+	}
+
+	.ob-stage-follows,
+	.ob-stage-emotebar {
+		height: min(52vh, 87vw);
 	}
 
 	.ob-modal-facts {
@@ -891,6 +908,12 @@ body {
 	.ob-foot {
 		padding-block: 10px;
 		border-top: 1px solid var(--line);
+	}
+}
+
+@media (max-width: 550px) {
+	.ob-stage-home {
+		height: min(52vh, 90vw);
 	}
 }
 

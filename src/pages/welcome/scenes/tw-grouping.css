@@ -50,7 +50,7 @@
 }
 
 .twg.is-grouped .twg-switch {
-	background: #9147ff;
+	background: var(--enhancer-accent);
 }
 
 .twg.is-grouped .twg-switch::after {
@@ -61,7 +61,7 @@
 	display: flex;
 	flex: 1;
 	flex-direction: column;
-	justify-content: flex-end;
+	justify-content: center;
 	padding: 8px 0;
 	overflow: hidden;
 }

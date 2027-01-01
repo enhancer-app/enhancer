@@ -2,6 +2,7 @@ import "./tw-grouping.css";
 
 import { t } from "$shared/i18n/i18n.ts";
 import { useState } from "react";
+import { ChatBadge, ChatText } from "./chat";
 import { localizedFixtures } from "./fixtures";
 import { Stage, useTimeline } from "./scene";
 
@@ -14,33 +15,27 @@ const COLORS = ["#9acd32", "#1e90ff", "#ff7f50", "#ff69b4", "#daa520", "#00d27a"
 
 const CHAT: LocalizedFixtures<[string, string][]> = {
 	en: [
-		["Ludvig", "that clutch was insane"],
-		["Ludvig", "no way he hit that"],
-		["Ludvig", "CLIP IT"],
 		["Tarek", "LETS GO"],
-		["Mizkiwi", "hi chat"],
-		["Mizkiwi", "just got here"],
-		["Mizkiwi", "what did I miss?"],
+		["igor", "hi chat peepoHappy"],
+		["igor", "just got here"],
+		["igor", "what did I miss?"],
 		["NineZ", "chat is ahead of me again lol"],
-		["Klix", "GG"],
-		["Klix", "one more round pls"],
+		["kuba", "GG EZ"],
+		["kuba", "one more round pls"],
 		["Nunja", "first try?? no way"],
 		["Nunja", "he's actually cracked"],
 		["sodapopper", "W stream"],
 	],
 	pl: [
-		["mozewinka", "oo wkońcu zmiana gierki"],
-		["mozewinka", "to gta v?"],
-		["mozewinka", "XD"],
 		["GraczekTTV", "Siema Kamiś"],
-		["kloczek___", "zrobisz jakąś fabułę?"],
-		["kloczek___", "albo chociaż misje"],
-		["kloczek___", "pls"],
+		["igor", "zrobisz jakąś fabułę?"],
+		["igor", "albo chociaż misje"],
+		["igor", "pls peepoLove"],
 		["Veniakk", "szerzej"],
-		["7isai", "klipuj to"],
-		["7isai", "ale timing"],
+		["kuba", "klipuj to Pogchamp"],
+		["kuba", "ale timing"],
 		["Pathyk", "ale czysto to zrobił"],
-		["Pathyk", "GG"],
+		["Pathyk", "GG EZ"],
 		["StasiekLive", "dobranoc wszystkim!!!"],
 	],
 };
@@ -73,10 +68,11 @@ export function TwGroupingScene({ playing, fit }: SceneProps) {
 					{lines.map((line, index) => (
 						<div key={index} className={`twg-line${line.continued ? " is-continued" : ""}`}>
 							<span className="twg-user" style={{ color: line.color }}>
+								<ChatBadge name={line.user} />
 								{line.user}
 							</span>
 							<span className="twg-colon">: </span>
-							{line.text}
+							<ChatText text={line.text} />
 						</div>
 					))}
 				</div>
