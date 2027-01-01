@@ -281,6 +281,15 @@ export default class SettingsModule extends TwitchModule {
 			}),
 			...followsSettings(CATEGORY.FOLLOWS, () => void this.workerService().send("openFollowsConsent", {})),
 			{
+				id: "followingHoverPreviewEnabled",
+				title: t("settings.followingHoverPreview.title"),
+				description: t("settings.followingHoverPreview.description"),
+				hint: t("settings.followingHoverPreview.hint"),
+				type: "toggle",
+				categoryId: CATEGORY.FOLLOWS,
+				tags: ["Hover preview", "Live thumbnails", "Video preview"],
+			},
+			{
 				id: "emoteBarEnabled",
 				title: t("settings.emoteBar.title"),
 				description: t("settings.emoteBar.description"),

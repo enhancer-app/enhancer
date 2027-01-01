@@ -45,6 +45,7 @@ export type TwitchSettings = {
 	performancePatchesEnabled: boolean;
 	hideStories: boolean;
 	sidebarNotInterestedEnabled: boolean;
+	followingHoverPreviewEnabled: boolean;
 };
 
 export type TwitchSettingsEvents = {

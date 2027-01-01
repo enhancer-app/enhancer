@@ -15,6 +15,7 @@ import CrossPlatformFollowsModule from "$twitch/modules/cross-platform-follows/c
 import SidebarChannelHoverModule from "$twitch/modules/cross-platform-follows/sidebar-channel-hover.module.tsx";
 import EmoteBarModule from "$twitch/modules/emote-bar/emote-bar.module.tsx";
 import FollowsHomeModule from "$twitch/modules/follows-home/follows-home.module.ts";
+import HoverPreviewModule from "$twitch/modules/hover-preview/hover-preview.module.tsx";
 import LocalWatchtimeCounterModule from "$twitch/modules/local-watchtime-counter/local-watchtime-counter.module.tsx";
 import NotInterestedModule from "$twitch/modules/not-interested/not-interested.module.tsx";
 import PerformancePatchesModule from "$twitch/modules/performance-patches/performance-patches.module.ts";
@@ -101,6 +102,7 @@ export default class TwitchPlatform extends Platform<TwitchModule, TwitchEvents,
 			new CrossPlatformFollowsModule(...dependencies),
 			new SidebarChannelHoverModule(...dependencies),
 			new FollowsHomeModule(...dependencies),
+			new HoverPreviewModule(...dependencies),
 		];
 	}
 
