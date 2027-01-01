@@ -32,16 +32,6 @@
 	white-space: nowrap;
 }
 
-.twe-name {
-	font-weight: 700;
-}
-
-.twe-line .twe-emote {
-	display: inline-block;
-	margin: -4px 0;
-	vertical-align: middle;
-}
-
 .twe-input-area {
 	flex: none;
 	padding: 0 10px 10px;
@@ -63,6 +53,7 @@
 
 .twe-bar-button {
 	display: flex;
+	box-sizing: border-box;
 	flex-shrink: 0;
 	align-items: center;
 	justify-content: center;
@@ -79,8 +70,11 @@
 	background: rgba(83, 83, 95, 0.55);
 }
 
-.twe-bar-button .twe-emote {
+.twe-bar-button .scene-emote {
 	display: block;
+	margin: 0;
+	max-width: 100%;
+	object-fit: contain;
 }
 
 .twe-input {

@@ -1,4 +1,3 @@
-import { accentAlpha } from "$shared/theme/accent.ts";
 import {
 	cooldownMinutesLeft,
 	filterAccountBadges,
@@ -11,6 +10,7 @@ import {
 } from "$shared/enhancer-account/badge-slots.ts";
 import { PlatformIcon } from "$shared/components/cross-platform-follows/platform.shared.tsx";
 import { DiscordIcon } from "$shared/components/settings/about.component.tsx";
+import { SETTINGS_PAGE_TITLE } from "$shared/components/settings/settings-theme.ts";
 import { ChatStyleCard } from "$shared/components/enhancer-account/chat-style.component.tsx";
 import { LegalAcceptanceScreen } from "$shared/components/enhancer-account/legal-acceptance.component.tsx";
 import { ENHANCER_ENDPOINTS } from "$shared/enhancer-environment.ts";
@@ -370,21 +370,11 @@ const AccountPage = styled.div`
 	width: 100%;
 	max-width: 860px;
 	margin: 0 auto;
-	padding: 32px 56px 56px;
+	padding: 32px clamp(14px, 5vw, 44px) 48px;
 `;
 
 const AccountTitle = styled.h1`
-	margin: 0 0 28px;
-	padding-inline-end: 32px;
-	font-size: 24px;
-	line-height: 1.15;
-	font-weight: 600;
-	letter-spacing: -0.03em;
-	color: var(--settings-text-primary);
-	background: linear-gradient(180deg, var(--settings-text-primary) 30%, var(--settings-text-secondary));
-	-webkit-background-clip: text;
-	background-clip: text;
-	-webkit-text-fill-color: transparent;
+	${SETTINGS_PAGE_TITLE}
 `;
 
 const LoginPage = styled.div`
@@ -395,10 +385,9 @@ const LoginPage = styled.div`
 	align-items: center;
 	justify-content: center;
 	min-height: 100%;
-	padding: 0 56px;
-	overflow: clip;
+	padding: 48px clamp(16px, 5vw, 44px) 0;
 	text-align: center;
-	background: radial-gradient(520px 360px at 50% 34%, ${accentAlpha(0.26)}, transparent 70%);
+	background: radial-gradient(540px 380px at 50% 32%, var(--settings-glow), transparent 75%);
 `;
 
 const LoginMain = styled.div`
@@ -406,6 +395,7 @@ const LoginMain = styled.div`
 	flex-direction: column;
 	align-items: center;
 	max-width: 380px;
+	margin-block: auto;
 `;
 
 const LoginMark = styled.div`
@@ -414,8 +404,10 @@ const LoginMark = styled.div`
 	width: 76px;
 	height: 76px;
 	border-radius: 22px;
-	background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
-	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+	background: var(--settings-surface);
+	box-shadow:
+		inset 0 0 0 1px var(--settings-border),
+		0 12px 40px var(--settings-glow);
 
 	img {
 		width: 48px;
@@ -426,9 +418,10 @@ const LoginMark = styled.div`
 
 const LoginTitle = styled.h2`
 	margin: 24px 0 0;
-	font-size: 28px;
-	font-weight: 600;
-	letter-spacing: -0.035em;
+	font-size: clamp(24px, 4vw, 32px);
+	font-weight: 650;
+	letter-spacing: -0.04em;
+	line-height: 1.25;
 	color: var(--settings-text-primary);
 `;
 
@@ -482,12 +475,10 @@ const LoginHint = styled.p<{ $error?: boolean }>`
 `;
 
 const LoginFooter = styled.div`
-	position: absolute;
-	inset-inline: 0;
-	bottom: 0;
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: center;
-	gap: 16px;
+	gap: 6px 16px;
 	padding: 20px 0 22px;
 	font-size: 12.5px;
 	color: var(--settings-text-faint);
