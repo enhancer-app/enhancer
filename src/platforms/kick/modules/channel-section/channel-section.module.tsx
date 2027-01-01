@@ -155,6 +155,7 @@ export default class ChannelSectionModule extends KickModule {
 	}
 
 	private async updateWatchtime(panel: KickChannelPanel) {
+		if (!this.workerService().isConnected) return;
 		try {
 			const watchtime = await this.workerService().send("getWatchtime", {
 				platform: "kick",
@@ -162,7 +163,7 @@ export default class ChannelSectionModule extends KickModule {
 			});
 			panel.watchTime.value = watchtime?.time ?? 0;
 		} catch (error) {
-			this.logger.error("Failed to fetch watch time:", error);
+			if (this.workerService().isConnected) this.logger.error("Failed to fetch watch time:", error);
 		}
 	}
 }

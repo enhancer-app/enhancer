@@ -100,7 +100,7 @@ export function CrossPlatformFollowsComponent({
 		let disposed = false;
 
 		const load = async () => {
-			if (document.visibilityState !== "visible") return;
+			if (document.visibilityState !== "visible" || !workerService.isConnected) return;
 			const results = await Promise.all(
 				PLATFORMS.map((platform) => workerService.send("getFollowsStatus", { platform, refresh: true })),
 			);

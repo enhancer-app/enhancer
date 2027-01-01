@@ -7,6 +7,9 @@ import type {
 	WorkerBroadcast,
 } from "$types/shared/worker/worker.types.ts";
 
+// Chrome reports this for good once the extension was reloaded or updated while the page stayed open.
+const CONTEXT_LOST_ERROR = "Extension context invalidated";
+
 export default class WorkerService {
 	private readonly logger = new Logger({ context: "worker" });
 	private readonly element: HTMLElement;
@@ -18,11 +21,17 @@ export default class WorkerService {
 	private broadcastHandlers = new Map<string, Set<(payload: any) => void>>();
 	private restartHandlers = new Set<() => void>();
 	private workerInstanceId: string | null = null;
+	private connected = true;
 
 	constructor() {
 		this.element = document.createElement(BRIDGE_ELEMENT_TAG);
 		document.body.appendChild(this.element);
 		this.setupBroadcastListener();
+	}
+
+	/** Stays false after the extension was reloaded. From then on, every message fails without reaching the bridge. */
+	get isConnected(): boolean {
+		return this.connected;
 	}
 
 	async start() {
@@ -84,7 +93,7 @@ export default class WorkerService {
 			}
 			this.workerInstanceId = response.instanceId;
 		} catch (error) {
-			this.logger.error("Ping failed:", error);
+			if (this.connected) this.logger.error("Ping failed:", error);
 		}
 	}
 
@@ -97,12 +106,20 @@ export default class WorkerService {
 				this.pendingMessages.delete(messageId);
 				clearTimeout(pending.timeout);
 				if (error) {
+					if (error.includes(CONTEXT_LOST_ERROR)) this.handleContextLost();
 					pending.reject(new Error(error));
 					return;
 				}
 				pending.resolve(data);
 			}
 		}) as unknown as EventListener);
+	}
+
+	private handleContextLost(): void {
+		if (!this.connected) return;
+		this.connected = false;
+		this.stop();
+		this.logger.info("The extension was reloaded or updated. Reload this page to reconnect.");
 	}
 
 	private setupBroadcastListener() {
@@ -125,6 +142,7 @@ export default class WorkerService {
 		action: T,
 		...args: WorkerApiActions[T]["payload"] extends never ? [] : [WorkerApiActions[T]["payload"]]
 	): Promise<WorkerApiActions[T]["response"] | null> {
+		if (!this.connected) throw new Error(CONTEXT_LOST_ERROR);
 		return new Promise((resolve, reject) => {
 			const messageId = crypto.randomUUID();
 			const timeout = window.setTimeout(() => {
