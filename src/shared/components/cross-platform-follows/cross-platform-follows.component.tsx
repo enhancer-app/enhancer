@@ -534,6 +534,9 @@ function ChannelRow({
 				$ring={channel.platform === "twitch" && !channel.linked ? PLATFORM_COLORS.twitch : "#53fc18"}
 			>
 				{channel.avatarUrl ? <img src={channel.avatarUrl} alt="" loading="lazy" /> : <AvatarFallback />}
+				{compact && host === "twitch" && channel.stale && (
+					<CompactStaleDot $host={host} $stale role="img" aria-label={t("follows.tile.statusOutdated")} />
+				)}
 				<PlatformDot
 					$host={host}
 					$platform={channel.platform}
@@ -907,6 +910,13 @@ const UpdatingSpinner = styled.span<HostProps>`
 	border-top-color: ${({ $host }) => ($host === "kick" ? "#53fc18" : "#9147ff")};
 	border-radius: 50%;
 	animation: ${updatingSpin} 0.8s linear infinite;
+`;
+
+const CompactStaleDot = styled(LiveDot)`
+	position: absolute;
+	inset-inline-end: -1px;
+	top: -1px;
+	border: 2px solid var(--color-background-alt);
 `;
 
 const ToggleRow = styled.div`
