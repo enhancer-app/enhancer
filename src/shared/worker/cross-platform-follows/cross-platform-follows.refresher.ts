@@ -322,7 +322,7 @@ export class CrossPlatformFollowsRefresher {
 							avatarUrl: status.avatarUrl,
 						}))
 				: [];
-		await this.updateRecordStatus(
+		const updated = await this.updateRecordStatus(
 			platform,
 			generation,
 			checkedAt,
@@ -330,7 +330,7 @@ export class CrossPlatformFollowsRefresher {
 			newFollows,
 		);
 		// Once we have a list, paging must not hold up the next minute's live check.
-		if (cached && platform === "kick" && !cancelled() && (await this.isKickFollowsSyncDue(record))) {
+		if (cached && updated && platform === "kick" && !cancelled() && (await this.isKickFollowsSyncDue(updated))) {
 			this.kickList = this.syncKickFollows(generation, true)
 				.catch(() => this.logger.error("Failed to sync Kick follows"))
 				.finally(() => {
@@ -345,18 +345,20 @@ export class CrossPlatformFollowsRefresher {
 		checkedAt: number | null,
 		problem: CrossPlatformFollowsSnapshot["problem"],
 		newFollows: FollowedChannel[] = [],
-	): Promise<void> {
+	): Promise<CrossPlatformFollowsRecord | undefined> {
 		const current = await this.database.getFollows(platform);
 		if (!current || this.generation(platform) !== generation) return;
 		if (newFollows.length > 0) this.logger.debug(`Found ${newFollows.length} new ${platform} follows`);
 		const now = Date.now();
 		const problemSince = problem ? (current.statusProblem ? (current.statusProblemSince ?? now) : now) : null;
-		await this.database.putFollows({
+		const updated = {
 			...current,
 			channels: newFollows.length > 0 ? [...current.channels, ...newFollows] : current.channels,
 			statusCheckedAt: checkedAt,
 			statusProblem: problem,
 			statusProblemSince: problemSince,
-		});
+		};
+		await this.database.putFollows(updated);
+		return updated;
 	}
 }

@@ -85,7 +85,16 @@ function setup(kickVault?: object) {
 		await Promise.all(refresher["inFlight"].values());
 		await new Promise((resolve) => setTimeout(resolve, 0));
 	};
-	return { refresher, settle, broadcasts, checkedAt, writes, getRecord: () => record, getStatuses: () => statuses };
+	return {
+		refresher,
+		database,
+		settle,
+		broadcasts,
+		checkedAt,
+		writes,
+		getRecord: () => record,
+		getStatuses: () => statuses,
+	};
 }
 
 test("Kick shares one live check between views every minute and reimports the list after ten minutes", async () => {
@@ -145,6 +154,50 @@ test("a slow Kick list never stalls live checks for the cached channels", async 
 	await Promise.all(refresher["inFlight"].values());
 	await refresher["kickList"];
 	expect(checks).toEqual([start, start + 60_000]);
+});
+
+test("a Kick list committed during a live check does not trigger a second import", async () => {
+	jest.useFakeTimers();
+	const saving = Promise.withResolvers<void>();
+	const commit = Promise.withResolvers<void>();
+	const checking = Promise.withResolvers<void>();
+	const reply = Promise.withResolvers<void>();
+	let pages = 0;
+	const { refresher, database, getRecord } = setup({
+		hasCredential: async () => true,
+		pendingAccount: async () => null,
+		fetch: async (_scope: string, url: string) => {
+			if (url.includes("followed")) {
+				pages++;
+				jest.advanceTimersByTime(5 * 60_000);
+				return { ok: true, response: Response.json({ channels: [{ channel_slug: "fresh" }] }) };
+			}
+			if (pages) {
+				checking.resolve();
+				await reply.promise;
+			}
+			return { ok: true, response: Response.json([]) };
+		},
+	});
+	const write = database.putFollows;
+	database.putFollows = async (record) => {
+		if (record.syncedAt !== getRecord().syncedAt) {
+			saving.resolve();
+			await commit.promise;
+		}
+		await write(record);
+	};
+	await refresher.refreshIfStale("kick");
+	await saving.promise;
+	await refresher.refreshIfStale("kick");
+	await checking.promise;
+	commit.resolve();
+	await refresher["kickList"];
+	reply.resolve();
+	await Promise.all(refresher["inFlight"].values());
+	await refresher["kickList"];
+	expect(getRecord().channels.map((c) => c.login)).toEqual(["fresh"]);
+	expect(pages).toBe(1);
 });
 
 test("a throttled background import leaves the cached Kick list and pauses later live checks", async () => {
