@@ -156,8 +156,15 @@ export function EmoteBarComponent({
 	);
 }
 
-// Twitch draws an open tray and the input as one card that sticks out by 4px on both sides.
 const OPEN_TRAY_STYLES = css`
+	.chat-input-tray__open--persistent + * > & {
+		margin-block-end: 0;
+		padding: 6px var(--space-05, 4px);
+		background: var(--color-background-alt);
+		border-inline: var(--border-width-default) solid var(--color-border-base);
+	}
+
+	/* Only temporary trays extend beyond the input on both sides. */
 	.chat-input-tray__open--web-nonpersistent + * > & {
 		margin: 0 calc(-1 * var(--space-05, 4px));
 		padding: 6px var(--space-05, 4px);
