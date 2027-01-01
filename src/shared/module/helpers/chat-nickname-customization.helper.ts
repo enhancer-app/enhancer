@@ -5,11 +5,38 @@ import {
 	PAINT_GLOW_FILTER_ID,
 } from "$shared/components/paint-glow-filter/paint-glow-filter.component.tsx";
 import { realNameLabel } from "$shared/utils/nickname.utils.ts";
+import type { EnhancerAccount } from "$types/apis/enhancer.apis.ts";
 
 const PAINTED = ':is([data-seventv-painted-text="true"], [seventv-paint-id])';
 const GLOW = "[data-enhancer-nickname-glow]";
 
 export class ChatNicknameCustomizationHelper {
+	private readonly vodNames = new WeakMap<HTMLElement, () => void>();
+
+	// A paused replay can outlive both a settings change and a channel data refresh.
+	prepareVodName(element: HTMLElement, account: EnhancerAccount | null): void {
+		this.vodNames.get(element)?.();
+		this.vodNames.delete(element);
+		if (!account) return;
+		const { customNickname } = account;
+		const texts = customNickname ? this.findTextNodes(element).map((text) => ({ text, value: text.data })) : [];
+		const font = element.style.fontFamily;
+		this.vodNames.set(element, () => {
+			if (customNickname && element.textContent === customNickname) {
+				for (const { text, value } of texts) text.data = value;
+			}
+			element.style.fontFamily = font;
+			element.style.removeProperty("--enhancer-nickname-glow");
+			delete element.dataset.enhancerNicknameGlow;
+			delete element.dataset.enhancerRealName;
+			delete element.dataset.enhancerUsername;
+			for (const painted of [element, ...element.querySelectorAll<HTMLElement>("[data-enhancer-paint-glow]")]) {
+				delete painted.dataset.enhancerPaintGlow;
+				painted.style.removeProperty("--enhancer-paint-filter");
+			}
+		});
+	}
+
 	static readonly GLOW_STYLES = `
 		${GLOW}:not(${PAINTED}, :has(${PAINTED})) {
 			color: var(--enhancer-nickname-glow);

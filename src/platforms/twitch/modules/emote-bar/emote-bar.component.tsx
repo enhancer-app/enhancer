@@ -156,8 +156,51 @@ export function EmoteBarComponent({
 	);
 }
 
-// Twitch draws an open tray and the input as one card that sticks out by 4px on both sides.
+const CHAT_BANNER = ".chat-input-tray__open--persistent:has(.chat-restriction-tray-icon, .tw-loading-spinner)";
+
 const OPEN_TRAY_STYLES = css`
+	${CHAT_BANNER} + * > & {
+		border-block-start: none;
+		padding-block-start: 1px;
+	}
+
+	/* Twitch's banner normally overlaps the input. The emote bar sits between them. */
+	${CHAT_BANNER}:has(+ * > &) {
+		margin-block-end: 0;
+		background: transparent !important;
+		border: none !important;
+		clip-path: none;
+
+		/* Both the clickable mode label and the connection status precede a live region. */
+		> :first-child {
+			display: flex;
+			align-items: center;
+			gap: 2px;
+
+			&::before,
+			&::after {
+				content: "";
+				flex: 1 0 12px;
+				block-size: 1px;
+				background: var(--color-border-base);
+			}
+
+			strong {
+				font-size: 12px;
+				text-align: center;
+				text-wrap: balance;
+				overflow-wrap: anywhere;
+			}
+		}
+
+		.chat-restriction-tray-icon,
+		.chat-restriction-tray-icon .tw-svg {
+			inline-size: 15px;
+			block-size: 15px;
+		}
+	}
+
+	/* Only temporary trays extend beyond the input on both sides. */
 	.chat-input-tray__open--web-nonpersistent + * > & {
 		margin: 0 calc(-1 * var(--space-05, 4px));
 		padding: 6px var(--space-05, 4px);

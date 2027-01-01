@@ -15,6 +15,12 @@ export default class ChatNicknameCustomizationModule extends KickModule {
 				event: "kick:chatMessage",
 				callback: this.handleMessage.bind(this),
 			},
+			{
+				type: "event",
+				key: "vod-nickname",
+				event: "kick:vodCosmeticsRefresh",
+				callback: (event) => this.handleMessage(event, true),
+			},
 		],
 		enabled: () => this.settings().chatNicknameCustomizationEnabled,
 	};
@@ -25,19 +31,23 @@ export default class ChatNicknameCustomizationModule extends KickModule {
 		this.commonUtils().createGlobalStyle(ChatNicknameCustomizationHelper.GLOW_STYLES);
 	}
 
-	private async handleMessage({ message, element }: KickChatMessageEvent) {
-		if (!(await this.isModuleEnabled())) return;
+	private handleMessage({ message, element }: KickChatMessageEvent, refresh = false) {
+		const enabled = this.isModuleEnabled();
+		if ((!enabled && !refresh) || !message.sender?.id) return;
+		const userCustomization = enabled
+			? this.enhancerApi().findUserForCurrentChannel(message.sender.id.toString())
+			: null;
+		if (!userCustomization && !refresh && !element.querySelector("[data-enhancer-username]")) return;
 		const usernameElements = [
 			...element.querySelectorAll<HTMLElement>(".ntv__chat-message__username"),
 			...element.querySelectorAll<HTMLElement>('button[data-prevent-expand="true"]'),
 		];
 		if (usernameElements.length < 1) return;
 
-		const userCustomization = this.enhancerApi().findUserForCurrentChannel(message.sender.id.toString());
-
-		if (!userCustomization) return;
-
+		const vod = refresh || location.pathname.includes("/videos/");
 		usernameElements.forEach((usernameElement) => {
+			if (vod) this.chatNicknameCustomizationHelper.prepareVodName(usernameElement, userCustomization);
+			if (!userCustomization) return;
 			usernameElement.dataset.enhancerUsername = message.sender.slug.toLowerCase();
 			if (userCustomization.customNickname) {
 				this.chatNicknameCustomizationHelper.applyNickname(

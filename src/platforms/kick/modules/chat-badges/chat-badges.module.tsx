@@ -14,15 +14,22 @@ export default class ChatBadgesModule extends KickModule {
 				event: "kick:chatMessage",
 				callback: this.handleMessage.bind(this),
 			},
+			{
+				type: "event",
+				key: "vod-badges",
+				event: "kick:vodCosmeticsRefresh",
+				callback: (event) => this.handleMessage(event, true),
+			},
 		],
 		enabled: () => this.settings().chatBadgesEnabled,
 	};
 
-	private async handleMessage({ message, element, isUsingNTV }: KickChatMessageEvent) {
-		if (!(await this.isModuleEnabled())) return;
+	private handleMessage({ message, element, isUsingNTV }: KickChatMessageEvent, refresh = false) {
+		const enabled = this.isModuleEnabled();
+		if ((!enabled && !refresh) || !message.sender?.id) return;
 		const ntvBadgesContainer = element.querySelector(".ntv__chat-message__badges");
 		const kickUsername = element.querySelector('button[data-prevent-expand="true"]');
-		const userBadges = this.enhancerApi().findUserBadgesForCurrentChannel(message.sender.id.toString()) ?? [];
+		const userBadges = enabled ? this.enhancerApi().findUserBadgesForCurrentChannel(message.sender.id.toString()) : [];
 		const badgeIds = new Set(userBadges.map((badge) => badge.badgeId));
 		let kickBadgesContainer = kickUsername?.parentElement?.querySelector<HTMLElement>(":scope > div") ?? null;
 		if (!kickBadgesContainer && !isUsingNTV && kickUsername && userBadges.length > 0) {

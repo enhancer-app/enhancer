@@ -24,6 +24,10 @@ const IdentityButton = styled.button<{ $active: boolean }>`
 	&:hover {
 		background: var(--settings-surface);
 	}
+
+	@media (max-width: 760px) {
+		padding: 4px;
+	}
 `;
 
 const AvatarWrap = styled.span<{ $accent: boolean }>`
@@ -66,6 +70,14 @@ const Who = styled.span`
 	flex: 1;
 	min-width: 0;
 	line-height: 1.3;
+
+	@media (max-width: 510px) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
 `;
 
 const Name = styled.span`
@@ -103,6 +115,10 @@ const Chevron = styled.svg`
 
 	[dir="rtl"] & {
 		transform: scaleX(-1);
+	}
+
+	@media (max-width: 510px) {
+		display: none;
 	}
 `;
 

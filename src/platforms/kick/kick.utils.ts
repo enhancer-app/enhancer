@@ -43,6 +43,19 @@ export default class KickUtils {
 		)?.memoizedProps;
 	}
 
+	getVodChannelId(slug: string, element: Element) {
+		return this.reactUtils
+			.findReactParents<never, { value: { channelId: number } }>(
+				this.reactUtils.getReactInstance(element),
+				(node) => {
+					const value = node.memoizedProps?.value;
+					return !!value?.channelId && value.channelSlug === slug;
+				},
+				30,
+			)
+			?.memoizedProps.value.channelId.toString();
+	}
+
 	getIsoDateProps() {
 		return this.reactUtils.findReactChildren<never, IsoDateProps>(
 			this.reactUtils.getReactInstance(document.querySelector("main")),

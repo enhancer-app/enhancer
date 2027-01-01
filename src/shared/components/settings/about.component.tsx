@@ -1,5 +1,6 @@
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import { DiagnosticLogsComponent } from "$shared/components/diagnostic-logs/diagnostic-logs.component.tsx";
+import { SETTINGS_CARD, SETTINGS_SECTION_TITLE } from "$shared/components/settings/settings-theme.ts";
 import { t } from "$shared/i18n/i18n.ts";
 import type { EnhancerAboutComponentProps } from "$types/shared/components/about.component.types.ts";
 import styled from "styled-components";
@@ -42,9 +43,12 @@ const Container = styled.div`
 `;
 
 const Hero = styled.div`
+	${SETTINGS_CARD}
+	--settings-card-glow: radial-gradient(ellipse at top, var(--settings-glow), transparent 80%);
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: 16px;
+	padding: 20px;
 `;
 
 const Title = styled.div`
@@ -55,9 +59,8 @@ const Title = styled.div`
 `;
 
 const Logo = styled.img`
-	width: 20px;
-	height: 20px;
-	margin-bottom: 2px;
+	width: 30px;
+	height: 30px;
 	flex-shrink: 0;
 `;
 
@@ -92,7 +95,7 @@ const LinkButton = styled.a`
 	display: inline-flex;
 	align-items: center;
 	gap: 7px;
-	height: 30px;
+	height: 34px;
 	padding: 0 11px;
 	border-radius: 8px;
 	background: var(--settings-surface-raised);
@@ -120,31 +123,12 @@ const LinkButton = styled.a`
 `;
 
 const SectionTitle = styled.h2`
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin: 0 0 10px;
-	font-size: 14px;
-	font-weight: 600;
-	letter-spacing: -0.01em;
-	color: var(--settings-text-primary);
-
-	&::before {
-		content: "";
-		width: 3px;
-		height: 12px;
-		border-radius: 2px;
-		background: linear-gradient(180deg, var(--settings-accent-text), var(--settings-accent));
-	}
+	${SETTINGS_SECTION_TITLE}
 `;
 
 const Card = styled.div`
-	border-radius: 12px;
+	${SETTINGS_CARD}
 	overflow: hidden;
-	background: linear-gradient(180deg, var(--settings-sheen), transparent 140px), var(--settings-surface);
-	box-shadow:
-		inset 0 0 0 1px var(--settings-border),
-		inset 0 1px 0 var(--settings-highlight);
 `;
 
 const Row = styled.div<{ $stack?: boolean }>`
@@ -155,6 +139,12 @@ const Row = styled.div<{ $stack?: boolean }>`
 	gap: ${({ $stack }) => ($stack ? "10px" : "24px")};
 	min-height: 60px;
 	padding: 14px 18px;
+
+	@media (max-width: 560px) {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 10px;
+	}
 
 	& + & {
 		border-top: 1px solid var(--settings-divider);

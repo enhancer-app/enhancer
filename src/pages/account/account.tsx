@@ -36,6 +36,7 @@ const GlobalStyle = createGlobalStyle<{ $light: boolean }>`
 		background: var(--settings-background);
 		color: var(--settings-text-primary);
 		font-family: ${SETTINGS_FONT};
+		font-feature-settings: "ss01", "cv11";
 		-webkit-font-smoothing: antialiased;
 		scrollbar-width: thin;
 		scrollbar-color: var(--settings-surface-hover) transparent;
