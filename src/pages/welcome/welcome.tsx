@@ -21,6 +21,7 @@ import { TwEmoteBarScene } from "./scenes/tw-emotebar.tsx";
 import { TwGroupingScene } from "./scenes/tw-grouping.tsx";
 import { TwHomeScene } from "./scenes/tw-home.tsx";
 import { TwLatencyScene } from "./scenes/tw-latency.tsx";
+import { KickIcon, TwitchIcon } from "./scenes/channels.tsx";
 import { TwitchFollowsScene } from "./scenes/twitch-follows.tsx";
 import { features, followsSyncConfirmation, links } from "./welcome.content.ts";
 import { markTourSeen, readFeatureState, writeFeature, writeGlobalSettings } from "./welcome.settings.ts";
@@ -74,7 +75,8 @@ function PlatformTags({ platforms }: { platforms: WelcomePlatform[] }) {
 	return (
 		<ul className="platforms" aria-label={t("welcome.feature.availableOn")}>
 			{platforms.map((platform) => (
-				<li key={platform} data-platform={platform.toLowerCase()}>
+				<li key={platform}>
+					{platform === "Twitch" ? <TwitchIcon /> : <KickIcon />}
 					{platform}
 				</li>
 			))}
@@ -110,11 +112,11 @@ function ExitActions() {
 	return (
 		<div className="ob-exit-actions">
 			<a className="ob-exit-button" href={links.twitch} onClick={() => void markTourSeen()}>
-				<span className="pf-dot pf-dot-twitch" aria-hidden="true" />
+				<TwitchIcon size={16} />
 				{t("welcome.exit.openTwitch")}
 			</a>
 			<a className="ob-exit-button" href={links.kick} onClick={() => void markTourSeen()}>
-				<span className="pf-dot pf-dot-kick" aria-hidden="true" />
+				<KickIcon size={16} />
 				{t("welcome.exit.openKick")}
 			</a>
 			<button type="button" className="ob-exit-button" onClick={closePage}>
@@ -136,6 +138,11 @@ function IntroSlide({ onStart }: { onStart: () => void }) {
 	return (
 		<>
 			<div className="ob-copy">
+				<div className="ob-platforms" aria-hidden="true">
+					<TwitchIcon size={26} />
+					<img src={LOGO} width={48} height={48} alt="" />
+					<KickIcon size={24} />
+				</div>
 				<h1>{rich("welcome.intro.title", { em: accent })}</h1>
 				<p className="section-lede">{t("welcome.intro.lede")}</p>
 			</div>
@@ -176,9 +183,9 @@ function FeatureSlide({ feature, state, onToggle }: FeatureSlideProps) {
 	return (
 		<>
 			<div className="ob-copy">
+				<PlatformTags platforms={feature.platforms} />
 				<h2>{t(feature.titleKey)}</h2>
 				<p className="section-lede">{t(feature.descriptionKey)}</p>
-				<PlatformTags platforms={feature.platforms} />
 				{feature.noteKey && <p className={`ob-note${feature.warning ? " ob-note-warn" : ""}`}>{t(feature.noteKey)}</p>}
 				<div className="ob-cta">
 					{enabled ? (
@@ -203,7 +210,7 @@ function FeatureSlide({ feature, state, onToggle }: FeatureSlideProps) {
 					</p>
 				)}
 			</div>
-			<div className="ob-stage">
+			<div className={`ob-stage ob-stage-${feature.id}`}>
 				<SceneSlot scene={scenes[feature.id]} />
 			</div>
 		</>
@@ -426,9 +433,8 @@ function App() {
 				)}
 			</header>
 
-			<main className="ob-main">
+			<main key={current} className="ob-main">
 				<section
-					key={current}
 					className={`ob-slide${centered ? " ob-slide-center" : ""}${back ? " is-back" : ""}`}
 					aria-label={slideTitle(current)}
 				>

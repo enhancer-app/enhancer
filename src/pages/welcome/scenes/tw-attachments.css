@@ -13,21 +13,6 @@
 	line-height: 20px;
 }
 
-.twa-head {
-	display: flex;
-	flex: none;
-	align-items: center;
-	justify-content: space-between;
-	height: 40px;
-	padding: 0 14px;
-	border-bottom: 1px solid #35353b;
-}
-
-.twa-icon {
-	width: 18px;
-	height: 14px;
-}
-
 .twa-list {
 	display: flex;
 	flex: 1;
@@ -43,16 +28,13 @@
 	min-height: 0;
 	overflow: hidden;
 	padding-bottom: 6px;
+	mask-image: linear-gradient(transparent, black 24px);
 }
 
 .twa-line {
 	flex: none;
 	padding: 5px 17px;
 	overflow-wrap: anywhere;
-}
-
-.twa-name {
-	font-weight: 700;
 }
 
 .twa-url {
@@ -68,13 +50,8 @@
 .twa-art {
 	display: block;
 	width: 100%;
-	aspect-ratio: 16 / 9;
+	height: auto;
 	border-radius: 6px;
-	background: linear-gradient(
-		150deg,
-		color-mix(in srgb, #8b5cf6 62%, #18181b),
-		color-mix(in srgb, #f59e0b 38%, #18181b)
-	);
 }
 
 .twa-popup {
@@ -126,7 +103,7 @@
 	z-index: 1;
 	height: 1px;
 	background: #bf94ff;
-	animation: twa-progress 3s linear forwards;
+	animation: twa-progress 2s linear forwards;
 }
 
 @keyframes twa-progress {

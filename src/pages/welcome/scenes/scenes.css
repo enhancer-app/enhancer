@@ -199,7 +199,6 @@
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	height: 45px;
 	padding: 5px 8px;
 	border-radius: 4px;
 	transition:
@@ -219,14 +218,14 @@
 .tf-avatar {
 	position: relative;
 	flex: none;
-	width: 30px;
-	height: 30px;
+	width: 36px;
+	height: 36px;
 }
 
 .tf-picture {
 	display: block;
-	width: 30px;
-	height: 30px;
+	width: 100%;
+	height: 100%;
 	border-radius: 50%;
 }
 
@@ -264,9 +263,8 @@
 }
 
 .tf-pin.is-pinned {
-	background: rgba(145, 71, 255, 0.5);
+	background: var(--enhancer-accent);
 	font-weight: 700;
-	text-shadow: 0 0 3px rgba(145, 71, 255, 0.5);
 	animation: tf-pin-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -324,43 +322,50 @@
 	background: #eb0400;
 }
 
-/* Shared placeholders: grey blocks stand in for UI that is not part of the feature. */
-
-.sk {
+.scene-emote {
 	display: inline-block;
-	flex: none;
-	height: 10px;
-	border-radius: 4px;
-	background: rgba(255, 255, 255, 0.08);
+	height: 24px;
+	width: auto;
+	margin: -4px 0;
 	vertical-align: middle;
 }
 
-.sk-strong {
-	background: rgba(255, 255, 255, 0.14);
+.scene-user {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-weight: 700;
+	vertical-align: bottom;
+	white-space: nowrap;
 }
 
-.sk-round {
-	border-radius: 999px;
-}
-
-.pf-dot {
-	display: inline-block;
+.scene-badge {
 	flex: none;
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
+	width: 17px;
+	height: 17px;
+	border-radius: 3px;
+	object-fit: contain;
 }
 
-.pf-dot-twitch {
-	background: #9146ff;
+.scene-chat-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex: none;
+	height: 44px;
+	padding-inline: 14px;
+	border-bottom: 1px solid #35353b;
+	font-weight: 600;
 }
 
-.pf-dot-kick {
-	background: #53fc18;
+.scene-chat-header > svg {
+	width: 18px;
+	height: 18px;
+	color: #dedee3;
 }
 
 /* Platform scenes paint their own surface; give it the page's frame. */
-.scene-canvas > :is(.tf, .twh, .twc, .twa, .twl, .twe, .twr) {
+.scene-canvas > :is(.tf, .twh, .twg, .twa, .twl, .twe) {
 	overflow: hidden;
 	border-radius: 12px;
 	box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);

@@ -22,6 +22,12 @@ const Text = styled.p`
 	line-height: 20px;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+
+	@container (max-width: 380px) {
+		white-space: normal;
+		line-height: 1.35;
+		padding-block: 6px;
+	}
 `;
 
 const Title = styled.strong`
