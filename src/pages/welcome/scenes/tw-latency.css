@@ -1,5 +1,3 @@
-/* Chat column (dark theme) with Enhancer's latency readout; icons as blocks */
-
 .twl {
 	position: absolute;
 	inset: 0;
@@ -15,23 +13,11 @@
 	line-height: 20px;
 }
 
-.twl-head {
-	display: flex;
+.twl-stream {
 	flex: none;
-	align-items: center;
-	height: 40px;
-	padding: 0 14px;
-	border-bottom: 1px solid #35353b;
-}
-
-.twl-latency {
-	display: flex;
-	flex-grow: 1;
-	align-items: center;
-	justify-content: center;
-	height: 28px;
-	padding: 0 8px;
-	color: #f4f4f5;
+	width: 100%;
+	height: 104px;
+	object-fit: cover;
 }
 
 .twl-log {
@@ -47,13 +33,7 @@
 .twl-line {
 	flex: none;
 	padding: 5px 17px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.twl-user {
-	font-weight: 700;
+	overflow-wrap: anywhere;
 }
 
 .twl-input {

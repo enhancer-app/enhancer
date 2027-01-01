@@ -1,8 +1,9 @@
 import "./tw-latency.css";
 
-import { t } from "$shared/i18n/i18n.ts";
+import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { getLatencyReading, LatencyReadout } from "$shared/components/latency/latency-readout.component.tsx";
 import { useState } from "react";
+import { ChatHeader, ChatText, ChatUser } from "./chat";
 import { localizedFixtures } from "./fixtures";
 import { Stage, useLoop, useTimeline } from "./scene";
 
@@ -17,7 +18,7 @@ interface Message {
 
 const WIDTH = 340;
 const HEIGHT = 480;
-const VISIBLE = 14;
+const VISIBLE = 8;
 
 const MIN_RATE = 1.05;
 const MAX_RATE = 1.1;
@@ -45,10 +46,10 @@ const CHAT: LocalizedFixtures<[string, string][]> = {
 		["Ludvig", "that clutch was insane"],
 		["Tarek", "LETS GO"],
 		["NineZ", "chat is ahead of me again lol"],
-		["Klix", "clip it"],
-		["Jynxzzz", "GG"],
+		["kuba", "clip it Pogchamp"],
+		["Jynxzzz", "GG EZ"],
 		["CarlJacuzzi", "how is he this calm"],
-		["Mizkiwi", "hi chat"],
+		["igor", "hi chat peepoHappy"],
 		["Nunja", "first try?? no way"],
 		["sodapopper", "go left go left"],
 		["Gaulez", "W"],
@@ -67,14 +68,14 @@ const CHAT: LocalizedFixtures<[string, string][]> = {
 	],
 	pl: [
 		["wiktorkropkapl", "hejkaaaa!!!!"],
-		["mozewinka", "oo wkońcu zmiana gierki"],
-		["7isai", "to gta v ? XD"],
+		["mozewinka", "oo w końcu zmiana gierki"],
+		["7isai", "World of Goo peepoLove"],
 		["GraczekTTV", "Siema Kamiś"],
-		["kloczek___", "zrobisz jakąś fabułę?"],
-		["STASxSKK", "wkoncu dobra gierka"],
-		["Veniakk", "szerzej"],
+		["kuba", "jeszcze jedna kulka! Pogchamp"],
+		["STASxSKK", "w końcu dobra gierka"],
+		["igor", "szerzej monkaS"],
 		["Gambit_Florydy", "ŁEEEEEEEEE"],
-		["StasiekLive", "XD"],
+		["StasiekLive", "KEKW KEKW"],
 		["oszust95", "!kaska"],
 		["Niewyczochrana", "kupiłeś psa czy pożyczyłeś?"],
 		["Adamproxx", "lepsze niż gta 6"],
@@ -87,6 +88,30 @@ const CHAT: LocalizedFixtures<[string, string][]> = {
 		["Veniakk", "no i pięknie"],
 		["mozewinka", "dobra gra XD"],
 		["wiktorkropkapl", "dobranoc wszystkim!!!"],
+	],
+	ar: [
+		["Ludvig", "كيف فاز فيها؟"],
+		["Tarek", "يلاااا"],
+		["NineZ", "الشات سابقني مرة ثانية"],
+		["kuba", "صوروا اللقطة Pogchamp"],
+		["Jynxzzz", "GG EZ"],
+		["CarlJacuzzi", "كيف هو هادي كذا؟"],
+		["igor", "هلا بالشات peepoHappy"],
+		["Nunja", "من أول محاولة؟ مستحيل"],
+		["sodapopper", "يسار يسار"],
+		["Gaulez", "W"],
+		["CaseOkay", "البث يعلق عندكم؟"],
+		["HasanAbby", "عندي تمام"],
+		["Lyrik", "يا سلام على التوقيت"],
+		["xQz", "KEKW"],
+		["shrug", "احفظ قبل الزعيم"],
+		["Ludvig", "سمعنا ههههه"],
+		["Tarek", "جولة كمان"],
+		["NineZ", "شفتها قبل الإعادة"],
+		["Klix", "من وين جاب السيف؟"],
+		["Mizkiwi", "لعب نظيف"],
+		["Nunja", "كفوووو"],
+		["Jynxzzz", "حلو"],
 	],
 };
 
@@ -102,7 +127,7 @@ function createMessages(): Message[] {
 
 export function TwLatencyScene({ playing, fit }: SceneProps) {
 	const [messages] = useState(createMessages);
-	const step = useTimeline(latencyDurations, playing, 5);
+	const step = useTimeline(latencyDurations, playing, 4);
 	const { tick } = useLoop(messageDurations, playing, 0);
 	const latency = latencies[step] ?? 1.4;
 	const rate = playbackRate(latency);
@@ -112,26 +137,22 @@ export function TwLatencyScene({ playing, fit }: SceneProps) {
 	return (
 		<Stage width={WIDTH} height={HEIGHT} fit={fit} label={t("welcome.scene.latencyAlt")}>
 			<div className="twl">
-				<div className="twl-head">
-					<div className="twl-latency" title={t("welcome.scene.latencyTooltip")}>
-						<LatencyReadout
-							reading={getLatencyReading(latency, rate)}
-							latency={latency}
-							rate={rate}
-							target={MIN_THRESHOLD}
-						/>
-					</div>
-				</div>
-				<div className="twl-log">
+				<img className="twl-stream" src="/assets/welcome/world-of-goo.webp" alt="" />
+				<ChatHeader>
+					<LatencyReadout
+						reading={getLatencyReading(latency, rate)}
+						latency={latency}
+						rate={rate}
+						target={MIN_THRESHOLD}
+					/>
+				</ChatHeader>
+				<div className="twl-log" dir={textDirection()}>
 					{lines.map((index) => {
 						const message = messages[index % messages.length];
 						if (!message) return null;
 						return (
 							<div key={index} className="twl-line">
-								<span className="twl-user" style={{ color: message.color }}>
-									{message.user}
-								</span>
-								: {message.text}
+								<ChatUser name={message.user} color={message.color} />: <ChatText text={message.text} />
 							</div>
 						);
 					})}

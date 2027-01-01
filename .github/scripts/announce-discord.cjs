@@ -5,6 +5,7 @@ const { findChangelogPage } = require("./changelog-page.cjs");
 
 const NOTHING_USER_FACING = "- Bug fixes and stability improvements";
 const MAX_MESSAGE_LENGTH = 2000;
+const MAX_STABLE_FIXES = 5;
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
@@ -33,14 +34,14 @@ module.exports = async ({ core }) => {
 	const section = canary
 		? previousTag && renderChangesets(pendingChangesets(previousTag, "HEAD"))
 		: releaseSection(version);
-	const notes = section ? toDiscord(section) : NOTHING_USER_FACING;
 	const heading = canary ? `Enhancer Canary changelog ${version}` : `Changelog ${version}`;
 	const page = canary ? null : await findChangelogPage(version);
-	const footer = page ? `\n\n**What's new:** <${page}>` : "";
-	let message = `**${heading}**\n\n${notes}`;
-	const limit = MAX_MESSAGE_LENGTH - footer.length;
-	if (message.length > limit) message = `${message.slice(0, limit - 3)}...`;
-	message += footer;
+	const release = `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/tag/${canary ? "canary-" : ""}${version}`;
+	const header = `**${heading}**\n\n`;
+	const footer = `\n\n${page ? `**What's new:** <${page}>\n` : ""}**Full changelog:** <${release}>`;
+	const maxLength = MAX_MESSAGE_LENGTH - header.length - footer.length;
+	const notes = section && toDiscord(section, { maxLength, maxFixes: canary ? undefined : MAX_STABLE_FIXES });
+	const message = `${header}${notes || NOTHING_USER_FACING}${footer}`;
 	core.info(message);
 
 	const discordResponse = await fetch(process.env.DISCORD_CHANGELOG_WEBHOOK, {

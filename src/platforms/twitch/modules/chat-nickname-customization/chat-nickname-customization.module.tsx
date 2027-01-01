@@ -1,6 +1,6 @@
 import { ChatNicknameCustomizationHelper } from "$shared/module/helpers/chat-nickname-customization.helper.ts";
 import TwitchModule from "$twitch/twitch.module.ts";
-import type { TwitchChatMessageEvent } from "$types/platforms/twitch/twitch.events.types.ts";
+import type { TwitchChatMessageEvent, TwitchVodMessageEvent } from "$types/platforms/twitch/twitch.events.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
 
 export default class ChatNicknameCustomizationModule extends TwitchModule {
@@ -15,6 +15,12 @@ export default class ChatNicknameCustomizationModule extends TwitchModule {
 				event: "twitch:chatMessage",
 				callback: this.handleMessage.bind(this),
 			},
+			{
+				type: "event",
+				key: "vod-nickname",
+				event: "twitch:vodMessage",
+				callback: this.handleMessage.bind(this),
+			},
 		],
 		enabled: () => this.settings().chatNicknameCustomizationEnabled,
 	};
@@ -25,15 +31,16 @@ export default class ChatNicknameCustomizationModule extends TwitchModule {
 		this.commonUtils().createGlobalStyle(ChatNicknameCustomizationHelper.GLOW_STYLES);
 	}
 
-	private async handleMessage({ message, element }: TwitchChatMessageEvent) {
-		if (!(await this.isModuleEnabled())) return;
+	private handleMessage({ message, element, type }: TwitchChatMessageEvent | TwitchVodMessageEvent) {
+		const enabled = this.isModuleEnabled();
+		if (!enabled && type !== "VOD") return;
 		const usernameElement =
 			element.querySelector<HTMLElement>(".chat-author__display-name") ||
 			element.querySelector<HTMLElement>(".seventv-chat-user-username");
 		if (!usernameElement) return;
 
-		const userCustomization = this.enhancerApi().findUserForCurrentChannel(message.user.userID);
-
+		const userCustomization = enabled ? this.enhancerApi().findUserForCurrentChannel(message.user.userID) : null;
+		if (type === "VOD") this.chatNicknameCustomizationHelper.prepareVodName(usernameElement, userCustomization);
 		if (!userCustomization) return;
 
 		if (userCustomization.customNickname) {

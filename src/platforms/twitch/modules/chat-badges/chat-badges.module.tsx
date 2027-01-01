@@ -1,6 +1,6 @@
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
 import TwitchModule from "$twitch/twitch.module.ts";
-import type { TwitchChatMessageEvent } from "$types/platforms/twitch/twitch.events.types.ts";
+import type { TwitchChatMessageEvent, TwitchVodMessageEvent } from "$types/platforms/twitch/twitch.events.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
 import { render } from "preact";
 
@@ -14,19 +14,28 @@ export default class ChatBadgesModule extends TwitchModule {
 				event: "twitch:chatMessage",
 				callback: this.handleMessage.bind(this),
 			},
+			{
+				type: "event",
+				key: "vod-badges",
+				event: "twitch:vodMessage",
+				callback: this.handleMessage.bind(this),
+			},
 		],
 		enabled: () => this.settings().chatBadgesEnabled,
 	};
 
-	private async handleMessage({ message, element, type }: TwitchChatMessageEvent) {
-		if (!(await this.isModuleEnabled())) return;
+	private handleMessage({ message, element, type }: TwitchChatMessageEvent | TwitchVodMessageEvent) {
+		const enabled = this.isModuleEnabled();
+		if (!enabled && type !== "VOD") return;
 		const badgeList =
-			element.querySelector(".seventv-chat-user-badge-list") ||
-			element.querySelector(".chat-line__username-container")?.children[0] ||
-			element.querySelector(".chat-line__message--badges");
+			type === "VOD"
+				? element.querySelector(".video-chat__message-author")?.previousElementSibling
+				: element.querySelector(".seventv-chat-user-badge-list") ||
+					element.querySelector(".chat-line__username-container")?.children[0] ||
+					element.querySelector(".chat-line__message--badges");
 		if (!badgeList) return;
 
-		const userBadges = this.enhancerApi().findUserBadgesForCurrentChannel(message.user.userID) ?? [];
+		const userBadges = enabled ? this.enhancerApi().findUserBadgesForCurrentChannel(message.user.userID) : [];
 		const badgeIds = new Set(userBadges.map((badge) => badge.badgeId));
 		badgeList.querySelectorAll<HTMLElement>(".enhancer-badges").forEach((badge) => {
 			if (!badge.dataset.enhancerBadge || !badgeIds.has(badge.dataset.enhancerBadge)) {

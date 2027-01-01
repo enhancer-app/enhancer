@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   build-release:
-    name: Build & GitHub Release
+    name: Build & Draft Release
     if: github.ref == 'refs/heads/stable'
     runs-on: ubuntu-latest
     environment: release-bot
@@ -90,9 +90,8 @@ jobs:
             BUILD_ZIP="build-${CLEAN_VER}.zip"
             CHROME_ZIP="build-chrome-${CLEAN_VER}.zip"
             SOURCE_ZIP="source-${CLEAN_VER}.zip"
-            if gh release view "$VERSION" --json assets \
-              --jq -e --arg b "$BUILD_ZIP" --arg c "$CHROME_ZIP" --arg s "$SOURCE_ZIP" \
-              '.assets | map(.name) | contains([$b, $c, $s])' >/dev/null 2>&1; then
+            ASSETS=$(gh release view "$VERSION" --json assets --jq '[.assets[].name] | sort | join(" ")' || true)
+            if [ "$ASSETS" = "$BUILD_ZIP $CHROME_ZIP $SOURCE_ZIP" ]; then
               echo "Release $VERSION already complete. Skipping."
               echo "publish=false" >> $GITHUB_OUTPUT
               exit 0
@@ -185,7 +184,8 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
 
-      - name: Create GitHub Release
+      # The tag cannot be moved or reused, so it is only created when both stores have the build.
+      - name: Create draft GitHub Release
         if: steps.check_release.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -206,23 +206,25 @@ jobs:
           ATTEMPT=0
           until [ "$ATTEMPT" -ge 3 ]; do
             ATTEMPT=$((ATTEMPT + 1))
-            echo "Creating release $VERSION (attempt $ATTEMPT/3)..."
-            if gh release create "$VERSION" --target "$TARGET_SHA" \
+            if [ "$(gh release view "$VERSION" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
+              echo "Deleting the old draft of $VERSION."
+              gh release delete "$VERSION" --yes || true
+            fi
+            echo "Creating draft release $VERSION (attempt $ATTEMPT/3)..."
+            if gh release create "$VERSION" --draft --target "$TARGET_SHA" \
               --title "Release $VERSION" "${NOTES_ARGS[@]}" "$BUILD_ZIP" "$CHROME_ZIP" "$SOURCE_ZIP"; then
               break
             fi
-            echo "::warning::Release create/upload failed (attempt $ATTEMPT/3). Cleaning up tag."
-            gh release delete "$VERSION" --yes --cleanup-tag || true
+            echo "::warning::Release create/upload failed (attempt $ATTEMPT/3)."
             if [ "$ATTEMPT" -ge 3 ]; then
-              echo "::error::Failed to create release $VERSION with assets after 3 attempts. Tag was cleaned up."
+              echo "::error::Failed to create draft release $VERSION with assets after 3 attempts."
               exit 1
             fi
             sleep 5
           done
           COUNT=$(gh release view "$VERSION" --json assets --jq '.assets | length')
           if [ "$COUNT" -lt 3 ]; then
-            echo "::error::Release $VERSION is missing assets (found $COUNT, expected 3). Cleaning up tag."
-            gh release delete "$VERSION" --yes --cleanup-tag || true
+            echo "::error::Draft release $VERSION is missing assets (found $COUNT, expected 3)."
             exit 1
           fi
 
@@ -306,10 +308,48 @@ jobs:
           jwt-secret: ${{ secrets.AMO_JWT_SECRET }}
           self-hosted: false
 
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-release, publish-chrome, publish-firefox]
+    runs-on: ubuntu-latest
+    environment: release-bot
+    permissions:
+      contents: read
+    steps:
+      - name: Download Artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: extension-builds
+          path: dist
+
+      - name: Create App Token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      # A draft can be edited, so upload the files that went to the stores once more before it becomes immutable.
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build-release.outputs.VERSION }}
+          CLEAN_VER: ${{ needs.build-release.outputs.CLEAN_VER }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          if [ "$(gh release view "$VERSION" --json isDraft --jq .isDraft)" = "false" ]; then
+            echo "Release $VERSION is already published."
+            exit 0
+          fi
+          gh release upload "$VERSION" --clobber \
+            "dist/build-${CLEAN_VER}.zip" "dist/build-chrome-${CLEAN_VER}.zip" "dist/source-${CLEAN_VER}.zip"
+          gh release edit "$VERSION" --draft=false --latest --target "$TARGET_SHA"
+
   announce-discord:
     name: Announce Release on Discord
-    needs: [build-release, publish-chrome, publish-firefox]
-    if: needs.build-release.outputs.PUBLISH == 'true' && needs.publish-chrome.result == 'success' && needs.publish-firefox.result == 'success'
+    needs: [build-release, publish-release]
     runs-on: ubuntu-latest
     environment: release-announce
     permissions:

@@ -11,7 +11,13 @@ export const NoticeWrapper = styled.div`
 	width: 100%;
 	max-width: 860px;
 	margin: 0 auto;
-	padding: 16px 56px 0;
+	padding-block-start: 16px;
+	padding-inline: var(--settings-gutter) max(56px, var(--settings-gutter));
+
+	@media (max-width: 760px) {
+		padding-inline: var(--settings-gutter);
+		padding-block-start: 10px;
+	}
 `;
 
 export const NoticeCard = styled.section`
@@ -19,19 +25,19 @@ export const NoticeCard = styled.section`
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	height: 40px;
+	min-height: 44px;
 	padding-block: 0;
 	padding-inline: 12px 6px;
 	border-radius: 10px;
 	background: var(--settings-accent-soft);
-	box-shadow: inset 0 0 0 1px ${accentAlpha(0.35)};
+	box-shadow: inset 0 0 0 1px ${accentAlpha(0.25)};
 	font-family: ${SETTINGS_FONT};
 `;
 
 export const NoticeIcon = styled.span`
 	display: flex;
 	flex-shrink: 0;
-	color: var(--settings-accent);
+	color: var(--settings-accent-text);
 `;
 
 const Text = styled.a`
