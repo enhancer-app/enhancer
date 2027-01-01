@@ -26,7 +26,7 @@ export class FollowsSyncHelper {
 		if (!this.options.isEnabled()) return;
 		void this.workerService
 			.send("updateFollow", { platform: this.platform, channel, followed })
-			.catch((error) => this.logger.warn("Failed to update followed channel:", error));
+			.catch(() => this.logger.warn("Failed to update followed channel"));
 	}
 
 	update(): void {
@@ -53,16 +53,23 @@ export class FollowsSyncHelper {
 			const { collect } = this.options;
 			if (!collect || !this.options.isEnabled()) return;
 
-			const snapshot = await this.workerService.send("getFollowsStatus", { platform: this.platform });
-			if (snapshot?.synced && snapshot.syncedAt && Date.now() - snapshot.syncedAt < collect.maxAgeMs) return;
-
-			const collection = await collect.run();
-			if (!collection || !this.options.isEnabled()) return;
-
-			await this.workerService.send("syncFollows", { platform: this.platform, ...collection });
-			this.logger.info(`Shared ${collection.channels.length} followed channels`);
-		} catch (error) {
-			this.logger.warn("Failed to sync followed channels:", error);
+			const sync = async () => {
+				const snapshot = await this.workerService.send("getFollowsStatus", { platform: this.platform });
+				if (!snapshot || !this.options.isEnabled()) return;
+				if (snapshot.syncedAt && Date.now() - snapshot.syncedAt < collect.maxAgeMs) return;
+				const collection = await collect.run();
+				if (!collection || !this.options.isEnabled()) return;
+				await this.workerService.send("syncFollows", { platform: this.platform, ...collection });
+				this.logger.info(`Shared ${collection.channels.length} followed channels`);
+			};
+			// Hold the lock through the write so a second Twitch tab always sees the latest syncedAt.
+			if (navigator.locks) {
+				await navigator.locks.request(`enhancer:follows:${this.platform}`, { ifAvailable: true }, (lock) =>
+					lock ? sync() : undefined,
+				);
+			} else await sync();
+		} catch {
+			this.logger.warn(`Failed to sync ${this.platform} followed channels`);
 		} finally {
 			this.running = false;
 		}

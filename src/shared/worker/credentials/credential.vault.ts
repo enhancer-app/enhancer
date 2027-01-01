@@ -11,13 +11,36 @@ import type {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const REQUEST_TIMEOUT_MS = 15_000;
+const REJECTION_COOLDOWN_MS = 5 * 60_000;
+type Rejection = { fingerprint: string; until: number };
+
+async function fingerprint(token: string): Promise<string> {
+	const bytes = await crypto.subtle.digest("SHA-256", encoder.encode(token));
+	return Array.from(new Uint8Array(bytes)).join(",");
+}
 
 export class CredentialVault {
 	private key: Promise<CryptoKey> | null = null;
+	private writes = Promise.resolve();
+	private readonly rejected = new Map<PlatformType, Rejection>();
 
 	constructor(private readonly store: CredentialStore) {}
 
-	async syncGrants(scopes: CredentialScope[]): Promise<void> {
+	// A stale response must not delete a newer login between checking it and writing to IndexedDB.
+	private serialize<T>(write: () => Promise<T>): Promise<T> {
+		const result = this.writes.then(write);
+		this.writes = result.then(
+			() => {},
+			() => {},
+		);
+		return result;
+	}
+
+	syncGrants(scopes: CredentialScope[]): Promise<void> {
+		return this.serialize(() => this.applyGrants(scopes));
+	}
+
+	private async applyGrants(scopes: CredentialScope[]): Promise<void> {
 		const wanted = new Set(scopes);
 		const grants = await this.store.getGrants();
 		const granted = new Set(grants.map((grant) => grant.scope));
@@ -31,27 +54,49 @@ export class CredentialVault {
 
 		const platformsInUse = new Set([...wanted].map((scope) => CREDENTIAL_SCOPES[scope].platform));
 		for (const platform of ["twitch", "kick"] as const) {
-			if (!platformsInUse.has(platform)) await this.store.deleteCredential(platform);
+			if (!platformsInUse.has(platform)) {
+				await this.clearRejection(platform);
+				await this.store.deleteCredential(platform);
+			}
 		}
 	}
 
-	async save(platform: PlatformType, token: string | null): Promise<CredentialSaveResult> {
+	private async rejection(platform: PlatformType): Promise<Rejection | undefined> {
+		const key = `rejectedLogin:${platform}`;
+		const data = await globalThis.chrome?.storage?.session?.get(key).catch(() => undefined);
+		return (data?.[key] as Rejection | undefined) ?? this.rejected.get(platform);
+	}
+
+	private async clearRejection(platform: PlatformType): Promise<void> {
+		this.rejected.delete(platform);
+		await globalThis.chrome?.storage?.session?.remove(`rejectedLogin:${platform}`).catch(() => {});
+	}
+
+	save(platform: PlatformType, token: string | null): Promise<CredentialSaveResult> {
+		return this.serialize(() => this.saveCredential(platform, token));
+	}
+
+	private async saveCredential(platform: PlatformType, token: string | null): Promise<CredentialSaveResult> {
 		if (!token) {
 			const existing = await this.store.getCredential(platform);
-			if (!existing) return "unchanged";
+			if (!existing && !(await this.rejection(platform))) return "unchanged";
+			await this.clearRejection(platform);
 			await this.store.deleteCredential(platform);
 			return "removed";
 		}
 		if (!(await this.isPlatformGranted(platform))) return "not-granted";
-
 		const existing = await this.store.getCredential(platform);
 		if (existing && (await this.decrypt(existing).catch(() => null)) === token) return "unchanged";
+		const rejected = await this.rejection(platform);
+		if (rejected && rejected.until > Date.now() && rejected.fingerprint === (await fingerprint(token)))
+			return "unchanged";
 
 		await this.store.putCredential({
 			platform,
 			...(await this.encrypt(token)),
 			accountId: existing?.accountId ?? null,
-			savedAt: Date.now(),
+			pendingAccountCheck: true,
+			savedAt: Math.max(Date.now(), (existing?.savedAt ?? 0) + 1),
 		});
 		return "saved";
 	}
@@ -60,13 +105,19 @@ export class CredentialVault {
 		return !!(await this.store.getCredential(platform));
 	}
 
-	async getAccountId(platform: PlatformType): Promise<string | null> {
-		return (await this.store.getCredential(platform))?.accountId ?? null;
+	async pendingAccount(platform: PlatformType) {
+		const credential = await this.store.getCredential(platform);
+		return credential && (credential.pendingAccountCheck || credential.accountId === null)
+			? { accountId: credential.accountId, savedAt: credential.savedAt }
+			: null;
 	}
 
-	async setAccountId(platform: PlatformType, accountId: string): Promise<void> {
-		const credential = await this.store.getCredential(platform);
-		if (credential) await this.store.putCredential({ ...credential, accountId });
+	setAccountId(platform: PlatformType, accountId: string, savedAt: number): Promise<void> {
+		return this.serialize(async () => {
+			const credential = await this.store.getCredential(platform);
+			if (credential?.savedAt === savedAt)
+				await this.store.putCredential({ ...credential, accountId, pendingAccountCheck: false });
+		});
 	}
 
 	async fetch(scope: CredentialScope, url: string): Promise<CredentialFetchResult> {
@@ -92,8 +143,18 @@ export class CredentialVault {
 		}
 
 		if (isRejected(response)) {
-			await this.store.deleteCredential(platform);
-			return { ok: false, reason: "rejected" };
+			await this.serialize(async () => {
+				const current = await this.store.getCredential(platform);
+				if (!current || (await this.decrypt(current).catch(() => null)) !== token) return;
+				const rejection = {
+					fingerprint: await fingerprint(token),
+					until: Date.now() + REJECTION_COOLDOWN_MS,
+				};
+				this.rejected.set(platform, rejection);
+				await globalThis.chrome?.storage?.session?.set({ [`rejectedLogin:${platform}`]: rejection }).catch(() => {});
+				await this.store.deleteCredential(platform);
+			});
+			return { ok: false, reason: "rejected", status: response.status, headers: response.headers };
 		}
 		return { ok: true, response };
 	}

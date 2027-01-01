@@ -69,6 +69,7 @@ export default class CrossPlatformFollowsSyncModule extends TwitchModule {
 		}
 
 		const channels: FollowedChannel[] = [];
+		const seen = new Set<string>();
 		let cursor: string | null = null;
 		for (let page = 0; page < MAX_PAGES; page++) {
 			const response = (await client.query({
@@ -90,8 +91,13 @@ export default class CrossPlatformFollowsSyncModule extends TwitchModule {
 			}
 
 			const last = follows.edges.at(-1);
-			if (!follows.pageInfo.hasNextPage || !last?.cursor) return { channels };
+			if (!follows.pageInfo.hasNextPage) return { channels };
+			if (!last?.cursor || seen.has(last.cursor)) {
+				this.logger.warn(`Stopped Twitch follows sync after ${page + 1} pages: invalid cursor`);
+				return null;
+			}
 			cursor = last.cursor;
+			seen.add(cursor);
 		}
 
 		return null;
