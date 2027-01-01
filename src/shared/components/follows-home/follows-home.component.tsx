@@ -1,16 +1,9 @@
-import { ACCENT, accentAlpha } from "$shared/theme/accent.ts";
 import {
-	AvatarPlatformDot,
-	LinkedPlatformIcon,
-	formatLastLive,
 	getFollowsComparator,
 	getFollowsSortLabels,
 	getFollowsSortOptions,
 	getVisibleProblem,
-	interfaceTextAlign,
-	PinIcon,
 	PLATFORM_NAMES,
-	PLATFORM_URLS,
 	PlatformIcon,
 } from "$shared/components/cross-platform-follows/platform.shared.tsx";
 import {
@@ -20,8 +13,9 @@ import {
 import { PlatformFilterComponent } from "$shared/components/platform-filter/platform-filter.component.tsx";
 import { SETTINGS_FONT } from "$shared/components/settings/settings-theme.ts";
 import { SortMenuComponent } from "$shared/components/sort-menu/sort-menu.component.tsx";
+import { FollowsHomeOfflineComponent } from "$shared/components/follows-home/follows-home-offline.component.tsx";
 import { FollowsHomeTileComponent } from "$shared/components/follows-home/follows-home-tile.component.tsx";
-import { HOME_ANIMATION_KEY, useFollowsHomeAnimation } from "$shared/utils/follows-home-animation.utils.ts";
+import { useFollowsHomeAnimation } from "$shared/utils/follows-home-animation.utils.ts";
 import { useChannelLinks } from "$shared/utils/channel-links.utils.ts";
 import { filterFollowsByPlatform } from "$shared/utils/follows-filter.utils.ts";
 import { getFollowsStatusState } from "$shared/utils/follows-freshness.utils.ts";
@@ -209,6 +203,7 @@ export function FollowsHomeComponent() {
 			if (!snapshot) continue;
 			const stale = getFollowsStatusState(snapshot, now) !== "fresh";
 			for (const channel of snapshot.channels) {
+				if (channel.pinnedOnly && !pinsEnabled) continue;
 				const pinned = pinsEnabled && channel.pinned;
 				all.push({ ...channel, pinned, platform, checkedAt: snapshot.checkedAt, stale });
 			}
@@ -378,59 +373,16 @@ export function FollowsHomeComponent() {
 						{t("follows.home.offlineHeading")} <span>{offline.length}</span>
 					</SectionTitle>
 					<OfflineGrid>
-						{shownOffline.map((channel) => {
-							const url = PLATFORM_URLS[channel.platform](channel.login);
-							return (
-								<OfflineRow
-									key={getFollowEntryKey(channel)}
-									{...{ [HOME_ANIMATION_KEY]: `offline:${getFollowEntryKey(channel)}` }}
-									href={url}
-									target="_top"
-									onClick={(event) => handleNavigate(url, event)}
-									onContextMenu={(event: MouseEvent) => {
-										if (event.shiftKey) return;
-										event.preventDefault();
-										openMenu(event, channel);
-									}}
-								>
-									<OfflineAvatar>
-										{channel.avatarUrl && <img src={channel.avatarUrl} alt="" />}
-										<AvatarPlatformDot
-											$platform={channel.platform}
-											$linked={!!channel.linked}
-											$size={12}
-											$border="var(--page-background)"
-											title={channel.linked ? t("follows.link.linkedBadge") : PLATFORM_NAMES[channel.platform]}
-										>
-											{channel.linked && <LinkedPlatformIcon />}
-										</AvatarPlatformDot>
-									</OfflineAvatar>
-									<OfflineText>
-										<OfflineName>
-											<strong dir="auto">{channel.displayName}</strong>
-										</OfflineName>
-										<small>
-											{channel.lastLiveAt ? formatLastLive(channel.lastLiveAt, now) : t("follows.status.offline")}
-										</small>
-									</OfflineText>
-									{pinsEnabled && (
-										<OfflinePin
-											type="button"
-											$pinned={channel.pinned}
-											aria-label={channel.pinned ? t("follows.pin.unpinChannel") : t("follows.pin.pinChannel")}
-											title={channel.pinned ? t("follows.pin.unpinChannel") : t("follows.pin.pinChannel")}
-											onClick={(event) => {
-												event.preventDefault();
-												event.stopPropagation();
-												handleTogglePin(channel);
-											}}
-										>
-											<PinIcon filled={channel.pinned} size={12} />
-										</OfflinePin>
-									)}
-								</OfflineRow>
-							);
-						})}
+						{shownOffline.map((channel) => (
+							<FollowsHomeOfflineComponent
+								key={getFollowEntryKey(channel)}
+								channel={channel}
+								now={now}
+								onNavigate={handleNavigate}
+								onTogglePin={pinsEnabled ? handleTogglePin : undefined}
+								onContextMenu={openMenu}
+							/>
+						))}
 					</OfflineGrid>
 					{offline.length > OFFLINE_COLLAPSED_COUNT && (
 						<OfflineActions>
@@ -651,98 +603,8 @@ const OfflineGrid = styled.div`
 	width: 100%;
 `;
 
-const OfflineRow = styled.a`
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	padding: 6px 8px;
-	border-radius: 6px;
-	color: inherit;
-	text-decoration: none;
-
-	&:hover {
-		background: #161616;
-	}
-
-	&:hover button {
-		opacity: 1;
-	}
-`;
-
-const OfflineAvatar = styled.span`
-	position: relative;
-	flex-shrink: 0;
-	width: 32px;
-	height: 32px;
-	border-radius: 50%;
-	background: #232323;
-
-	img {
-		width: 100%;
-		height: 100%;
-		border-radius: 50%;
-		filter: grayscale(1);
-		opacity: 0.7;
-	}
-`;
-
-const OfflineText = styled.span`
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-
-	svg {
-		flex-shrink: 0;
-	}
-
-	strong {
-		overflow: hidden;
-		color: #ccc;
-		font-size: 13px;
-		font-weight: 600;
-		text-align: ${interfaceTextAlign};
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	small {
-		color: #565656;
-		font-size: 12px;
-		white-space: nowrap;
-	}
-`;
-
-const OfflinePin = styled.button<{ $pinned: boolean }>`
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	flex-shrink: 0;
-	width: 24px;
-	height: 24px;
-	margin-inline-start: auto;
-	padding: 0;
-	border: none;
-	border-radius: 6px;
-	cursor: pointer;
-	background: ${(props) => (props.$pinned ? accentAlpha(0.2) : "transparent")};
-	color: ${(props) => (props.$pinned ? ACCENT.textOnDark : "#8a8a8a")};
-	opacity: ${(props) => (props.$pinned ? 1 : 0)};
-
-	&:hover {
-		color: white;
-		background: #232323;
-	}
-`;
-
 const OfflineActions = styled.div`
 	display: flex;
 	align-self: center;
 	gap: 8px;
-`;
-
-const OfflineName = styled.span`
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	min-width: 0;
 `;

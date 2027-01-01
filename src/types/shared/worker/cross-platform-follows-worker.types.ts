@@ -46,6 +46,7 @@ export type CrossPlatformChannel = {
 	lastLiveAt: number | null;
 	checked: boolean;
 	pinned: boolean;
+	pinnedOnly?: boolean;
 	watchtime: number;
 	watchedAt: number | null;
 };

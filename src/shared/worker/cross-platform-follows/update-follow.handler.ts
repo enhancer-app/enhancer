@@ -33,7 +33,8 @@ export class UpdateFollowHandler extends MessageHandler {
 				displayName: typeof displayName === "string" && displayName ? displayName : login,
 				avatarUrl: typeof avatarUrl === "string" ? avatarUrl : null,
 			});
-		} else {
+		} else if (payload.platform === "kick") {
+			// A Twitch channel may still be pinned, and the snapshot hides it when it is not.
 			await this.database.deleteStatus(payload.platform, login);
 		}
 		await this.database.putFollows({ ...record, channels });

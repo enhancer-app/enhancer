@@ -33,23 +33,28 @@ function setup(channels: unknown[] = []) {
 			},
 		],
 	]);
+	const deletedStatuses: string[] = [];
 	const database = {
 		getFollows: async (platform: string) => follows.get(platform) ?? null,
 		putFollows: async (record: any) => void follows.set(record.platform, structuredClone(record)),
 		getStatuses: async () => [],
 		getPins: async () => [],
-		deleteStatus: async () => {},
+		deleteStatus: async (platform: string, login: string) => void deletedStatuses.push(`${platform}:${login}`),
 	};
-	const settingsDatabase = { getGlobalSettings: async () => ({ crossPlatformFollowsSyncEnabled: true }) };
+	const settingsDatabase = {
+		getGlobalSettings: async () => ({ crossPlatformFollowsSyncEnabled: true, pinnedStreamersEnabled: true }),
+	};
 	const refresher = new CrossPlatformFollowsRefresher(
 		logger,
 		database as never,
 		{ getPlatformWatchtime: async () => [] } as never,
 		{ hasCredential: async () => false } as never,
+		settingsDatabase as never,
 	);
 	(refresher as any).startRefresh = () => {};
 	return {
 		follows,
+		deletedStatuses,
 		updateFollow: new UpdateFollowHandler(logger, database as never, settingsDatabase as never, refresher),
 		getFollowsStatus: new GetFollowsStatusHandler(logger, settingsDatabase as never, refresher),
 	};
@@ -84,4 +89,21 @@ test("the follows snapshot still loads when bad names were saved before", async 
 	const snapshot = await getFollowsStatus.handle({ platform: "twitch" } as never);
 
 	expect(snapshot.channels.map((channel) => channel.displayName)).toEqual(["Real", "zz_a", "zz_b"]);
+});
+
+test("an unfollow keeps the Twitch status for a pin, but deletes the Kick status", async () => {
+	const { follows, deletedStatuses, updateFollow } = setup([{ login: "pin", displayName: "Pin", avatarUrl: null }]);
+	follows.set("kick", { ...structuredClone(follows.get("twitch")), platform: "kick" });
+
+	for (const platform of ["twitch", "kick"] as const) {
+		await updateFollow.handle({
+			platform,
+			channel: { login: "pin", displayName: "Pin", avatarUrl: null },
+			followed: false,
+		});
+	}
+
+	expect(follows.get("twitch").channels).toEqual([]);
+	expect(follows.get("kick").channels).toEqual([]);
+	expect(deletedStatuses).toEqual(["kick:pin"]);
 });

@@ -1,8 +1,15 @@
 import { ChannelPinsHelper } from "$shared/module/helpers/channel-pins.helper.ts";
 import { TooltipComponent } from "$shared/components/tooltip/tooltip.component.tsx";
 import { t, textDirection } from "$shared/i18n/i18n.ts";
-import { UsersByIdsQuery } from "$twitch/apis/twitch-queries.ts";
-import type { UsersByIdsResponse } from "$types/platforms/twitch/twitch.api.types.ts";
+import { isMergedFollowsShownOn } from "$shared/utils/follows-display.utils.ts";
+import { loadInChunks } from "$shared/utils/chunk.utils.ts";
+import { LOGINS_PER_REQUEST, SidebarChannelsQuery, UsersByIdsQuery } from "$twitch/apis/twitch-queries.ts";
+import { MissingPins } from "$twitch/modules/pin-streamer/missing-pins.ts";
+import type {
+	SidebarChannelsResponse,
+	SidebarChannelUser,
+	UsersByIdsResponse,
+} from "$types/platforms/twitch/twitch.api.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
 import { type Signal, signal } from "@preact/signals";
 import gql from "graphql-tag";
@@ -30,7 +37,10 @@ export default class PinStreamerModule extends TwitchModule {
 			{
 				type: "selector",
 				selectors: ["#side-nav .side-nav-section .tw-transition-group"],
-				callback: ([mainList]) => this.createPins([...mainList.children]),
+				callback: ([mainList]) => {
+					this.createPins([...mainList.children]);
+					void this.refreshMissingPins();
+				},
 				key: "pin-streamer",
 			},
 			{
@@ -71,6 +81,7 @@ export default class PinStreamerModule extends TwitchModule {
 	private pins!: ChannelPinsHelper;
 	private pinnedStreamersEnabled = false;
 	private pinButtonsByLogin = new Map<string, PinStreamerButtonState[]>();
+	private readonly missingPins = new MissingPins(this.loadChannels.bind(this));
 
 	private hideSortDescription(elements: Element[]): void {
 		const firstElement = elements[0] as HTMLElement | undefined;
@@ -142,9 +153,10 @@ export default class PinStreamerModule extends TwitchModule {
 	}
 
 	private updateFollowList() {
-		if (!this.pinnedStreamersEnabled) return;
 		const props = this.twitchUtils().getPersonalSections()?.props;
 		if (!props) return;
+		this.missingPins.apply(props.section, this.pinnedStreamersEnabled ? this.pins.pins.value : new Set());
+		if (!this.pinnedStreamersEnabled) return;
 
 		const partitionByPinned = <T extends { user: { login: string } }>(items: T[]): [T[], T[]] => {
 			const pinned: T[] = [];
@@ -164,6 +176,28 @@ export default class PinStreamerModule extends TwitchModule {
 
 		const [pinnedOffline, otherOffline] = partitionByPinned(props.section.offlineChannels);
 		props.section.offlineChannels = [...pinnedOffline, ...otherOffline];
+	}
+
+	private async refreshMissingPins() {
+		if (!this.missingPins.isRefreshDue() || document.visibilityState !== "visible") return;
+		if (isMergedFollowsShownOn(this.globalSettings(), "twitch")) return;
+		const section = this.twitchUtils().getPersonalSections()?.props.section;
+		if (!section) return;
+		try {
+			const changed = await this.missingPins.refresh(section, this.pins.pins.value);
+			if (changed) this.forceUpdatePersonalSection();
+		} catch (error) {
+			this.logger.warn("Failed to load pinned channels:", error);
+		}
+	}
+
+	private async loadChannels(logins: string[]): Promise<SidebarChannelUser[]> {
+		const users = await loadInChunks(logins, LOGINS_PER_REQUEST, async (chunk) => {
+			const response = await this.twitchApi().gql<SidebarChannelsResponse>(SidebarChannelsQuery, { logins: chunk });
+			if (!response.data?.users) throw new Error("Invalid response");
+			return response.data.users;
+		});
+		return users.filter((user) => user !== null);
 	}
 
 	private async resetListOrderAndUpdate(delayMs = 5) {
@@ -199,6 +233,8 @@ export default class PinStreamerModule extends TwitchModule {
 			}
 		}
 		if (!this.pinnedStreamersEnabled) return;
+		this.missingPins.invalidate();
+		void this.refreshMissingPins();
 		this.forceUpdatePersonalSection();
 		await this.resetListOrderAndUpdate();
 	}

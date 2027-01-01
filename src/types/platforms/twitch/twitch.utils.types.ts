@@ -88,10 +88,7 @@ export type MediaPlayerInstanceWrapper = {
 export type FollowedSectionComponenet = {
 	props: {
 		collapsed: boolean;
-		section: {
-			streams: FollowedSectionStreamData[];
-			offlineChannels: FollowedSectionStreamData[];
-		};
+		section: FollowedSectionData;
 		sort: {
 			setSortType: (type: string) => void;
 			type: string;
@@ -100,13 +97,27 @@ export type FollowedSectionComponenet = {
 	forceUpdate: () => void;
 };
 
+export type FollowedSectionData = {
+	streams: FollowedSectionStreamData[];
+	offlineChannels: FollowedSectionOfflineChannelData[];
+};
+
 export type FollowedSectionStreamData = {
 	modelTrackingID: string;
 	promotionsCampaignID: string;
+	socialCue: string;
 	user: FollowedSectionUser;
 	content: FollowedSectionStream;
-	sectionType: string;
 	channelLabel: string;
+	sectionId: string;
+	costreamDetails: unknown;
+	recommendationBadge: unknown;
+};
+
+export type FollowedSectionOfflineChannelData = {
+	modelTrackingID: string;
+	user: FollowedSectionUser;
+	sectionId: string;
 };
 
 export type FollowedSectionStream = {
@@ -120,9 +131,10 @@ export type FollowedSectionStream = {
 		slug: string;
 		displayName: string;
 		name: string;
-	};
+	} | null;
 	type: string;
 	hasHypeTrain: boolean;
+	costreamDetails: unknown;
 };
 
 export type FollowedSectionUser = {

@@ -24,7 +24,7 @@ import styled, { css, keyframes } from "styled-components";
 
 const HOVER_DELAY_MS = 300;
 
-async function resolvePreviewUrl(platform: PlatformType, login: string): Promise<string | null> {
+async function requestPreviewUrl(platform: PlatformType, login: string): Promise<string | null> {
 	const response = await chrome.runtime.sendMessage({ action: "getStreamPlaybackUrl", payload: { platform, login } });
 	return typeof response?.url === "string" ? response.url : null;
 }
@@ -61,6 +61,9 @@ export function FollowsHomeTileComponent({
 	onNavigate,
 	onTogglePin,
 	onContextMenu,
+	resolvePreviewUrl = requestPreviewUrl,
+	hidePlatform = false,
+	formatViewerCount = formatViewers,
 }: FollowsHomeTileProps) {
 	const [hovered, setHovered] = useState(false);
 	const [pointerInside, setPointerInside] = useState(false);
@@ -103,7 +106,7 @@ export function FollowsHomeTileComponent({
 			$stale={!!channel.stale}
 			title={channel.stale ? t("follows.tile.statusOutdated") : undefined}
 			onContextMenu={(event: MouseEvent) => {
-				if (event.shiftKey) return;
+				if (event.shiftKey || !onContextMenu) return;
 				event.preventDefault();
 				onContextMenu(event, channel);
 			}}
@@ -162,7 +165,7 @@ export function FollowsHomeTileComponent({
 					</PinButton>
 				)}
 				<Stat $side="start">
-					{t("follows.status.viewers", { count: channel.viewers, viewers: formatViewers(channel.viewers) })}
+					{t("follows.status.viewers", { count: channel.viewers, viewers: formatViewerCount(channel.viewers) })}
 				</Stat>
 				{channel.startedAt && <Stat $side="end">{formatUptime(channel.startedAt, now)}</Stat>}
 			</Media>
@@ -171,15 +174,17 @@ export function FollowsHomeTileComponent({
 					<Avatar href={url} target="_top" onClick={(event) => onNavigate(url, event)} tabIndex={-1}>
 						{channel.avatarUrl ? <img src={channel.avatarUrl} alt="" /> : <span>{channel.displayName[0]}</span>}
 					</Avatar>
-					<AvatarPlatformDot
-						$platform={channel.platform}
-						$linked={!!channel.linked}
-						$size={14}
-						$border="var(--page-background)"
-						title={channel.linked ? t("follows.link.linkedBadge") : PLATFORM_NAMES[channel.platform]}
-					>
-						{channel.linked && <LinkedPlatformIcon />}
-					</AvatarPlatformDot>
+					{!hidePlatform && (
+						<AvatarPlatformDot
+							$platform={channel.platform}
+							$linked={!!channel.linked}
+							$size={14}
+							$border="var(--page-background)"
+							title={channel.linked ? t("follows.link.linkedBadge") : PLATFORM_NAMES[channel.platform]}
+						>
+							{channel.linked && <LinkedPlatformIcon />}
+						</AvatarPlatformDot>
+					)}
 				</AvatarWrap>
 				<Text>
 					<Title>
@@ -207,7 +212,7 @@ const Tile = styled.article<{ $accent: string; $stale: boolean }>`
 	--accent: ${(props) => props.$accent};
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: var(--tile-gap, 10px);
 	min-width: 0;
 	opacity: ${(props) => (props.$stale ? 0.55 : 1)};
 	transition: opacity 0.2s ease;
@@ -231,7 +236,7 @@ const Media = styled.a`
 	display: block;
 	aspect-ratio: 16 / 9;
 	overflow: hidden;
-	border-radius: 6px;
+	border-radius: var(--tile-radius, 6px);
 	background: #161616;
 	outline: none;
 	transition:
@@ -279,6 +284,7 @@ const ThumbnailFallback = styled.div`
 const Shade = styled.div<{ $visible: boolean }>`
 	position: absolute;
 	inset: 0;
+	display: var(--tile-shade, block);
 	pointer-events: none;
 	background: linear-gradient(to top, rgba(0, 0, 0, 0.55), transparent 35%);
 	opacity: ${(props) => (props.$visible ? 0.4 : 1)};
@@ -299,32 +305,32 @@ const Loader = styled.div`
 
 const LiveBadge = styled.span`
 	position: absolute;
-	top: 8px;
+	top: var(--tile-live-top, 8px);
 	inset-inline-start: 8px;
-	padding: 1px 6px;
+	padding: var(--tile-live-padding, 1px 6px);
 	border-radius: 4px;
 	background: #eb0400;
 	color: white;
 	font-size: 12px;
-	font-weight: 700;
-	letter-spacing: 0.02em;
+	font-weight: var(--tile-live-weight, 700);
+	letter-spacing: var(--tile-live-spacing, 0.02em);
 `;
 
 const Stat = styled.span<{ $side: "start" | "end" }>`
 	position: absolute;
 	bottom: 8px;
 	inset-inline-${(props) => props.$side}: 8px;
-	padding: 1px 6px;
-	border-radius: 4px;
-	background: rgba(0, 0, 0, 0.65);
+	padding: var(--tile-stat-padding, 1px 6px);
+	border-radius: var(--tile-stat-radius, 4px);
+	background: var(--tile-stat-background, rgba(0, 0, 0, 0.65));
 	color: white;
-	font-size: 12px;
-	font-variant-numeric: tabular-nums;
+	font-size: var(--tile-stat-size, 12px);
+	font-variant-numeric: var(--tile-stat-numbers, tabular-nums);
 `;
 
 const Info = styled.div`
 	display: flex;
-	gap: 10px;
+	gap: var(--tile-gap, 10px);
 	min-width: 0;
 `;
 
@@ -357,16 +363,16 @@ const Avatar = styled.a`
 const Text = styled.div`
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
+	gap: var(--tile-text-gap, 2px);
 	min-width: 0;
 `;
 
 const Title = styled.p`
 	margin: 0;
-	color: white;
+	color: var(--tile-title, white);
 	font-size: 14px;
 	font-weight: 600;
-	line-height: 1.3;
+	line-height: var(--tile-title-height, 1.3);
 `;
 
 const Name = styled.a`
@@ -374,8 +380,8 @@ const Name = styled.a`
 	align-items: center;
 	gap: 6px;
 	min-width: 0;
-	color: #ccc;
-	font-size: 13px;
+	color: var(--tile-name, #ccc);
+	font-size: var(--tile-text-size, 13px);
 	text-decoration: none;
 
 	> span:first-child {
@@ -391,8 +397,8 @@ const Name = styled.a`
 
 const Category = styled.div`
 	min-width: 0;
-	color: #8a8a8a;
-	font-size: 13px;
+	color: var(--tile-muted, #8a8a8a);
+	font-size: var(--tile-text-size, 13px);
 `;
 
 const PinButton = styled.button<{ $pinned: boolean }>`
