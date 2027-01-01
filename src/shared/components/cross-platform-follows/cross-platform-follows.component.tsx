@@ -310,6 +310,17 @@ export function CrossPlatformFollowsComponent({
 			style={searchOpen && !compact ? { minHeight: `${searchMinHeight}px` } : undefined}
 		>
 			<Header $host={hostPlatform} $compact={compact}>
+				{compact && hostPlatform === "twitch" && visible.length > 0 && (
+					<svg width="20" height="20" viewBox="0 0 24 24" role="img">
+						<title>{title ?? t("follows.list.title")}</title>
+						<path
+							d="M12 19.6 4.2 12A4 4 0 0 1 3 9.2V9a4 4 0 0 1 4-4h.4a4 4 0 0 1 2.8 1.1L12 7.8l1.8-1.7A4 4 0 0 1 16.6 5h.4a4 4 0 0 1 4 4v.2a4 4 0 0 1-1.2 2.8Z"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+						/>
+					</svg>
+				)}
 				{compact && hostPlatform === "kick" && (
 					<svg width="16" height="16" viewBox="0 0 20 20" aria-label={title ?? t("follows.list.title")}>
 						<path
@@ -523,7 +534,6 @@ function ChannelRow({
 				$ring={channel.platform === "twitch" && !channel.linked ? PLATFORM_COLORS.twitch : "#53fc18"}
 			>
 				{channel.avatarUrl ? <img src={channel.avatarUrl} alt="" loading="lazy" /> : <AvatarFallback />}
-				{compact && channel.live && host !== "kick" && <CompactLiveDot $host={host} $stale={!!channel.stale} />}
 				<PlatformDot
 					$host={host}
 					$platform={channel.platform}
@@ -589,7 +599,7 @@ const Container = styled.div<HostProps & { $compact: boolean }>`
 					padding: ${$compact ? "12px 4px" : "12px 0"};
 				`
 			: css`
-					padding: ${$compact ? "8px 0" : "8px 0 4px"};
+					padding: ${$compact ? "0" : "8px 0 4px"};
 				`}
 `;
 
@@ -598,6 +608,10 @@ const Header = styled.div<HostProps & { $compact: boolean }>`
 	align-items: center;
 	gap: 6px;
 	justify-content: ${({ $compact }) => ($compact ? "center" : "flex-start")};
+
+	&:empty {
+		display: none;
+	}
 
 	${({ $host, $compact }) =>
 		$host === "kick"
@@ -609,11 +623,11 @@ const Header = styled.div<HostProps & { $compact: boolean }>`
 					color: #fff;
 				`
 			: css`
-					padding-block: 5px;
+					padding-block: ${$compact ? "8px" : "5px"};
 					padding-inline: ${$compact ? "8px" : "8px 0"};
 					font-size: 14px;
 					font-weight: 600;
-					color: var(--color-text-base);
+					color: ${$compact ? "var(--color-text-alt-2)" : "var(--color-text-base)"};
 				`}
 `;
 
@@ -779,10 +793,11 @@ const Row = styled.a<HostProps & { $compact: boolean; $live: boolean; $wentLive:
 					}
 				`
 			: css`
-					height: 45px;
-					padding: 5px ${$compact ? "4px" : "8px"};
+					height: ${$compact ? "38px" : "45px"};
+					padding-block: ${$compact ? "4px" : "5px"};
+					/* Twitch centers each avatar together with a tooltip arrow whose end margin is -0.5rem. */
+					padding-inline: ${$compact ? "0.5rem 0" : "8px"};
 					border-radius: 4px;
-					justify-content: flex-start;
 					&:hover {
 						background: var(--color-background-interactable-hover);
 					}
@@ -892,13 +907,6 @@ const UpdatingSpinner = styled.span<HostProps>`
 	border-top-color: ${({ $host }) => ($host === "kick" ? "#53fc18" : "#9147ff")};
 	border-radius: 50%;
 	animation: ${updatingSpin} 0.8s linear infinite;
-`;
-
-const CompactLiveDot = styled(LiveDot)`
-	position: absolute;
-	inset-inline-end: -1px;
-	top: -1px;
-	border: 2px solid ${({ $host }) => ($host === "kick" ? "#0b0e0f" : "var(--color-background-alt)")};
 `;
 
 const ToggleRow = styled.div`
