@@ -12,8 +12,8 @@ export class SharedDatabase extends Database {
 	protected readonly dbVersion = 2;
 	private readonly followsStore = "follows";
 	private readonly statusesStore = "statuses";
-	private readonly pinsStore = "pins";
-	private readonly linksStore = "links";
+	readonly pinsStore = "pins";
+	readonly linksStore = "links";
 
 	constructor() {
 		super("shared-db");
@@ -88,6 +88,7 @@ export class SharedDatabase extends Database {
 				else store.delete(id);
 			}
 		});
+		this.notifyChange();
 	}
 
 	async getLinks(): Promise<ChannelLinkRecord[]> {
@@ -100,10 +101,12 @@ export class SharedDatabase extends Database {
 			for (const id of removedIds) store.delete(id);
 			store.put(record);
 		});
+		this.notifyChange();
 	}
 
 	async deleteLink(id: string): Promise<void> {
 		await this.request(this.linksStore, "readwrite", (store) => store.delete(id));
+		this.notifyChange();
 	}
 
 	async clear(platform: PlatformType): Promise<boolean> {
