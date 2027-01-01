@@ -6,6 +6,7 @@ import type { ComponentChildren } from "preact";
 export type TwitchEvents = {
 	"twitch:chatInitialized": (channelId: string) => void | Promise<void>;
 	"twitch:chatMessage": (message: TwitchChatMessageEvent) => void | Promise<void>;
+	"twitch:vodMessage": (message: TwitchVodMessageEvent) => void;
 	"twitch:chatPopupMessage": (message: ChatMessagePopupEvent) => void | Promise<void>;
 	"twitch:messageMenu": (message: MessageMenuEvent) => void | Promise<void>;
 } & TwitchSettingsEvents &
@@ -42,6 +43,14 @@ export type TwitchChatMessageEvent = {
 	element: Element;
 	type: ChatType;
 	isReplay: boolean;
+};
+
+export type TwitchVodMessageEvent = {
+	element: Element;
+	type: "VOD";
+	message: {
+		user: Pick<TwitchChatMessageUser, "userID" | "userLogin" | "userDisplayName"> & { color?: string };
+	};
 };
 
 export type ChatMessagePopupEvent = {

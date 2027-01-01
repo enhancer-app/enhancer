@@ -1,5 +1,7 @@
+import { cosmeticsChanged, cosmeticsEnabled } from "$shared/module/helpers/vod-cosmetics.ts";
 import QueueFactory from "$shared/queue/queue-factory.ts";
 import type { ChatType, TwitchChatMessage } from "$types/platforms/twitch/twitch.events.types.ts";
+import type { TwitchSettings } from "$types/platforms/twitch/twitch.settings.types.ts";
 import type { ChatControllerComponent } from "$types/platforms/twitch/twitch.utils.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
 import type { QueueValue } from "$types/shared/queue.types.ts";
@@ -9,11 +11,15 @@ export default class ChatModule extends TwitchModule {
 	static readonly TWITCHTV_CHAT_SELECTOR = ".chat-scrollable-area__message-container";
 	static readonly SEVENTV_CHAT_SELECTOR = "main.seventv-chat-list";
 	static readonly SEVENTV_NATIVE_CHAT_SELECTOR = "seventv-container.seventv-chat-list";
+	static readonly VOD_CHAT_SELECTOR = ".video-chat__message-list-wrapper ul";
+	private static readonly VOD_MESSAGE_SELECTOR = ".vod-message";
 	static readonly TWITCHTV_MESSAGE_SELECTOR = ".chat-line__message";
 	static readonly SEVENTV_MESSAGE_SELECTOR = ".seventv-message[msg-id]";
 	static readonly VALID_MESSAGE_TYPES_IDS = [0];
 
 	private observer: MutationObserver | undefined;
+	private vodChannelId?: string;
+	private lastSettings?: TwitchSettings;
 	private messageHandlerApi: ChatControllerComponent["props"]["messageHandlerAPI"] | undefined;
 	private messageHandler: ChatControllerComponent["props"]["messageHandlerAPI"]["handleMessage"] | undefined;
 	private messageHandlerGetter: PropertyDescriptor["get"];
@@ -35,6 +41,32 @@ export default class ChatModule extends TwitchModule {
 				once: true,
 			},
 			{
+				type: "selector",
+				key: "vod-chat",
+				selectors: [ChatModule.VOD_CHAT_SELECTOR],
+				validateUrl: () => !!this.vodId(),
+				callback: this.startVod.bind(this),
+				once: true,
+			},
+			{
+				type: "event",
+				key: "vod-chat-settings",
+				event: "extension:settings-refresh",
+				callback: () => {
+					if (!this.vodId() || !cosmeticsChanged(this.lastSettings, this.settings())) return;
+					this.startVod([...document.querySelectorAll(ChatModule.VOD_CHAT_SELECTOR)]);
+				},
+			},
+			{
+				type: "event",
+				key: "vod-chat-refresh",
+				event: "extension:enhancer-api-refresh",
+				callback: () => {
+					if (!this.vodId() || !cosmeticsEnabled(this.settings())) return;
+					document.querySelectorAll(ChatModule.VOD_CHAT_SELECTOR).forEach((list) => this.handleVodNode(list));
+				},
+			},
+			{
 				type: "event",
 				key: "chat",
 				event: "twitch:chatInitialized",
@@ -51,11 +83,13 @@ export default class ChatModule extends TwitchModule {
 				this.logger.info(`Joined channel ${channelId}`);
 			}
 		} catch (error) {
+			if (this.vodChannelId === channelId) this.vodChannelId = undefined;
 			this.logger.error("Failed to join channel", error);
 		}
 	}
 
 	private run(elements: Element[]) {
+		this.vodChannelId = undefined;
 		if (elements.length > 1) this.logger.warn("Found multiple chat elements");
 		this.subscribeToSevenTvMessages();
 		this.createObserver([
@@ -86,23 +120,54 @@ export default class ChatModule extends TwitchModule {
 			.catch(() => this.logger.warn("Failed to detect channelID for chat initialization after 20 attempts."));
 	}
 
-	private createObserver(elements: Element[]) {
+	private vodId() {
+		return location.pathname.match(/^\/videos\/(\d+)/)?.[1];
+	}
+
+	private startVod(lists: Element[]) {
+		if (!lists.length) return;
+		const wasEnabled = this.lastSettings && cosmeticsEnabled(this.lastSettings);
+		this.lastSettings = this.settings();
+		if (cosmeticsEnabled(this.settings())) {
+			this.createObserver(lists, (node) => this.handleVodNode(node), { childList: true });
+		} else {
+			this.observer?.disconnect();
+			if (wasEnabled) lists.forEach((list) => this.handleVodNode(list));
+		}
+	}
+
+	private handleVodNode(node: Node) {
+		if (!(node instanceof Element) || !node.isConnected) return;
+		const videoId = this.vodId();
+		if (!videoId) return;
+		const selector = ChatModule.VOD_MESSAGE_SELECTOR;
+		const rows = node.matches(selector) ? [node] : node.querySelectorAll(selector);
+		for (const element of rows) {
+			const message = this.twitchUtils().getVodMessage(element, videoId);
+			if (!message) continue;
+			if (this.vodChannelId !== message.channelId && cosmeticsEnabled(this.settings())) {
+				this.vodChannelId = message.channelId;
+				void this.initializeChannel(message.channelId);
+			}
+			// Live chat events also trigger mention sounds and watchtime tracking.
+			this.emitter.emit("twitch:vodMessage", { element, message, type: "VOD" });
+		}
+	}
+
+	private createObserver(
+		elements: Element[],
+		handleNode = this.handleAddedNode.bind(this),
+		options: MutationObserverInit = { attributeFilter: ["msg-id"], childList: true, subtree: true },
+	) {
 		this.observer?.disconnect();
 		this.observer = new MutationObserver((list) => {
 			for (const mutation of list) {
-				if (mutation.type === "attributes") this.handleAddedNode(mutation.target);
-				for (const node of mutation.addedNodes) this.handleAddedNode(node);
+				if (mutation.type === "attributes") handleNode(mutation.target);
+				for (const node of mutation.addedNodes) handleNode(node);
 			}
 		});
-		elements.forEach((element) =>
-			this.observer?.observe(element, {
-				attributes: true,
-				attributeFilter: ["msg-id"],
-				childList: true,
-				subtree: true,
-			}),
-		);
-		elements.forEach((element) => this.handleAddedNode(element, true));
+		elements.forEach((element) => this.observer?.observe(element, options));
+		elements.forEach((element) => handleNode(element, true));
 	}
 
 	private handleAddedNode(node: Node, isReplay = false) {

@@ -1,5 +1,7 @@
 import KickModule from "$kick/kick.module.ts";
+import { cosmeticsChanged, cosmeticsEnabled } from "$shared/module/helpers/vod-cosmetics.ts";
 import type { KickChatMessageEvent } from "$types/platforms/kick/kick.events.types.ts";
+import type { KickSettings } from "$types/platforms/kick/kick.settings.types.ts";
 import type { KickModuleConfig } from "$types/shared/module/module.types.ts";
 
 export default class ChatModule extends KickModule {
@@ -11,47 +13,97 @@ export default class ChatModule extends KickModule {
 				selectors: ["#channel-chatroom"],
 				callback: this.run.bind(this),
 				key: "chat",
-				once: true,
+			},
+			{
+				type: "event",
+				event: "extension:enhancer-api-refresh",
+				key: "vod-chat-refresh",
+				callback: () => {
+					if (this.vodSlug() && cosmeticsEnabled(this.settings())) this.refreshVod();
+				},
+			},
+			{
+				type: "event",
+				event: "extension:settings-refresh",
+				key: "vod-chat-settings",
+				callback: () => {
+					if (!this.vodSlug() || !this.room || !this.isActiveRoom(this.room)) return;
+					if (!cosmeticsChanged(this.lastSettings, this.settings())) return;
+					this.lastSettings = this.settings();
+					if (cosmeticsEnabled(this.settings())) void this.initializeChannel(this.room);
+					this.refreshVod();
+				},
 			},
 		],
 	};
 
-	private readonly observers = new Map<Element, MutationObserver>();
+	private room?: Element;
+	private observer?: MutationObserver;
+	private lastSettings?: KickSettings;
 	private readonly pendingMessages = new Set<Element>();
 	private animationFrame: number | undefined;
 
-	private async run(chatRooms: Element[]): Promise<void> {
-		for (const chatRoom of chatRooms) {
-			this.createObserver(chatRoom);
-			chatRoom.querySelectorAll("div[data-index]").forEach((message) => this.scheduleMessage(message));
-		}
-		await this.initializeChannel();
+	// Kick keeps the previous route mounted under a hidden wrapper for back navigation.
+	private isActiveRoom(room: Element) {
+		return room.isConnected && !room.closest('div[style*="display: none"]');
 	}
 
-	private async initializeChannel() {
-		let channelId: string | undefined;
-		await this.commonUtils().waitFor(
-			() => this.kickUtils().getChannelInfo(),
-			async (channelInfo) => {
-				channelId = channelInfo.channelId.toString();
-				return true;
-			},
-			{ maxRetries: 5, delay: 100 },
-		);
+	private run(rooms: Element[]) {
+		const room = rooms.find((element) => this.isActiveRoom(element));
+		if (!room || room === this.room) return;
+		this.room = room;
+		this.lastSettings = this.settings();
+		this.createObserver(room);
+		void this.initializeChannel(room);
+		room.querySelectorAll("div[data-index]").forEach((message) => this.scheduleMessage(message));
+		if (this.vodSlug() && room.querySelector("[enhancer-message-handled]")) this.refreshVod();
+	}
+
+	private vodSlug() {
+		return location.pathname.match(/^\/([^/]+)\/videos\/[^/]+/)?.[1].toLowerCase();
+	}
+
+	private refreshVod() {
+		if (!this.room || !this.isActiveRoom(this.room)) return;
+		for (const element of this.room.querySelectorAll("#chatroom-messages div[data-index]")) {
+			const data = this.getMessageData(element);
+			if (!data?.message.sender?.id) continue;
+			this.emitter.emit("kick:vodCosmeticsRefresh", {
+				...data,
+				isUsingNTV: this.kickUtils().isUsingNTV(element),
+				isRerender: true,
+			});
+		}
+	}
+
+	private async initializeChannel(room: Element) {
+		const slug = this.vodSlug();
+		if (slug && !cosmeticsEnabled(this.settings())) return;
+		let channelId = slug ? this.kickUtils().getVodChannelId(slug, room) : undefined;
+		if (!slug) {
+			await this.commonUtils().waitFor(
+				() => this.kickUtils().getChannelInfo(),
+				async (channelInfo) => {
+					channelId = channelInfo.channelId.toString();
+					return true;
+				},
+				{ maxRetries: 5, delay: 100 },
+			);
+		}
 		if (!channelId) {
 			try {
-				const chatRoom = this.kickUtils().getChannelChatRoomInfo();
-				if (!chatRoom) {
+				const channelSlug = slug ?? this.kickUtils().getChannelChatRoomInfo()?.slug;
+				if (!channelSlug) {
 					this.logger.error("Failed to find chat room component");
 					return;
 				}
-				const { data } = await this.kickApi().getChannel(chatRoom.slug);
+				const { data } = await this.kickApi().getChannel(channelSlug);
 				channelId = data.id.toString();
 			} catch (error) {
 				this.logger.error("Failed to get channel data", error);
 			}
 		}
-		if (!channelId) return;
+		if (!channelId || room !== this.room || !this.isActiveRoom(room) || slug !== this.vodSlug()) return;
 		try {
 			const joined = await this.enhancerApi().joinChannel(channelId);
 			if (joined) {
@@ -123,23 +175,19 @@ export default class ChatModule extends KickModule {
 	}
 
 	private createObserver(chatRoom: Element): void {
-		for (const [observedRoom, observer] of this.observers) {
-			if (observedRoom.isConnected && observedRoom !== chatRoom) continue;
-			observer.disconnect();
-			this.observers.delete(observedRoom);
-		}
-		const observer = new MutationObserver((mutations) => {
+		this.observer?.disconnect();
+		this.pendingMessages.clear();
+		this.observer = new MutationObserver((mutations) => {
 			for (const mutation of mutations) {
 				if (mutation.type === "attributes") this.scheduleMessagesFromNode(mutation.target);
 				for (const node of mutation.addedNodes) this.scheduleMessagesFromNode(node);
 			}
 		});
-		observer.observe(chatRoom, {
+		this.observer.observe(chatRoom, {
 			attributes: true,
 			attributeFilter: ["class"],
 			childList: true,
 			subtree: true,
 		});
-		this.observers.set(chatRoom, observer);
 	}
 }

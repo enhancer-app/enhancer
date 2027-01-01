@@ -27,6 +27,11 @@ import type {
 	VideoInfoComponent,
 } from "$types/platforms/twitch/twitch.utils.types";
 
+type VodMessageContext = {
+	author?: { id: string; name: string; displayName: string } | null;
+	comment: { channelId: string; videoId: string; message?: { userColor?: string } };
+};
+
 export default class TwitchUtils {
 	constructor(protected readonly reactUtils: ReactUtils) {}
 
@@ -222,6 +227,26 @@ export default class TwitchUtils {
 			(n) => n?.memoizedProps?.message,
 			10,
 		)?.memoizedProps.message;
+	}
+
+	getVodMessage(row: Element, videoId: string) {
+		const context = this.reactUtils.findReactParents<never, { messageContext: VodMessageContext }>(
+			this.reactUtils.getReactInstance(row),
+			(node) => !!node.memoizedProps?.messageContext,
+			5,
+		)?.memoizedProps.messageContext;
+		const author = context?.author;
+		const comment = context?.comment;
+		if (!author?.id || !author.name || !comment?.channelId || comment.videoId !== videoId) return;
+		return {
+			channelId: comment.channelId,
+			user: {
+				userID: author.id,
+				userLogin: author.name,
+				userDisplayName: author.displayName || author.name,
+				color: comment.message?.userColor,
+			},
+		};
 	}
 
 	getAutoCompleteHandler() {
