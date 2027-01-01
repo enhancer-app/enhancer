@@ -1,6 +1,6 @@
 import "./tw-grouping.css";
 
-import { t } from "$shared/i18n/i18n.ts";
+import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { useState } from "react";
 import { ChatText, ChatUser } from "./chat";
 import { localizedFixtures } from "./fixtures";
@@ -46,6 +46,22 @@ const CHAT: LocalizedFixtures<[string, string][]> = {
 		["Pathyk", "GG EZ"],
 		["StasiekLive", "dobranoc wszystkim!!!"],
 	],
+	ar: [
+		["NineZ", "آخر جولة؟"],
+		["maja", "جولة كمان"],
+		["maja", "هالمرة نفوز peepoHappy"],
+		["sodapopper", "monkaS"],
+		["Tarek", "يلاااا"],
+		["igor", "هلا بالشات peepoHappy"],
+		["igor", "توني دخلت"],
+		["igor", "وش فاتني؟"],
+		["NineZ", "الشات سابقني مرة ثانية"],
+		["kuba", "GG EZ"],
+		["kuba", "جولة أخيرة تكفون"],
+		["Nunja", "من أول محاولة؟ مستحيل"],
+		["Nunja", "والله إنه محترف"],
+		["sodapopper", "بث رهيب"],
+	],
 };
 
 function createLines() {
@@ -72,7 +88,7 @@ export function TwGroupingScene({ playing, fit }: SceneProps) {
 					<span>{t("welcome.scene.groupMessages")}</span>
 					<span className="twg-switch" />
 				</div>
-				<div className="twg-log">
+				<div className="twg-log" dir={textDirection()}>
 					{lines.map((line, index) => (
 						<div key={index} className={`twg-line${line.continued ? " is-continued" : ""}`}>
 							<ChatUser name={line.user} color={line.color} />

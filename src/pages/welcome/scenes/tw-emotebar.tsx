@@ -1,6 +1,6 @@
 import "./tw-emotebar.css";
 
-import { t } from "$shared/i18n/i18n.ts";
+import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { useState } from "react";
 import { ChatText, ChatUser, Emote, emotes } from "./chat";
 import { localizedFixtures } from "./fixtures";
@@ -44,6 +44,21 @@ const CHAT: LocalizedFixtures<[string, string][]> = {
 		["igor", "monkaS"],
 		["Pathyk", "XD KEKW"],
 		["mozewinka", "w końcu dobra gierka"],
+	],
+	ar: [
+		["kuba", "KEKW KEKW"],
+		["Ludvig", "لعب نظيف"],
+		["NineZ", "monkaS"],
+		["igor", "Pogchamp Pogchamp"],
+		["Jynxzzz", "كيف هو هادي كذا؟ EZ"],
+		["Tarek", "GG"],
+		["kuba", "peepoLove peepoLove"],
+		["sodapopper", "جولة كمان"],
+		["Gaulez", "OMEGALUL"],
+		["CaseOkay", "الشات سابقني KEKW"],
+		["igor", "peepoHappy"],
+		["Lyrik", "لحظة وش صار؟ monkaS"],
+		["xQz", "صوروا اللقطة"],
 	],
 };
 
@@ -109,7 +124,7 @@ export function TwEmoteBarScene({ playing, fit }: SceneProps) {
 	return (
 		<Stage width={WIDTH} height={HEIGHT} fit={fit} label={t("welcome.scene.emoteBarAlt")}>
 			<div className="twe">
-				<div className="twe-log">
+				<div className="twe-log" dir={textDirection()}>
 					{lines.map((index) => {
 						const line = messageAt(chat, index);
 						return (

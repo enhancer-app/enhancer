@@ -1,6 +1,6 @@
 import "./tw-attachments.css";
 
-import { t } from "$shared/i18n/i18n.ts";
+import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { useState } from "react";
 import { ChatHeader, ChatText, ChatUser } from "./chat";
 import { localizedFixtures } from "./fixtures";
@@ -68,6 +68,26 @@ const CHAT: LocalizedFixtures<ChatFixture> = {
 			{ name: "igor", text: "jak ma na imię?" },
 			{ name: "Adamproxx", text: "widz więcej peepoHappy" },
 			{ name: "Pathyk", text: "ale ma oczy!" },
+		],
+	},
+	ar: {
+		me: "maja",
+		typed: "حتى قطتي تتابع البث ",
+		chat: [
+			{ name: "Ludvig", text: "كيف فاز فيها؟" },
+			{ name: "Tarek", text: "يلاااا" },
+			{ name: "NineZ", text: "الشات سابقني مرة ثانية" },
+			{ name: "Klix", text: "أحد يصور اللقطة" },
+			{ name: "Jynxzzz", text: "GG" },
+			{ name: "CarlJacuzzi", text: "كيف هو هادي كذا؟" },
+			{ name: "Nunja", text: "من أول محاولة؟ مستحيل" },
+			{ name: "sodapopper", text: "جولة كمان" },
+		],
+		react: [
+			{ name: "kuba", text: "peepoLove peepoLove" },
+			{ name: "igor", text: "وش اسمها؟" },
+			{ name: "HasanAbby", text: "زاد عدد المشاهدين peepoHappy" },
+			{ name: "Lyrik", text: "يا حلو عيونها!" },
 		],
 	},
 };
@@ -142,7 +162,7 @@ export function TwAttachmentsScene({ playing, fit }: SceneProps) {
 				<ChatHeader />
 
 				<div className="twa-list">
-					<div className="twa-lines">
+					<div className="twa-lines" dir={textDirection()}>
 						{lines.map(({ key, event, current, index }) => {
 							const line = lineFor(fixture, current, index);
 							const name = <ChatUser name={line.name} color={colorOf(line.name)} />;
@@ -187,7 +207,7 @@ export function TwAttachmentsScene({ playing, fit }: SceneProps) {
 				</div>
 
 				<div className={`twa-input${focused ? " is-focused" : ""}`}>
-					<span className={`twa-input-text${draft ? "" : " is-empty"}`}>
+					<span className={`twa-input-text${draft ? "" : " is-empty"}`} dir={textDirection()}>
 						{focused && !draft && <i className="twa-caret" />}
 						{draft || t("welcome.scene.chatInput")}
 						{focused && draft && <i className="twa-caret" />}
