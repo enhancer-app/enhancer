@@ -550,7 +550,6 @@
 	"welcome.scene.chatInput": "Send a message",
 	"welcome.scene.chatSendButton": "Chat",
 	"welcome.scene.latencyAlt": "Live chat with Enhancer: the header shows the stream latency. While the delay is high, Enhancer speeds playback up slightly until the stream is close to live again.",
-	"welcome.scene.latencyTooltip": "Latency",
 	"welcome.scene.emoteBarAlt": "Live chat with the Enhancer emote bar above the chat input. Clicking an emote in the bar puts it in the input, the message is sent, and the bar reorders by how often and how recently each emote was used.",
 	"welcome.scene.groupingAlt": "Live chat with Enhancer's message grouping: when one person sends several messages in a row, their name is shown once, above the first one.",
 	"welcome.scene.groupMessages": "Group messages",

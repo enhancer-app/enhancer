@@ -61,26 +61,17 @@
 	display: flex;
 	flex: 1;
 	flex-direction: column;
-	justify-content: center;
-	padding: 8px 0;
+	justify-content: flex-end;
+	min-height: 0;
+	padding-bottom: 4px;
 	overflow: hidden;
+	mask-image: linear-gradient(transparent, black 8px);
 }
 
 .twg-line {
-	padding: 5px 20px;
+	flex: none;
+	padding: 4px 17px;
 	transition: padding 0.4s cubic-bezier(0.3, 0.8, 0.3, 1);
-}
-
-.twg-user {
-	display: inline-block;
-	max-width: 12em;
-	overflow: hidden;
-	font-weight: 700;
-	white-space: pre;
-	vertical-align: bottom;
-	transition:
-		max-width 0.45s cubic-bezier(0.3, 0.8, 0.3, 1),
-		opacity 0.3s;
 }
 
 .twg-colon {
@@ -88,27 +79,23 @@
 	white-space: pre;
 }
 
-.twg.is-grouped .twg-colon {
+.twg.is-grouped .twg-colon,
+.twg.is-grouped .is-continued .scene-user {
 	display: none;
 }
 
-.twg.is-grouped .twg-line:not(.is-continued) .twg-user {
-	display: block;
+.twg.is-grouped .twg-line:not(.is-continued) .scene-user {
+	display: flex;
 }
 
 .twg.is-grouped .twg-line.is-continued {
-	padding-top: 0;
-}
-
-.twg.is-grouped .twg-line.is-continued .twg-user {
-	max-width: 0;
-	opacity: 0;
+	padding-top: 2px;
 }
 
 .twg-input {
 	flex: none;
-	margin: 0 10px 12px;
-	padding: 9px 12px;
+	margin: 0 10px 8px;
+	padding: 8px 12px;
 	border-radius: 6px;
 	box-shadow: inset 0 0 0 1px #4d4d55;
 	color: #8a8a93;

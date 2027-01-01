@@ -2,7 +2,7 @@ import "./tw-emotebar.css";
 
 import { t } from "$shared/i18n/i18n.ts";
 import { useState } from "react";
-import { ChatBadge, ChatText, Emote, emotes } from "./chat";
+import { ChatText, ChatUser, Emote, emotes } from "./chat";
 import { localizedFixtures } from "./fixtures";
 import { Cursor, Stage, useLoop } from "./scene";
 
@@ -114,11 +114,7 @@ export function TwEmoteBarScene({ playing, fit }: SceneProps) {
 						const line = messageAt(chat, index);
 						return (
 							<div key={index} className="twe-line">
-								<ChatBadge name={line.name} />
-								<span className="twe-name" style={{ color: line.color }}>
-									{line.name}
-								</span>
-								: <ChatText text={line.text} />
+								<ChatUser name={line.name} color={line.color} />: <ChatText text={line.text} />
 							</div>
 						);
 					})}

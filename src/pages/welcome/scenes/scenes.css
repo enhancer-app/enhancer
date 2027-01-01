@@ -330,11 +330,21 @@
 	vertical-align: middle;
 }
 
+.scene-user {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-weight: 700;
+	vertical-align: bottom;
+	white-space: nowrap;
+}
+
 .scene-badge {
-	width: 18px;
-	height: 18px;
-	margin-inline-end: 4px;
-	vertical-align: -4px;
+	flex: none;
+	width: 17px;
+	height: 17px;
+	border-radius: 3px;
+	object-fit: contain;
 }
 
 .scene-chat-header {

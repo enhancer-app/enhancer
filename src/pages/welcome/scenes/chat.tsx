@@ -16,9 +16,22 @@ export function ChatText({ text }: { text: string }) {
 	});
 }
 
-export function ChatBadge({ name }: { name: string }) {
-	const badge = name === "kuba" ? "moderator" : name === "igor" ? "developer" : null;
-	return badge && <img className="scene-badge" src={`/assets/welcome/${badge}.webp`} alt="" />;
+const profiles = new Map([
+	["igor", { badges: ["broadcaster", "developer"], color: "#bc98ff" }],
+	["kuba", { badges: ["moderator", "supporter-badge"], color: "#64dcb4" }],
+	["maja", { badges: ["cat-badge"], color: "#ff91bf" }],
+]);
+
+export function ChatUser({ name, color }: { name: string; color: string | undefined }) {
+	const profile = profiles.get(name);
+	return (
+		<span className="scene-user" style={{ color: profile?.color ?? color }}>
+			{profile?.badges.map((badge) => (
+				<img key={badge} className="scene-badge" src={`/assets/welcome/${badge}.webp`} alt="" />
+			))}
+			{name}
+		</span>
+	);
 }
 
 export function ChatHeader({ children }: { children?: ReactNode }) {

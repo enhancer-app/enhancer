@@ -3,7 +3,7 @@ import "./tw-latency.css";
 import { t } from "$shared/i18n/i18n.ts";
 import { getLatencyReading, LatencyReadout } from "$shared/components/latency/latency-readout.component.tsx";
 import { useState } from "react";
-import { ChatBadge, ChatHeader, ChatText } from "./chat";
+import { ChatHeader, ChatText, ChatUser } from "./chat";
 import { localizedFixtures } from "./fixtures";
 import { Stage, useLoop, useTimeline } from "./scene";
 
@@ -115,15 +115,12 @@ export function TwLatencyScene({ playing, fit }: SceneProps) {
 			<div className="twl">
 				<img className="twl-stream" src="/assets/welcome/world-of-goo.webp" alt="" />
 				<ChatHeader>
-					<div className="twl-latency" title={t("welcome.scene.latencyTooltip")}>
-						<span>{t("welcome.scene.latencyTooltip")}</span>
-						<LatencyReadout
-							reading={getLatencyReading(latency, rate)}
-							latency={latency}
-							rate={rate}
-							target={MIN_THRESHOLD}
-						/>
-					</div>
+					<LatencyReadout
+						reading={getLatencyReading(latency, rate)}
+						latency={latency}
+						rate={rate}
+						target={MIN_THRESHOLD}
+					/>
 				</ChatHeader>
 				<div className="twl-log">
 					{lines.map((index) => {
@@ -131,11 +128,7 @@ export function TwLatencyScene({ playing, fit }: SceneProps) {
 						if (!message) return null;
 						return (
 							<div key={index} className="twl-line">
-								<ChatBadge name={message.user} />
-								<span className="twl-user" style={{ color: message.color }}>
-									{message.user}
-								</span>
-								: <ChatText text={message.text} />
+								<ChatUser name={message.user} color={message.color} />: <ChatText text={message.text} />
 							</div>
 						);
 					})}

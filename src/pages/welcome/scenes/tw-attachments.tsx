@@ -2,7 +2,7 @@ import "./tw-attachments.css";
 
 import { t } from "$shared/i18n/i18n.ts";
 import { useState } from "react";
-import { ChatBadge, ChatHeader, ChatText } from "./chat";
+import { ChatHeader, ChatText, ChatUser } from "./chat";
 import { localizedFixtures } from "./fixtures";
 import { Cursor, Stage, useLoop, useTyping } from "./scene";
 
@@ -145,15 +145,10 @@ export function TwAttachmentsScene({ playing, fit }: SceneProps) {
 					<div className="twa-lines">
 						{lines.map(({ key, event, current, index }) => {
 							const line = lineFor(fixture, current, index);
-							const name = (
-								<span className="twa-name" style={{ color: colorOf(line.name) }}>
-									{line.name}
-								</span>
-							);
+							const name = <ChatUser name={line.name} color={colorOf(line.name)} />;
 							if (event.kind !== "mine") {
 								return (
 									<div key={key} className="twa-line">
-										<ChatBadge name={line.name} />
 										{name}: <ChatText text={line.text} />
 									</div>
 								);

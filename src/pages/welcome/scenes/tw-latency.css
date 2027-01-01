@@ -20,17 +20,6 @@
 	object-fit: cover;
 }
 
-.twl-latency {
-	display: flex;
-	gap: 8px;
-	flex-grow: 1;
-	align-items: center;
-	justify-content: center;
-	height: 28px;
-	padding: 0 8px;
-	color: #f4f4f5;
-}
-
 .twl-log {
 	display: flex;
 	flex: 1;
@@ -45,10 +34,6 @@
 	flex: none;
 	padding: 5px 17px;
 	overflow-wrap: anywhere;
-}
-
-.twl-user {
-	font-weight: 700;
 }
 
 .twl-input {

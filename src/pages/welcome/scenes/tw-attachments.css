@@ -37,10 +37,6 @@
 	overflow-wrap: anywhere;
 }
 
-.twa-name {
-	font-weight: 700;
-}
-
 .twa-url {
 	color: #bf94ff;
 	word-break: break-all;

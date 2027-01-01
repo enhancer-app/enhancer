@@ -2,7 +2,7 @@ import "./tw-grouping.css";
 
 import { t } from "$shared/i18n/i18n.ts";
 import { useState } from "react";
-import { ChatBadge, ChatText } from "./chat";
+import { ChatText, ChatUser } from "./chat";
 import { localizedFixtures } from "./fixtures";
 import { Stage, useTimeline } from "./scene";
 
@@ -15,6 +15,10 @@ const COLORS = ["#9acd32", "#1e90ff", "#ff7f50", "#ff69b4", "#daa520", "#00d27a"
 
 const CHAT: LocalizedFixtures<[string, string][]> = {
 	en: [
+		["NineZ", "last round?"],
+		["maja", "one more"],
+		["maja", "we got this peepoHappy"],
+		["sodapopper", "monkaS"],
 		["Tarek", "LETS GO"],
 		["igor", "hi chat peepoHappy"],
 		["igor", "just got here"],
@@ -27,6 +31,10 @@ const CHAT: LocalizedFixtures<[string, string][]> = {
 		["sodapopper", "W stream"],
 	],
 	pl: [
+		["Veniakk", "ostatnia runda?"],
+		["maja", "jeszcze jedna"],
+		["maja", "teraz się uda peepoHappy"],
+		["StasiekLive", "monkaS"],
 		["GraczekTTV", "Siema Kamiś"],
 		["igor", "zrobisz jakąś fabułę?"],
 		["igor", "albo chociaż misje"],
@@ -67,10 +75,7 @@ export function TwGroupingScene({ playing, fit }: SceneProps) {
 				<div className="twg-log">
 					{lines.map((line, index) => (
 						<div key={index} className={`twg-line${line.continued ? " is-continued" : ""}`}>
-							<span className="twg-user" style={{ color: line.color }}>
-								<ChatBadge name={line.user} />
-								{line.user}
-							</span>
+							<ChatUser name={line.user} color={line.color} />
 							<span className="twg-colon">: </span>
 							<ChatText text={line.text} />
 						</div>
