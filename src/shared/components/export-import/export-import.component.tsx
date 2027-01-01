@@ -1,8 +1,15 @@
 import { PLATFORM_NAMES } from "$shared/components/cross-platform-follows/platform.shared.tsx";
 import { getLanguage, rich, t } from "$shared/i18n/i18n.ts";
 import { Logger } from "$shared/logger/logger.ts";
-import { fetchAllPages, importInBatches, isPlainObject } from "$shared/utils/backup.utils.ts";
+import {
+	fetchAllPages,
+	importInBatches,
+	isPlainObject,
+	keepLegacyPins,
+	readBackupPins,
+} from "$shared/utils/backup.utils.ts";
 import type WorkerService from "$shared/worker/worker.service.ts";
+import type { TwitchSettings } from "$types/platforms/twitch/twitch.settings.types.ts";
 import type { CommonEvents } from "$types/platforms/common.events.ts";
 import type { GlobalSettings } from "$types/shared/settings/global-settings.types.ts";
 import type { PlatformSettings } from "$types/shared/worker/settings-worker.types.ts";
@@ -133,6 +140,8 @@ export interface ExportImportData {
 	settings: Record<string, unknown>;
 	globalSettings?: Partial<GlobalSettings>;
 	watchtime: WatchtimeRecord[];
+	/** Logins. Older files do not have them. */
+	pins?: string[];
 }
 
 interface ExportImportComponentProps {
@@ -171,6 +180,8 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 			const settings = await workerService.send("getSettings", { platform });
 			const globalSettings = await workerService.send("getGlobalSettings", {});
 			if (!settings || !globalSettings) throw new Error("Settings unavailable: the background worker did not respond");
+			const pins = await workerService.send("getChannelPins", { platform });
+			if (!pins) throw new Error("Pins unavailable: the background worker did not respond");
 			const watchtime = await fetchAllWatchtime();
 
 			const backup: ExportImportData = {
@@ -182,6 +193,7 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 				settings,
 				globalSettings,
 				watchtime,
+				pins: pins.logins,
 			};
 
 			const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
@@ -234,7 +246,7 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 			}
 
 			// Validate structure
-			if (!data.settings && !data.globalSettings && !data.watchtime) {
+			if (!data.settings && !data.globalSettings && !data.watchtime && !data.pins) {
 				showStatus(t("panel.backup.noData"), "error");
 				return;
 			}
@@ -242,18 +254,30 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 			let importedSettings = 0;
 			let importedWatchtime = 0;
 			let failedWatchtime = 0;
+			let importedPins = 0;
+			let failedPins = 0;
 
 			if (data.settings !== undefined && !isPlainObject(data.settings)) {
 				showStatus(t("panel.backup.malformedSettings"), "error");
+				return;
+			}
+			if (data.pins !== undefined && !Array.isArray(data.pins)) {
+				showStatus(t("panel.backup.malformedPins"), "error");
 				return;
 			}
 
 			// Import settings
 			if (data.settings) {
 				try {
+					let settings = data.settings;
+					if (platform === "twitch") {
+						const current = await workerService.send("getSettings", { platform });
+						if (!current) throw new Error("The background worker did not respond");
+						settings = keepLegacyPins(settings, current as TwitchSettings);
+					}
 					const response = await workerService.send("updateSettings", {
 						platform,
-						settings: data.settings as PlatformSettings,
+						settings: settings as unknown as PlatformSettings,
 					});
 					if (!response) throw new Error("The background worker did not respond");
 					importedSettings = Object.keys(data.settings).length;
@@ -278,6 +302,20 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 					logger.error("Failed to import shared settings:", error);
 					showStatus(t("panel.backup.sharedSettingsImportFailed"), "error");
 					return;
+				}
+			}
+
+			// Pins are merged, so an import never removes a channel pinned since the export.
+			if (data.pins) {
+				const { logins, invalid } = readBackupPins(data.pins);
+				failedPins = invalid;
+				if (logins.length > 0) {
+					const response = await workerService.send("addChannelPins", { platform, logins }).catch((error) => {
+						logger.error("Failed to import pins:", error);
+						return null;
+					});
+					if (response) importedPins = logins.length;
+					else failedPins += logins.length;
 				}
 			}
 
@@ -313,6 +351,9 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 			if (importedWatchtime > 0) {
 				parts.push(t("panel.backup.importedWatchtime", { count: importedWatchtime }));
 			}
+			if (importedPins > 0) {
+				parts.push(t("panel.backup.importedPins", { count: importedPins }));
+			}
 
 			const messages = [];
 			if (parts.length > 0) {
@@ -322,9 +363,12 @@ export function ExportImportComponent({ platform, workerService, emitter }: Expo
 			if (failedWatchtime > 0) {
 				messages.push(t("panel.backup.failedWatchtime", { count: failedWatchtime }));
 			}
+			if (failedPins > 0) {
+				messages.push(t("panel.backup.failedPins", { count: failedPins }));
+			}
 
 			const message = messages.join(". ") || t("panel.backup.nothingImported");
-			const type = failedWatchtime > 0 ? "error" : "success";
+			const type = failedWatchtime > 0 || failedPins > 0 ? "error" : "success";
 			showStatus(message, type);
 		} catch (error) {
 			logger.error("Import error:", error);

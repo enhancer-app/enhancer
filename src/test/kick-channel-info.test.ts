@@ -117,7 +117,7 @@ async function setup() {
 	const second = channelContent("second", 2);
 	const contents = [first, second];
 	const location = { pathname: "/second" };
-	const times = new Map([
+	const times = new Map<string, number | "error" | "timeout">([
 		["first", 60],
 		["second", 240],
 	]);
@@ -125,7 +125,11 @@ async function setup() {
 	const worker = {
 		onBroadcast() {},
 		async send(action: string, payload: { channel: string; login: string }) {
-			if (action === "getWatchtime") return { time: times.get(payload.channel) };
+			if (action === "getWatchtime") {
+				const time = times.get(payload.channel);
+				if (time === "error") throw new Error("The database connection is closing.");
+				return time === "timeout" ? null : { time };
+			}
 			if (action === "setChannelPinned") pins.push(payload.login);
 		},
 	};
@@ -155,6 +159,7 @@ async function setup() {
 		utils,
 		{} as never,
 	);
+	module["logger"] = { error() {} } as never;
 	await module.initialize();
 	const applier = new SelectorModuleApplier<KickEvents, KickStorage, KickSettings>({ error: console.error } as never);
 	await applier.apply(module);
@@ -242,3 +247,34 @@ test("moves a Kick card after its own About row when it loads and back when it d
 	expect(second.row.nextElementSibling).toBeUndefined();
 	expect(second.children[0]).toBe(card);
 });
+
+function text(tree: preact.ComponentChildren): string {
+	return preact
+		.toChildArray(tree)
+		.map((node) => (preact.isValidElement(node) ? text(node.props.children) : String(node)))
+		.join("");
+}
+
+test.each(["error", "timeout"] as const)(
+	"does not show a Kick watch time it cannot read as 0m (%s)",
+	async (failure) => {
+		const { second, times, scan } = await setup();
+		times.set("second", failure);
+		await scan();
+		const props = second.children[0].props;
+		if (!props) throw new Error("Missing panel");
+		const shown = () => text(ChannelSectionComponent(props));
+		expect(shown()).toContain("Watch time unavailable");
+		expect(shown()).not.toContain("0m");
+
+		times.set("second", 0);
+		await jest.advanceTimersByTimeAsync(5000);
+		expect(shown()).toContain("0m watched");
+
+		times.set("second", 600);
+		await jest.advanceTimersByTimeAsync(5000);
+		times.set("second", failure);
+		await jest.advanceTimersByTimeAsync(5000);
+		expect(shown()).toContain("10m watched");
+	},
+);

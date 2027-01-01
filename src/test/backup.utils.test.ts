@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fetchAllPages, importInBatches } from "$shared/utils/backup.utils.ts";
+import { fetchAllPages, importInBatches, keepLegacyPins, readBackupPins } from "$shared/utils/backup.utils.ts";
 
 function pages(...contents: (number[] | null)[]) {
 	const requested: number[] = [];
@@ -52,4 +52,33 @@ test("never runs more imports at once than the batch size", async () => {
 
 	expect(maxInFlight).toBe(3);
 	expect(result).toEqual({ imported: 7, failed: 0 });
+});
+
+test("reads only usable channels from the pins of a backup", () => {
+	const pins = [
+		"Streamer",
+		"streamer",
+		"kick-slug_1",
+		"",
+		"with space",
+		"../path",
+		"x".repeat(65),
+		5,
+		null,
+		{ login: "a" },
+	];
+
+	expect(readBackupPins(pins)).toEqual({ logins: ["streamer", "kick-slug_1"], invalid: 7 });
+	expect(readBackupPins([])).toEqual({ logins: [], invalid: 0 });
+});
+
+test("an import keeps the pins that still wait for the migration", () => {
+	const current = { pinnedStreamers: ["1", "2"] };
+
+	expect(keepLegacyPins({ hideStories: true, pinnedStreamers: ["2", "3", 4] }, current)).toEqual({
+		hideStories: true,
+		pinnedStreamers: ["1", "2", "3"],
+	});
+	expect(keepLegacyPins({ pinnedStreamers: "broken" }, current)).toEqual({ pinnedStreamers: ["1", "2"] });
+	expect(keepLegacyPins({}, current)).toEqual({ pinnedStreamers: ["1", "2"] });
 });

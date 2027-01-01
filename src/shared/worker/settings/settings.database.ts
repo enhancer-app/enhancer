@@ -67,10 +67,17 @@ export class SettingsDatabase extends Database {
 		return this.serialize(() => this.writeSettings(platform, { ...this.getDefaultSettings(platform), ...settings }));
 	}
 
-	patchSettings(platform: PlatformType, changes: Partial<PlatformSettings>): Promise<PlatformSettings> {
-		return this.serialize(async () =>
-			this.writeSettings(platform, { ...(await this.getSettings(platform)), ...changes }),
-		);
+	patchSettings(
+		platform: PlatformType,
+		changes: Partial<PlatformSettings> | ((current: PlatformSettings) => Partial<PlatformSettings>),
+	): Promise<PlatformSettings> {
+		return this.serialize(async () => {
+			const current = await this.getSettings(platform);
+			return this.writeSettings(platform, {
+				...current,
+				...(typeof changes === "function" ? changes(current) : changes),
+			});
+		});
 	}
 
 	private async writeSettings(platform: PlatformType, settings: PlatformSettings): Promise<PlatformSettings> {

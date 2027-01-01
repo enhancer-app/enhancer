@@ -24,6 +24,7 @@ import { ChannelTooltipContent } from "$shared/components/cross-platform-follows
 import { FLIP_KEY_ATTRIBUTE, useBecameTrue, useFlipAnimation } from "$shared/utils/flip-animation.utils.ts";
 import { t, textDirection } from "$shared/i18n/i18n.ts";
 import { getFollowEntryKey, getPinTargets, mergeLinkedChannels } from "$shared/utils/follows-links.utils.ts";
+import { applyChannelPins } from "$shared/utils/follows-pins.utils.ts";
 import { useChannelLinks } from "$shared/utils/channel-links.utils.ts";
 import { getFollowsStatusState } from "$shared/utils/follows-freshness.utils.ts";
 import {
@@ -43,6 +44,7 @@ import type {
 	FollowsPlatformFilter,
 	FollowsSortOrder,
 } from "$types/shared/worker/cross-platform-follows-worker.types.ts";
+import type { ChannelPinsPayload } from "$types/shared/worker/pins-worker.types.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import styled, { css, keyframes } from "styled-components";
 
@@ -119,6 +121,7 @@ export function CrossPlatformFollowsComponent({
 			setSnapshots((previous) => ({ ...previous, [payload.platform]: payload }));
 			setNow(Date.now());
 		};
+		const handlePins = (payload: ChannelPinsPayload) => setSnapshots((previous) => applyChannelPins(previous, payload));
 		const handleResume = () => void load();
 		let lastTick = Date.now();
 		const detectWake = () => {
@@ -127,6 +130,7 @@ export function CrossPlatformFollowsComponent({
 			lastTick = tick;
 		};
 		workerService.onBroadcast("cross-platform-follows-updated", handleBroadcast);
+		workerService.onBroadcast("channel-pins-updated", handlePins);
 		document.addEventListener("visibilitychange", handleResume);
 		for (const event of RESUME_EVENTS) window.addEventListener(event, handleResume);
 		const interval = window.setInterval(() => void load(), REFRESH_INTERVAL_MS);
@@ -140,6 +144,7 @@ export function CrossPlatformFollowsComponent({
 			document.removeEventListener("visibilitychange", handleResume);
 			for (const event of RESUME_EVENTS) window.removeEventListener(event, handleResume);
 			workerService.offBroadcast("cross-platform-follows-updated", handleBroadcast);
+			workerService.offBroadcast("channel-pins-updated", handlePins);
 		};
 	}, [workerService]);
 

@@ -1,5 +1,6 @@
 import { ChannelSectionComponent } from "$shared/components/channel-section/channel-section.component.tsx";
 import { ChannelPinsHelper } from "$shared/module/helpers/channel-pins.helper.ts";
+import type { WatchTimeValue } from "$types/shared/components/channel-section.component.types.ts";
 import type { QuickAccessLink } from "$types/shared/components/settings.component.types.ts";
 import type { TwitchModuleConfig } from "$types/shared/module/module.types.ts";
 import { type Signal, signal } from "@preact/signals";
@@ -8,7 +9,7 @@ import TwitchModule from "../../twitch.module.ts";
 
 export default class ChannelSectionModule extends TwitchModule {
 	private quickAccessLinks = {} as Signal<QuickAccessLink[]>;
-	private watchtimeCounter = {} as Signal<number>;
+	private readonly watchtimeCounter: Signal<WatchTimeValue> = signal(undefined);
 	private currentDisplayName = signal("");
 	private currentLogin = signal("");
 	private watchtimeInterval: NodeJS.Timeout | undefined;
@@ -117,19 +118,19 @@ export default class ChannelSectionModule extends TwitchModule {
 		if (login === this.watchtimeLogin && now - this.watchtimeFetchedAt < ChannelSectionModule.WATCHTIME_REFRESH_MS) {
 			return;
 		}
+		if (login !== this.watchtimeLogin) this.watchtimeCounter.value = undefined;
 		this.watchtimeLogin = login;
 		this.watchtimeFetchedAt = now;
 		try {
-			this.watchtimeCounter.value = await this.getWatchTime(login);
+			const time = await this.getWatchTime(login);
+			if (login === this.watchtimeLogin) this.watchtimeCounter.value = time;
 		} catch (error) {
 			this.logger.error("Failed to fetch watch time:", error);
+			if (login === this.watchtimeLogin) this.watchtimeCounter.value ??= null;
 		}
 	}
 
 	public async startWatchtimeUpdates() {
-		if (!("value" in this.watchtimeCounter)) {
-			this.watchtimeCounter = signal(0);
-		}
 		clearInterval(this.watchtimeInterval);
 		await this.updateWatchtime();
 		clearInterval(this.watchtimeInterval);
@@ -144,6 +145,7 @@ export default class ChannelSectionModule extends TwitchModule {
 			platform: "twitch",
 			channel: channelName.toLowerCase(),
 		});
-		return watchtime?.time ?? 0;
+		if (!watchtime) throw new Error("The background worker did not respond");
+		return watchtime.time;
 	}
 }

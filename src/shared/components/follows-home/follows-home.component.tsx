@@ -26,6 +26,7 @@ import { useChannelLinks } from "$shared/utils/channel-links.utils.ts";
 import { filterFollowsByPlatform } from "$shared/utils/follows-filter.utils.ts";
 import { getFollowsStatusState } from "$shared/utils/follows-freshness.utils.ts";
 import { getFollowEntryKey, getPinTargets, mergeLinkedChannels } from "$shared/utils/follows-links.utils.ts";
+import { applyChannelPins } from "$shared/utils/follows-pins.utils.ts";
 import { parseFollowsSort } from "$shared/utils/follows-sort.utils.ts";
 import { rich, t } from "$shared/i18n/i18n.ts";
 import type { GlobalSettings } from "$types/shared/settings/global-settings.types.ts";
@@ -181,6 +182,9 @@ export function FollowsHomeComponent() {
 		};
 
 		const handleBroadcast = (message: WorkerBroadcast) => {
+			if (message?.type === "channel-pins-updated") {
+				setSnapshots((previous) => applyChannelPins(previous, message.payload));
+			}
 			if (message?.type !== "cross-platform-follows-updated") return;
 			const snapshot = message.payload;
 			setSnapshots((previous) => ({ ...previous, [snapshot.platform]: snapshot }));

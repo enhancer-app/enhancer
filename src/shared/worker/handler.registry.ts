@@ -8,7 +8,12 @@ import type { SharedDatabase } from "$shared/worker/database/shared.database.ts"
 import type { CrossPlatformFollowsRefresher } from "$shared/worker/cross-platform-follows/cross-platform-follows.refresher.ts";
 import { GetFollowsStatusHandler } from "$shared/worker/cross-platform-follows/get-follows-status.handler.ts";
 import { GetStreamPlaybackUrlHandler } from "$shared/worker/cross-platform-follows/get-stream-playback-url.handler.ts";
-import { GetChannelPinsHandler, SetChannelPinnedHandler } from "$shared/worker/pins/channel-pins.handler.ts";
+import {
+	AddChannelPinsHandler,
+	GetChannelPinsHandler,
+	SetChannelPinnedHandler,
+} from "$shared/worker/pins/channel-pins.handler.ts";
+import { MigrateLegacyPinsHandler } from "$shared/worker/pins/migrate-legacy-pins.handler.ts";
 import {
 	GetChannelLinksHandler,
 	RemoveChannelLinkHandler,
@@ -164,9 +169,11 @@ export class HandlerRegistry {
 			"getFollowsStatus",
 			new GetFollowsStatusHandler(this.logger, this.settingsDatabase, this.crossPlatformFollowsRefresher),
 		);
+		this.handlers.set("setChannelPinned", new SetChannelPinnedHandler(this.logger, this.sharedDatabase));
+		this.handlers.set("addChannelPins", new AddChannelPinsHandler(this.logger, this.sharedDatabase));
 		this.handlers.set(
-			"setChannelPinned",
-			new SetChannelPinnedHandler(this.logger, this.sharedDatabase, this.crossPlatformFollowsRefresher),
+			"migrateLegacyPins",
+			new MigrateLegacyPinsHandler(this.logger, this.sharedDatabase, this.settingsDatabase),
 		);
 		this.handlers.set("getStreamPlaybackUrl", new GetStreamPlaybackUrlHandler(this.logger));
 		this.handlers.set("getChannelPins", new GetChannelPinsHandler(this.logger, this.sharedDatabase));

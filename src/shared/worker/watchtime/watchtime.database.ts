@@ -2,7 +2,7 @@ import { Database } from "$shared/worker/database/database.ts";
 import { WatchtimeDatabaseMigrator } from "$shared/worker/watchtime/watchtime.database-migrator.ts";
 import { createWatchtimeId } from "$shared/worker/watchtime/watchtime.utils.ts";
 import type { PlatformType } from "$types/shared/platform.types.ts";
-import type { WatchtimeChannel, WatchtimeRecord } from "$types/shared/worker/worker.types.ts";
+import type { WatchtimeBatch, WatchtimeRecord } from "$types/shared/worker/worker.types.ts";
 
 export class WatchtimeDatabase extends Database {
 	protected readonly dbName = "enhancer_watchtime";
@@ -27,30 +27,23 @@ export class WatchtimeDatabase extends Database {
 		return result ?? null;
 	}
 
-	addWatchtime(entries: WatchtimeChannel[], timeToAdd: number): Promise<void> {
-		const db = this.requireDatabase();
-		const now = Date.now();
-		return new Promise((resolve, reject) => {
-			const tx = db.transaction(this.storeName, "readwrite");
+	async addWatchtime({ at, entries }: WatchtimeBatch): Promise<void> {
+		await this.transaction(this.storeName, "readwrite", (tx) => {
 			const store = tx.objectStore(this.storeName);
-			for (const { platform, username } of entries) {
+			for (const { platform, username, seconds } of entries) {
 				const normalizedUsername = username.toLowerCase();
 				const id = createWatchtimeId(platform, normalizedUsername);
 				const request = store.get(id);
 				request.onsuccess = () => {
 					const existing = request.result as WatchtimeRecord | undefined;
+					// An earlier try of this batch was saved, although its connection was lost.
+					if (existing?.lastUpdate === at) return;
 					const watchtime: WatchtimeRecord = existing
-						? { ...existing, time: existing.time + timeToAdd, lastUpdate: now }
-						: { id, platform, username: normalizedUsername, time: timeToAdd, firstUpdate: now, lastUpdate: now };
+						? { ...existing, time: existing.time + seconds, lastUpdate: at }
+						: { id, platform, username: normalizedUsername, time: seconds, firstUpdate: at, lastUpdate: at };
 					store.put(watchtime);
 				};
 			}
-			tx.oncomplete = () => resolve();
-			tx.onerror = () => {
-				this.logger.error("Database batch update failed:", tx.error);
-				reject(tx.error);
-			};
-			tx.onabort = () => reject(tx.error);
 		});
 	}
 
@@ -59,21 +52,11 @@ export class WatchtimeDatabase extends Database {
 			throw new Error("Page size must be a positive number");
 		}
 
-		const results: WatchtimeRecord[] = [];
-		let skipped = 0;
-		const start = (page - 1) * pageSize;
-
 		const range = IDBKeyRange.bound([platform, 0], [platform, Number.POSITIVE_INFINITY]);
-
-		await this.forEachCursor<WatchtimeRecord>(this.storeName, "by_platform_time", range, "prev", (value) => {
-			if (skipped >= start && results.length < pageSize) {
-				results.push(value);
-			}
-			skipped++;
-			return results.length < pageSize;
+		return this.readRange<WatchtimeRecord>(this.storeName, "by_platform_time", range, "prev", {
+			offset: (page - 1) * pageSize,
+			limit: pageSize,
 		});
-
-		return results;
 	}
 
 	async countWatchtime(platform: PlatformType): Promise<number> {

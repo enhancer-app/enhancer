@@ -122,8 +122,12 @@ Background data lives in IndexedDB, with one database per area. Each one extends
 `src/shared/worker/database/database.ts`, which opens it, upgrades it and wraps transactions. Settings are also kept in
 `chrome.storage.local`, so they survive when IndexedDB is not available.
 
+The browser can close a database while the background is running. The next transaction opens it again, and a transaction
+that lost its connection runs a second time. The first run may have been saved, so write transactions that are safe to
+repeat: `put` a fixed value instead of adding to the stored one.
+
 `WatchtimeAccumulator` collects the watched channels and writes five seconds of watch time for each of them every five
-seconds.
+seconds. Its batches have a timestamp, and a record that already has it is skipped, so no batch counts twice.
 
 ## UI
 
