@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.7.0
+
+### Minor Changes
+
+- Show Enhancer badges, custom nicknames, fonts and glow in Twitch and Kick chat replays. ([#439](https://github.com/enhancer-app/enhancer/pull/439) by [@igorovh](https://github.com/igorovh))
+
+### Patch Changes
+
+- Refresh settings and show stream previews, emotes and chat examples in the welcome tour. ([#437](https://github.com/enhancer-app/enhancer/pull/437) by [@igorovh](https://github.com/igorovh))
+- Twitch: Show chat restrictions as a compact label above the emote bar. ([#438](https://github.com/enhancer-app/enhancer/pull/438) by [@igorovh](https://github.com/igorovh))
+
 ## 5.6.0
 
 ### Minor Changes
