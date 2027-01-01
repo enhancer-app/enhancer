@@ -25,6 +25,7 @@ export class UpdateFollowHandler extends MessageHandler {
 		const record = await this.database.getFollows(payload.platform);
 		if (!settings.crossPlatformFollowsSyncEnabled || !record) return { success: true };
 
+		this.refresher.invalidate(payload.platform);
 		const channels = record.channels.filter((channel) => channel.login !== login);
 		if (payload.followed) {
 			const { displayName, avatarUrl } = payload.channel;
@@ -37,7 +38,7 @@ export class UpdateFollowHandler extends MessageHandler {
 			await this.database.deleteStatus(payload.platform, login);
 		}
 		await this.database.putFollows({ ...record, channels });
-		this.logger.debug(`${payload.followed ? "Added" : "Removed"} ${payload.platform} follow: ${login}`);
+		this.logger.debug(`${payload.followed ? "Added" : "Removed"} ${payload.platform} follow`);
 
 		await this.refresher.broadcast(payload.platform);
 		if (payload.followed) await this.refresher.refreshNow(payload.platform);

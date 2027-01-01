@@ -10,9 +10,11 @@ import type {
 
 const TOKEN = "123|secret-session-token";
 const originalFetch = globalThis.fetch;
+const originalChrome = globalThis.chrome;
 
 afterEach(() => {
 	globalThis.fetch = originalFetch;
+	globalThis.chrome = originalChrome;
 });
 
 class MemoryCredentialStore implements CredentialStore {
@@ -114,9 +116,82 @@ test("drops the login only when Kick itself rejects it", async () => {
 	expect(await vault.hasCredential("kick")).toBe(true);
 
 	mockFetch(() => Response.json({ message: "Unauthenticated." }, { status: 401 }));
-	expect(await vault.fetch("kick:follows", "https://kick.com/api/v1/user")).toEqual({
+	expect(await vault.fetch("kick:follows", "https://kick.com/api/v1/user")).toMatchObject({
 		ok: false,
 		reason: "rejected",
+		status: 401,
 	});
 	expect(await vault.hasCredential("kick")).toBe(false);
+});
+
+test("returning to Kick cannot immediately restore the same rejected cookie, but a new login works", async () => {
+	const { vault } = await createVault();
+	await vault.save("kick", TOKEN);
+	const calls = mockFetch(() => Response.json({}, { status: 403 }));
+	const url = "https://kick.com/api/v1/user/livestreams";
+	await vault.fetch("kick:follows", url);
+	await vault.save("kick", TOKEN);
+	await vault.fetch("kick:follows", url);
+	expect(calls).toHaveLength(1);
+	expect(await vault.save("kick", "replacement")).toBe("saved");
+	await vault.fetch("kick:follows", url);
+	expect(calls).toHaveLength(2);
+});
+
+test("a late rejection of the old login does not remove a replacement", async () => {
+	const { vault } = await createVault();
+	await vault.save("kick", TOKEN);
+	const started = Promise.withResolvers<void>();
+	const reply = Promise.withResolvers<Response>();
+	globalThis.fetch = (async () => {
+		started.resolve();
+		return reply.promise;
+	}) as unknown as typeof fetch;
+	const pending = vault.fetch("kick:follows", "https://kick.com/api/v1/user");
+	await started.promise;
+	await vault.save("kick", "replacement");
+	reply.resolve(Response.json({}, { status: 401 }));
+	await pending;
+	expect(await vault.save("kick", "replacement")).toBe("unchanged");
+});
+
+test("the rejected cookie stays blocked when the service worker restarts", async () => {
+	const session: Record<string, unknown> = {};
+	globalThis.chrome = {
+		storage: {
+			session: {
+				get: async () => session,
+				set: async (data: Record<string, unknown>) => Object.assign(session, data),
+				remove: async (key: string) => delete session[key],
+			},
+		},
+	} as never;
+	const { store, vault } = await createVault();
+	await vault.save("kick", TOKEN);
+	mockFetch(() => Response.json({}, { status: 401 }));
+	await vault.fetch("kick:follows", "https://kick.com/api/v1/user");
+	const restarted = new CredentialVault(store);
+	await restarted.save("kick", TOKEN);
+	expect(await restarted.hasCredential("kick")).toBe(false);
+	expect(JSON.stringify(session)).not.toContain(TOKEN);
+	expect(await restarted.save("kick", null)).toBe("removed");
+});
+
+test("a pre-upgrade credential without an account ID must be verified", async () => {
+	const { store, vault } = await createVault();
+	await vault.save("kick", TOKEN);
+	const credential = store.credentials.get("kick")!;
+	delete credential.pendingAccountCheck;
+	expect(await vault.pendingAccount("kick")).toMatchObject({ accountId: null });
+	await vault.setAccountId("kick", "5", credential.savedAt);
+	expect(await vault.pendingAccount("kick")).toBeNull();
+});
+
+test("a late account ID cannot mark a newer Kick login as verified", async () => {
+	const { vault } = await createVault();
+	await vault.save("kick", TOKEN);
+	const first = await vault.pendingAccount("kick");
+	await vault.save("kick", "new-session");
+	await vault.setAccountId("kick", "old-account", first!.savedAt);
+	expect(await vault.pendingAccount("kick")).toMatchObject({ accountId: null });
 });

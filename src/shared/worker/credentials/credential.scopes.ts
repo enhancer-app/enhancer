@@ -5,7 +5,7 @@ export const CREDENTIAL_SCOPES: Record<CredentialScope, CredentialScopeDefinitio
 	"kick:follows": {
 		platform: "kick",
 		allowedRequests: [
-			/^https:\/\/kick\.com\/api\/v2\/channels\/followed(\?cursor=\d+)?$/,
+			/^https:\/\/kick\.com\/api\/v2\/channels\/followed\?cursor=\d+&limit=20$/,
 			/^https:\/\/kick\.com\/api\/v1\/user\/livestreams$/,
 			/^https:\/\/kick\.com\/api\/v1\/user$/,
 		],

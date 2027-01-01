@@ -12,6 +12,7 @@ export type StoredCredential = {
 	iv: Uint8Array<ArrayBuffer>;
 	data: ArrayBuffer;
 	accountId: string | null;
+	pendingAccountCheck?: boolean;
 	savedAt: number;
 };
 
@@ -35,4 +36,5 @@ export type CredentialSaveResult = "saved" | "unchanged" | "removed" | "not-gran
 
 export type CredentialFetchResult =
 	| { ok: true; response: Response }
-	| { ok: false; reason: "missing" | "rejected" | "failed" };
+	| { ok: false; reason: "rejected"; status: number; headers: Headers }
+	| { ok: false; reason: "missing" | "failed" };
