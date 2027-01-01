@@ -477,8 +477,9 @@ const GlobalStyle = createGlobalStyle<{ $background: string }>`
 	html, body {
 		margin: 0;
 		background: var(--page-background);
-		color: white;
+		color: #f7f6fc;
 		font-family: ${SETTINGS_FONT};
+		font-feature-settings: "ss01", "cv11";
 		color-scheme: dark;
 	}
 	body::-webkit-scrollbar { width: 10px; }
@@ -492,7 +493,8 @@ const Page = styled.main`
 	gap: 20px;
 	max-width: 1800px;
 	margin: 0 auto;
-	padding: 28px 32px 48px;
+	padding: 28px clamp(14px, 3vw, 32px) 48px;
+	background: radial-gradient(ellipse 75% 280px at 50% 0, ${accentAlpha(0.09)}, transparent);
 `;
 
 const Header = styled.header`
@@ -533,7 +535,7 @@ const SortSelect = styled.div`
 		padding-inline: 14px 12px;
 		border-radius: 999px;
 		background: rgba(255, 255, 255, 0.05);
-		color: #a6a6a6;
+		color: #c4c1d4;
 		font-size: 13px;
 		font-weight: 600;
 		transition:
@@ -584,40 +586,42 @@ const OriginalButton = styled.button`
 const GhostButton = styled.button`
 	${buttonBase};
 	align-self: center;
-	border: 1px solid #232323;
-	background: transparent;
-	color: #ccc;
+	border: 1px solid ${accentAlpha(0.28)};
+	background: ${accentAlpha(0.12)};
+	color: ${ACCENT.textOnDark};
 
 	&:hover {
-		border-color: #3a3a3a;
+		border-color: ${ACCENT.soft};
 		color: white;
 	}
 `;
 
 const Notice = styled.div`
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 12px;
 	padding: 12px 16px;
-	border: 1px solid #232323;
-	border-radius: 8px;
-	color: #ccc;
+	border: 1px solid rgb(196 189 235 / 14%);
+	border-radius: 12px;
+	background: rgb(20 20 28 / 70%);
+	color: #c4c1d4;
 	font-size: 13px;
 
 	span {
-		flex: 1;
+		flex: 1 1 240px;
 	}
 `;
 
 const Empty = styled.p`
 	margin: 40px 0;
-	color: #8a8a8a;
+	color: #b6b4c6;
 	text-align: center;
 `;
 
 const Grid = styled.div`
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
 	gap: 28px 20px;
 `;
 
@@ -636,7 +640,7 @@ const SectionTitle = styled.h2`
 
 	span {
 		margin-inline-start: 6px;
-		color: #565656;
+		color: #9693a8;
 	}
 `;
 

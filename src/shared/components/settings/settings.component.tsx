@@ -1,4 +1,10 @@
-import { SETTINGS_CARD, SETTINGS_FONT, SETTINGS_THEME } from "$shared/components/settings/settings-theme.ts";
+import {
+	SETTINGS_CARD,
+	SETTINGS_FONT,
+	SETTINGS_PAGE_TITLE,
+	SETTINGS_SECTION_TITLE,
+	SETTINGS_THEME,
+} from "$shared/components/settings/settings-theme.ts";
 import { EXTENSION_NAME } from "$shared/extension.constants.ts";
 import { rich, t, textDirection } from "$shared/i18n/i18n.ts";
 import { Logger } from "$shared/logger/logger.ts";
@@ -26,9 +32,10 @@ const SettingsContainer = styled.div`
 	${SETTINGS_THEME}
 
 	display: grid;
-	grid-template-columns: 248px minmax(0, 1fr);
-	width: min(1000px, 94vw);
-	height: min(680px, 86vh);
+	--settings-gutter: clamp(20px, 3.4vw, 44px);
+	grid-template-columns: clamp(214px, 22vw, 260px) minmax(0, 1fr);
+	width: min(1060px, 95vw);
+	height: min(744px, 90vh);
 	background-color: var(--settings-background);
 	border-radius: 16px;
 	box-shadow:
@@ -38,6 +45,7 @@ const SettingsContainer = styled.div`
 	position: relative;
 	overflow: clip;
 	font-family: ${FONT} !important;
+	font-feature-settings: "ss01", "cv11";
 	color: var(--settings-text-primary);
 	-webkit-font-smoothing: antialiased;
 
@@ -48,6 +56,13 @@ const SettingsContainer = styled.div`
 	&[dir="rtl"] * {
 		letter-spacing: normal;
 	}
+
+	@media (max-width: 760px) {
+		--settings-gutter: 14px;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
+		height: 96dvh;
+	}
 `;
 
 const Rail = styled.nav`
@@ -55,17 +70,26 @@ const Rail = styled.nav`
 	flex-direction: column;
 	min-height: 0;
 	gap: 4px;
-	padding: 12px;
+	padding: 16px 14px 12px;
 	border-inline-end: 1px solid var(--settings-divider);
-	background: linear-gradient(180deg, ${accentAlpha(0.07)}, transparent 220px), var(--settings-rail);
+	background: linear-gradient(180deg, ${accentAlpha(0.09)}, transparent 220px), var(--settings-rail);
+
+	@media (max-width: 760px) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		padding: 8px 10px 6px;
+		border-inline-end: none;
+		border-bottom: 1px solid var(--settings-divider);
+	}
 `;
 
 const SearchContainer = styled.label`
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	height: 34px;
-	margin: 6px 0 10px;
+	height: 36px;
+	margin: 10px 0 14px;
 	padding-block: 0;
 	padding-inline: 10px 8px;
 	flex-shrink: 0;
@@ -79,8 +103,14 @@ const SearchContainer = styled.label`
 		color 0.15s ${EASE};
 
 	&:focus-within {
-		box-shadow: inset 0 0 0 1px var(--settings-control-border);
+		box-shadow:
+			inset 0 0 0 1px var(--settings-accent),
+			0 0 0 3px var(--settings-accent-soft);
 		color: var(--settings-text-secondary);
+	}
+
+	@media (max-width: 760px) {
+		margin: 0 2px;
 	}
 `;
 
@@ -95,6 +125,7 @@ const SearchInput = styled.input`
 	color: var(--settings-text-primary);
 	font-family: ${FONT};
 	font-size: 13px;
+	text-overflow: ellipsis;
 
 	&::placeholder {
 		color: var(--settings-input-placeholder);
@@ -138,9 +169,20 @@ const NavList = styled.div`
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
+	gap: 3px;
 	overflow-y: auto;
-	scrollbar-width: none;
+	scrollbar-width: thin;
+	scrollbar-color: var(--settings-control-border) transparent;
+
+	@media (max-width: 760px) {
+		grid-column: 1 / -1;
+		grid-row: 2;
+		flex-direction: row;
+		align-items: center;
+		overflow-x: auto;
+		overflow-y: hidden;
+		padding-bottom: 3px;
+	}
 `;
 
 const NavSeparator = styled.div`
@@ -148,6 +190,12 @@ const NavSeparator = styled.div`
 	height: 1px;
 	margin: 8px 10px;
 	background: var(--settings-divider);
+
+	@media (max-width: 760px) {
+		width: 1px;
+		height: 18px;
+		margin: 0 6px;
+	}
 `;
 
 const NavItem = styled.button<{ $active: boolean; $dimmed: boolean }>`
@@ -156,24 +204,23 @@ const NavItem = styled.button<{ $active: boolean; $dimmed: boolean }>`
 	flex-shrink: 0;
 	gap: 11px;
 	width: 100%;
-	height: 34px;
-	padding: 0 10px;
+	height: 38px;
+	padding: 0 12px;
 	border: none;
 	border-radius: 8px;
 	cursor: pointer;
 	text-align: start;
 	font-family: ${FONT};
 	font-size: 14px;
-	font-weight: ${(props) => (props.$active ? 500 : 450)};
+	font-weight: ${(props) => (props.$active ? 600 : 475)};
 	color: ${(props) =>
 		props.$active
-			? "var(--settings-text-primary)"
+			? "var(--settings-accent-text)"
 			: props.$dimmed
 				? "var(--settings-text-faint)"
 				: "var(--settings-text-secondary)"};
-	background: ${(props) =>
-		props.$active ? `linear-gradient(90deg, ${accentAlpha(0.2)}, ${accentAlpha(0.04)})` : "transparent"};
-	box-shadow: ${(props) => (props.$active ? `inset 0 0 0 1px ${accentAlpha(0.18)}` : "none")};
+	background: ${(props) => (props.$active ? "var(--settings-accent-soft)" : "transparent")};
+	box-shadow: ${(props) => (props.$active ? `inset 0 0 0 1px ${accentAlpha(0.24)}` : "none")};
 	transition:
 		background 0.12s ${EASE},
 		color 0.12s ${EASE};
@@ -184,9 +231,10 @@ const NavItem = styled.button<{ $active: boolean; $dimmed: boolean }>`
 			props.$active ? "var(--settings-accent-text)" : props.$dimmed ? "currentColor" : "var(--settings-text-faint)"};
 	}
 
-	[dir="rtl"] & {
-		${(props) =>
-			props.$active ? `background: linear-gradient(270deg, ${accentAlpha(0.2)}, ${accentAlpha(0.04)});` : ""}
+	@media (max-width: 760px) {
+		width: auto;
+		height: 34px;
+		gap: 7px;
 	}
 
 	&:hover {
@@ -213,53 +261,55 @@ const NavCount = styled.span`
 	color: var(--settings-text-secondary);
 `;
 
-const RailFooter = styled.div`
-	display: flex;
+const Brand = styled.div`
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
 	align-items: center;
 	flex-shrink: 0;
-	gap: 10px;
-	margin-top: 6px;
-	padding: 12px 8px 0;
-	border-top: 1px solid var(--settings-divider);
+	column-gap: 10px;
+	padding: 2px 6px;
+
+	@media (max-width: 760px) {
+		display: none;
+	}
 `;
 
-const FooterLogo = styled.img`
+const BrandLogo = styled.img`
 	display: block;
-	flex-shrink: 0;
-	width: 20px;
-	height: 20px;
-	margin-inline-start: 2px;
+	grid-row: span 2;
+	width: 32px;
+	height: 32px;
 `;
 
-const FooterText = styled.div`
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	min-width: 0;
-`;
-
-const FooterName = styled.span`
-	max-width: 100%;
-	overflow: hidden;
-	line-height: 17px;
-	font-size: 13px;
-	font-weight: 600;
-	letter-spacing: -0.01em;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+const BrandName = styled.span`
+	line-height: 1.3;
+	font-size: 16px;
+	font-weight: 650;
+	letter-spacing: -0.035em;
 	color: var(--settings-text-primary);
 `;
 
-const FooterVersion = styled.span`
-	min-width: 0;
-	max-width: 100%;
-	overflow: hidden;
+const BrandVersion = styled.span`
 	line-height: 15px;
 	font-size: 11.5px;
 	font-variant-numeric: tabular-nums;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 	color: var(--settings-text-faint);
+`;
+
+const Account = styled.div`
+	margin-top: 8px;
+	padding-top: 10px;
+	border-top: 1px solid var(--settings-divider);
+
+	@media (max-width: 760px) {
+		grid-column: 2;
+		grid-row: 1;
+		margin: 0;
+		margin-inline-end: 38px;
+		padding: 0;
+		border: none;
+	}
 `;
 
 const Main = styled.section`
@@ -277,11 +327,10 @@ const Main = styled.section`
 
 const MainGlow = styled.div`
 	position: absolute;
-	top: -220px;
-	left: 50%;
+	top: -260px;
+	inset-inline-start: -200px;
 	width: 760px;
 	height: 440px;
-	transform: translateX(-50%);
 	background: radial-gradient(closest-side, var(--settings-glow), ${accentAlpha(0.05)} 55%, transparent);
 	pointer-events: none;
 `;
@@ -297,6 +346,11 @@ const CloseButton = styled(IconButton)`
 
 	&:hover {
 		background: var(--settings-surface-raised);
+	}
+
+	@media (max-width: 760px) {
+		top: 14px;
+		inset-inline-end: 10px;
 	}
 `;
 
@@ -330,7 +384,7 @@ const Page = styled.div`
 	width: 100%;
 	max-width: 860px;
 	margin: 0 auto;
-	padding: var(--settings-page-top, 32px) 56px 56px;
+	padding: var(--settings-page-top, 32px) var(--settings-gutter) 48px;
 `;
 
 const BarePage = styled.div`
@@ -345,42 +399,27 @@ const BarePage = styled.div`
 `;
 
 const PageTitle = styled.h1`
-	margin: 0 0 28px;
-	padding-inline-end: 32px;
-	font-size: 24px;
-	line-height: 1.15;
-	font-weight: 600;
-	letter-spacing: -0.03em;
-	color: var(--settings-text-primary);
-	background: linear-gradient(180deg, var(--settings-text-primary) 30%, var(--settings-text-secondary));
-	-webkit-background-clip: text;
-	background-clip: text;
-	-webkit-text-fill-color: transparent;
+	${SETTINGS_PAGE_TITLE}
+	display: flex;
+	align-items: center;
+	gap: 12px;
+
+	svg {
+		width: 24px;
+		height: 24px;
+		flex-shrink: 0;
+		color: var(--settings-accent-text);
+	}
 `;
 
 const Section = styled.section`
 	& + & {
-		margin-top: 32px;
+		margin-top: 26px;
 	}
 `;
 
 const SectionTitle = styled.h2`
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin: 0 0 10px;
-	font-size: 14px;
-	font-weight: 600;
-	letter-spacing: -0.01em;
-	color: var(--settings-text-primary);
-
-	&::before {
-		content: "";
-		width: 3px;
-		height: 12px;
-		border-radius: 2px;
-		background: linear-gradient(180deg, var(--settings-accent-text), var(--settings-accent));
-	}
+	${SETTINGS_SECTION_TITLE}
 `;
 
 const Panel = styled.div`
@@ -410,6 +449,7 @@ const Item = styled.div`
 const RowInfo = styled.div`
 	flex: 1;
 	min-width: 0;
+	overflow-wrap: anywhere;
 `;
 
 const RowTitle = styled.div`
@@ -418,7 +458,8 @@ const RowTitle = styled.div`
 	flex-wrap: wrap;
 	gap: 8px;
 	font-size: 14px;
-	font-weight: 500;
+	font-weight: 575;
+	line-height: 1.4;
 	letter-spacing: -0.005em;
 	color: var(--settings-text-strong);
 `;
@@ -447,19 +488,26 @@ const RefreshMark = styled.span`
 
 const Row = styled.div<{ $disabled: boolean; $child: boolean; $stack?: boolean }>`
 	display: flex;
+	flex-wrap: wrap;
 	flex-direction: ${(props) => (props.$stack ? "column" : "row")};
 	align-items: ${(props) => (props.$stack ? "stretch" : "center")};
 	justify-content: space-between;
-	gap: ${(props) => (props.$stack ? "14px" : "24px")};
+	gap: 12px 20px;
 	padding: ${(props) => (props.$child ? "12px 18px" : "14px 18px")};
 	min-height: ${(props) => (props.$child ? "0" : "60px")};
 	opacity: ${(props) => (props.$disabled ? 0.4 : 1)};
 	transition: opacity 0.15s ${EASE};
 
+	${RowInfo} {
+		flex-basis: ${(props) => (props.$stack ? "auto" : "min(185px, 65%)")};
+	}
+
 	${(props) =>
 		props.$child
 			? `
-		border-top: 1px solid var(--settings-divider);
+		border-top: 1px solid var(--settings-divider-subtle);
+		background: var(--settings-well);
+		padding-inline-start: 32px;
 
 		${RowTitle} {
 			font-weight: 450;
@@ -486,6 +534,8 @@ const Children = styled.div<{ $open: boolean }>`
 
 const RowControl = styled.div<{ $disabled: boolean }>`
 	display: flex;
+	flex-wrap: wrap;
+	max-width: 100%;
 	align-items: center;
 	justify-content: flex-end;
 	flex-shrink: 0;
@@ -502,7 +552,7 @@ const ToggleTrack = styled.label<{ $checked: boolean }>`
 	border-radius: 999px;
 	cursor: pointer;
 	background: ${(props) => (props.$checked ? "var(--settings-accent-gradient)" : "var(--settings-toggle-background)")};
-	box-shadow: ${(props) => (props.$checked ? `0 0 14px ${accentAlpha(0.35)}` : "none")};
+	box-shadow: inset 0 0 0 1px var(--settings-highlight);
 	transition:
 		background 0.2s ${EASE},
 		box-shadow 0.2s ${EASE};
@@ -739,7 +789,8 @@ const FileUploadError = styled.div`
 
 const Select = styled.select`
 	${controlStyles}
-	min-width: 160px;
+	min-width: min(160px, 100%);
+	max-width: 100%;
 	padding-inline-end: 30px;
 	appearance: none;
 	cursor: pointer;
@@ -2321,7 +2372,10 @@ const Settings = <T,>({
 		if (!section) return null;
 		return (
 			<>
-				<PageTitle>{section.category.title}</PageTitle>
+				<PageTitle>
+					{CATEGORY_ICONS[section.category.id] ?? FALLBACK_CATEGORY_ICON}
+					{section.category.title}
+				</PageTitle>
 				{splitSections(section.settings).map((part, index) => (
 					<Section key={`part-${section.category.id}-${part.title ?? index}`}>
 						{part.title ? <SectionTitle>{part.title}</SectionTitle> : null}
@@ -2343,7 +2397,11 @@ const Settings = <T,>({
 				dir={textDirection()}
 			>
 				<Rail aria-label={t("panel.categoriesLabel")}>
-					{identityElement}
+					<Brand>
+						<BrandLogo src={logoSrc} alt="" />
+						<BrandName>{EXTENSION_NAME}</BrandName>
+						<BrandVersion title={`v${__version__}`}>v{__version__}</BrandVersion>
+					</Brand>
 					<SearchContainer>
 						{SearchIcon}
 						<SearchInput
@@ -2372,19 +2430,13 @@ const Settings = <T,>({
 						{utilityCategories.length > 0 && mainCategories.length > 0 ? <NavSeparator /> : null}
 						{utilityCategories.map(renderNavItem)}
 					</NavList>
-					<RailFooter>
-						<FooterLogo src={logoSrc} alt="" />
-						<FooterText>
-							<FooterName>{EXTENSION_NAME}</FooterName>
-							<FooterVersion title={`v${__version__}`}>v{__version__}</FooterVersion>
-						</FooterText>
-					</RailFooter>
+					{identityElement && <Account>{identityElement}</Account>}
 				</Rail>
+				<CloseButton onClick={onClose} title={t("common.close")} aria-label={t("panel.closeLabel")}>
+					{CloseIcon(18)}
+				</CloseButton>
 				<Main>
 					{showBare ? null : <MainGlow />}
-					<CloseButton onClick={onClose} title={t("common.close")} aria-label={t("panel.closeLabel")}>
-						{CloseIcon(18)}
-					</CloseButton>
 					{notice}
 					<Content ref={contentRef}>
 						{showBare ? (
