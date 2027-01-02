@@ -88,7 +88,8 @@ export default class ChannelSectionModule extends KickModule {
 		const slug = this.getMountableChannel(content)?.slug;
 		if (!slug) return;
 		const wrapper = document.createElement("div");
-		wrapper.classList.add(this.getId());
+		// Match Kick's desktop channel header when chat moves below the player.
+		wrapper.classList.add(this.getId(), "max-lg:hidden");
 		this.placeWrapper(content, wrapper);
 		const username = signal(slug);
 		const panel = { wrapper, login: slug.toLowerCase(), watchTime: signal(0) };
